@@ -1,14 +1,11 @@
 """Opens cases and handles A2UI actions from the browser. Every payload is untrusted."""
 
-import re
 import sqlite3
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from sar import drafter, store, ui, validator
-
-CITATION = re.compile(r"\[((?:KYC-S|TXN-)\d+)\]")
+from sar import drafter, store, tools, ui, validator
 
 
 class ActionContext(BaseModel):
@@ -29,33 +26,57 @@ class Action(BaseModel):
     context: ActionContext
 
 
-def new_section(key: str, case: dict) -> dict:
-    text, _model = drafter.draft(key, case, None)
-    claims = validator.validate(text, case)
-    bad = sum(not c["supported"] for c in claims)
-    return {
+def new_section(key: str, case_id: str) -> tuple[dict, str]:
+    """Drafts and validates one section; returns (section item, model name)."""
+    d = tools.draft_section(key, case_id)
+    bad = sum(not c["supported"] for c in d["claims"])
+    # Citations carry their section key: inside the chip template `@path` can't reach the section.
+    citations = [{"id": c, "section": key} for c in dict.fromkeys(validator.ID.findall(d["text"]))]
+    section = {
         "key": key,
         "title": key.title(),
-        "text": text,
-        "draftText": text,
+        "text": d["text"],
+        "draftText": d["text"],
         "status": "draft",
-        "citations": [{"id": c} for c in dict.fromkeys(CITATION.findall(text))],
-        "claims": claims,
+        "citations": citations,
+        "claims": d["claims"],
         "unsupportedCount": bad,
         "validationLabel": "Supported" if bad == 0 else f"{bad} unsupported claims",
         "instruction": "",
         "reason": "",
         "selectedEvidence": None,
     }
+    return section, d["model"]
 
 
 def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
-    """Returns the case's sections, drafting `who` first if nothing is drafted (this slice)."""
-    sections = store.get_sections(conn, case_id)
-    if not sections:
-        sections = [new_section("who", store.get_case(conn, case_id))]
-        store.save_section(conn, case_id, sections[0])
-    return sections
+    """Returns the case's sections, drafting (and auditing) any that are not drafted yet."""
+    drafted = {s["key"] for s in store.get_sections(conn, case_id)}
+    for key in store.SECTION_KEYS:
+        if key not in drafted:
+            section, model = new_section(key, case_id)
+            store.save_section(conn, case_id, section)
+            store.log_action(
+                conn,
+                case_id=case_id,
+                section=key,
+                action="draft",
+                after=section["text"],
+                model=model,
+                prompt_version=drafter.PROMPT_VERSION,
+            )
+    return store.get_sections(conn, case_id)
+
+
+def evidence(case: dict, evidence_id: str) -> dict:
+    """The txn or KYC record behind a chip, plus a Markdown `details` string for the modal."""
+    records = case["transactions"] + case["subjects"]
+    record = next(r for r in records if evidence_id in (r.get("txn_id"), r.get("kyc_id")))
+    lines = [
+        f"- {k.replace('_', ' ')}: {f'{v:,.2f}' if isinstance(v, float) else v}"
+        for k, v in record.items()
+    ]
+    return record | {"details": "\n".join([f"### {evidence_id}", "", *lines])}
 
 
 def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
@@ -68,21 +89,43 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         index = next((i for i, s in enumerate(sections) if s["key"] == key), None)
         if index is None:
             raise ValueError(f"unknown section {key!r} for {case_id}")
+        section = sections[index]
+        eid = action.context.evidenceId
+        if action.name == "show_evidence" and eid not in {c["id"] for c in section["citations"]}:
+            raise ValueError(f"evidence {eid!r} is not cited in section {key!r}")
     except (ValidationError, ValueError) as e:
         return reject(conn, raw, e)
 
-    if action.name != "approve":
-        return []  # shortcut: edit/regenerate/reject/evidence/assemble land in Tasks 3-5.
-    section = sections[index]
-    if section["status"] == "approved":
-        return []
-    before, section["status"] = section["status"], "approved"
+    if action.name == "show_evidence":
+        section["selectedEvidence"] = evidence(store.get_case(conn, case_id), eid)
+        row = store.log_action(conn, case_id=case_id, section=key, action="show_evidence", note=eid)
+    elif action.name == "approve":
+        if section["status"] == "approved":
+            return []
+        if section["unsupportedCount"] > 0:
+            # The UI disables Approve via @checks, but the UI is never trusted.
+            row = store.log_action(
+                conn,
+                case_id=case_id,
+                section=key,
+                action="approve_blocked",
+                note=section["validationLabel"],
+            )
+            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+        before, section["status"] = section["status"], "approved"
+        row = store.log_action(
+            conn, case_id=case_id, section=key, action="approve", before=before, after="approved"
+        )
+    else:
+        return []  # shortcut: edit/regenerate/reject/assemble land in Tasks 4-5.
     store.save_section(conn, case_id, section)
-    row = store.log_action(
-        conn, case_id=case_id, section=key, action="approve", before=before, after="approved"
-    )
-    n = len(store.audit_rows(conn, case_id)) - 1
+    n = audit_index(conn, case_id)
     return ui.section_updates(case_id, index, section, ui.progress(sections), row, n)
+
+
+def audit_index(conn: sqlite3.Connection, case_id: str) -> int:
+    """Index of the newest audit row in the case's /audit array."""
+    return len(store.audit_rows(conn, case_id)) - 1
 
 
 def reject(conn: sqlite3.Connection, raw, error: Exception) -> list[dict]:
@@ -98,5 +141,4 @@ def reject(conn: sqlite3.Connection, raw, error: Exception) -> list[dict]:
     )
     if not case_id or not store.get_sections(conn, case_id):
         return []
-    n = len(store.audit_rows(conn, case_id)) - 1
-    return [ui.update(case_id, f"/audit/{n}", row)]
+    return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]

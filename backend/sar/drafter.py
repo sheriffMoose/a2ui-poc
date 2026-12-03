@@ -1,20 +1,65 @@
-"""Writes SAR section text. LLM_MODE=mock (default) returns fixed text; live mode lands in Task 3."""
+"""Writes SAR section text: canned drafts in LLM_MODE=mock (default), ADK `sar_drafter` in live."""
 
 import os
 
+from sar import mock_drafts
+
 PROMPT_VERSION = "sar-v1"
+INSTRUCTION = """You draft one section of a Suspicious Activity Report (SAR) narrative for a bank
+investigator. Read the case with your tools before writing. Every amount, date and count you state
+must cite the transactions that prove it, written as [TXN-000123]; facts from the customer profile
+cite the KYC record, written as [KYC-S001]. A stated amount must equal one cited transaction or the
+sum of the cited transactions, and a count must equal the number of cited transactions. Write plain
+prose in short sentences: no Markdown, no HTML, no headings. Return only the section text."""
+SECTION_GOALS = {
+    "who": "the subject, occupation, expected activity and account",
+    "what": "the suspicious activity and its totals",
+    "when": "when the activity started, ended, and its month-by-month timeline",
+    "where": "the account, branches and counterparties involved",
+    "why": "why the activity is suspicious compared with the KYC profile",
+    "how": "how the scheme worked, with concrete example transactions",
+    "summary": "a short summary and the filing recommendation",
+}
 
 
 def draft(section: str, case: dict, instructions: str | None) -> tuple[str, str]:
-    if os.environ.get("LLM_MODE", "mock") != "mock":
-        raise NotImplementedError("live drafting (ADK LlmAgent) lands in Task 3")
-    if section != "who":
-        raise NotImplementedError(f"mock text for {section!r} lands in Task 3")
-    s, txn = case["subjects"][0], case["transactions"][0]
-    text = (
-        f"The subject is {s['name']} ({s['occupation']}), whose expected activity is "
-        f'"{s["expected_activity"]}" [{s["kyc_id"]}]. '
-        f"The subject holds account {txn['account_id']}, which carried the first reviewed "
-        f"transaction on {txn['date']} [{txn['txn_id']}]."
+    if os.environ.get("LLM_MODE", "mock") == "mock":
+        cid = case["case_id"]
+        # Regenerating a section with no REGENERATED entry returns the original draft.
+        text = instructions and mock_drafts.REGENERATED.get(cid, {}).get(section)
+        return text or mock_drafts.MOCK[cid][section], "mock"
+    return draft_live(section, case, instructions), os.environ["LLM_MODEL"]
+
+
+def build_agent():
+    from google.adk.agents import LlmAgent
+    from google.adk.models.lite_llm import LiteLlm
+
+    from sar import tools  # tools imports drafter, so import it late
+
+    return LlmAgent(
+        name="sar_drafter",
+        model=LiteLlm(model=os.environ["LLM_MODEL"]),
+        tools=[tools.get_case, tools.list_transactions, tools.get_kyc, tools.summarize_activity],
+        instruction=INSTRUCTION,
     )
-    return text, "mock"
+
+
+def draft_live(section: str, case: dict, instructions: str | None) -> str:
+    from google.adk.runners import InMemoryRunner
+    from google.genai import types
+
+    runner = InMemoryRunner(agent=build_agent(), app_name="sar")
+    session = runner.session_service.create_session_sync(app_name="sar", user_id="drafter")
+    prompt = f"Case {case['case_id']}. Write the '{section}' section: {SECTION_GOALS[section]}."
+    if instructions:
+        prompt += f" Investigator instruction: {instructions}"
+    text = ""
+    for event in runner.run(
+        user_id="drafter",
+        session_id=session.id,
+        new_message=types.Content(role="user", parts=[types.Part(text=prompt)]),
+    ):
+        if event.is_final_response() and event.content and event.content.parts:
+            text = "".join(p.text or "" for p in event.content.parts)
+    return text.strip()

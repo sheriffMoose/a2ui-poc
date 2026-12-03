@@ -1,10 +1,10 @@
-"""Data tools over the case store (later exposed to the ADK drafter)."""
+"""Data tools over the case store (also the ADK drafter's tools), plus draft_section."""
 
 import json
 import sqlite3
 from pathlib import Path
 
-from sar import store
+from sar import drafter, store, validator
 
 DB_PATH = str(Path(__file__).resolve().parent.parent / "sar.db")
 conn: sqlite3.Connection | None = None  # tests swap in an in-memory db
@@ -25,10 +25,12 @@ def db() -> sqlite3.Connection:
 
 
 def get_case(case_id: str) -> dict:
+    """Returns the case: subjects (with kyc_id), accounts, alerts and all transactions."""
     return store.get_case(db(), case_id)
 
 
 def list_transactions(case_id: str, filters: dict | None = None) -> list[dict]:
+    """Lists case transactions; filters: type, direction, min/max_amount, date_from/date_to."""
     f = filters or {}
     return [
         t
@@ -43,6 +45,7 @@ def list_transactions(case_id: str, filters: dict | None = None) -> list[dict]:
 
 
 def get_kyc(subject_id: str) -> dict:
+    """Returns the KYC record of a subject (e.g. S001): occupation, expected activity, kyc_id."""
     for (data,) in db().execute("SELECT data FROM cases"):
         for s in json.loads(data)["subjects"]:
             if s["subject_id"] == subject_id:
@@ -51,6 +54,7 @@ def get_kyc(subject_id: str) -> dict:
 
 
 def summarize_activity(case_id: str) -> dict:
+    """Returns totals in/out, total suspicious, date range, transaction count, counterparties."""
     case = get_case(case_id)
     txns = case["transactions"]
     is_suspicious = SUSPICIOUS[case["typology"]]
@@ -63,3 +67,10 @@ def summarize_activity(case_id: str) -> dict:
         "txn_count": len(txns),
         "counterparties": sorted({t["counterparty"] for t in txns}),
     }
+
+
+def draft_section(section: str, case_id: str, instructions: str | None = None) -> dict:
+    """Drafts one section (mock or live) and validates it against the case."""
+    case = get_case(case_id)
+    text, model = drafter.draft(section, case, instructions)
+    return {"text": text, "model": model, "claims": validator.validate(text, case)}

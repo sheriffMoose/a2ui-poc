@@ -9,6 +9,7 @@ dependencies = [
     "google-adk==2.15.1",
     "a2a-sdk[http-server]",
     "uvicorn",
+    "litellm>=1.84,<1.106.3",
 ]
 
 [dependency-groups]

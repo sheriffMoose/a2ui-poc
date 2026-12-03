@@ -5,14 +5,17 @@ from a2ui.builder.v1_0 import (
     ActionEvent,
     Button,
     Card,
+    CheckRule,
     Column,
     DataBinding,
     DynamicChildList,
     FormatString,
     List,
+    Modal,
     Row,
     Text,
 )
+from a2ui.builder.v1_0.catalogs.basic import Numeric
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
 from sar.store import SECTION_KEYS
@@ -77,12 +80,32 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
         ),
     )
     # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
+    chip = Button(
+        id="evidence_chip",
+        child=Text(text=DataBinding(path="id")),
+        variant="borderless",
+        action=Action(
+            event=ActionEvent(
+                name="show_evidence",
+                context={
+                    "caseId": case["case_id"],
+                    "sectionKey": DataBinding(path="section"),
+                    "evidenceId": DataBinding(path="id"),
+                },
+            )
+        ),
+    )
     section_card = Card(
         id="section_card",
         child=Column(
             children=[
                 Text(text=FormatString(value="## ${title}")),
                 Text(text=DataBinding(path="text")),
+                # A chip click opens the modal and sends show_evidence to fill selectedEvidence.
+                Modal(
+                    trigger=Row(children=DynamicChildList(path="citations", template=chip)),
+                    content=Text(text=DataBinding(path="selectedEvidence/details")),
+                ),
                 Text(text=DataBinding(path="validationLabel"), variant="caption"),
                 Text(text=DataBinding(path="status"), variant="caption"),
                 Row(
@@ -91,6 +114,15 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
                             id="approve_btn",
                             child=Text(text="Approve"),
                             variant="primary",
+                            # Disabled while any claim is unsupported; the server re-checks.
+                            checks=[
+                                CheckRule(
+                                    condition=Numeric(
+                                        value=DataBinding(path="unsupportedCount"), max=0
+                                    ),
+                                    message="Fix the unsupported claims before approving.",
+                                )
+                            ],
                             action=Action(
                                 event=ActionEvent(
                                     name="approve",

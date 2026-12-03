@@ -24,27 +24,47 @@ def approved(db):
     return ui.progress(store.get_sections(db, "CASE-001"))["approved"]
 
 
+def next_audit(db):
+    return f"/audit/{len(store.audit_rows(db, 'CASE-001'))}"
+
+
+def paths(msgs):
+    return {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in msgs}
+
+
+def test_open_case_drafts_all_sections_with_audit(db):
+    assert [s["key"] for s in store.get_sections(db, "CASE-001")] == store.SECTION_KEYS
+    rows = store.audit_rows(db, "CASE-001")
+    assert [(r["section"], r["action"]) for r in rows] == [(k, "draft") for k in store.SECTION_KEYS]
+    assert {(r["model"], r["prompt_version"]) for r in rows} == {("mock", "sar-v1")}
+    actions.open_case(db, "CASE-001")  # reopening drafts nothing new
+    assert len(store.audit_rows(db, "CASE-001")) == 7
+
+
 def test_approve_updates_section_progress_audit(db):
+    n = next_audit(db)
     msgs = actions.handle(db, act())
     validate_payload([BasicCatalog()], msgs)
     assert all(list(m) == ["version", "updateDataModel"] for m in msgs)
-    updates = {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in msgs}
-    assert set(updates) == {"/sections/0", "/progress", "/audit/0"}
+    updates = paths(msgs)
+    assert set(updates) == {"/sections/0", "/progress", n}
     assert updates["/sections/0"]["status"] == "approved"
     assert updates["/progress"]["label"] == "1 / 7 sections approved"
-    assert updates["/audit/0"]["action"] == "approve"
+    assert updates[n]["action"] == "approve"
 
 
 def test_approve_twice_is_idempotent(db):
     actions.handle(db, act())
+    n = len(store.audit_rows(db, "CASE-001"))
     assert actions.handle(db, act()) == []
-    assert len(store.audit_rows(db, "CASE-001")) == 1
+    assert len(store.audit_rows(db, "CASE-001")) == n
     assert approved(db) == 1
 
 
 def assert_rejected(db, raw):
+    n = next_audit(db)
     msgs = actions.handle(db, raw)
-    assert [m["updateDataModel"]["path"] for m in msgs] == ["/audit/0"]
+    assert [m["updateDataModel"]["path"] for m in msgs] == [n]
     assert store.audit_rows(db, "CASE-001")[-1]["action"] == "rejected_payload"
     assert approved(db) == 0
 
@@ -69,5 +89,35 @@ def test_unknown_case_rejected_without_case_audit(db):
     raw = act(case_id="CASE-999") | {"surfaceId": "sar-CASE-999"}
     assert actions.handle(db, raw) == []
     assert store.audit_rows(db, "CASE-999") == []
-    rows = db.execute("SELECT case_id, action FROM audit").fetchall()
+    rows = db.execute("SELECT case_id, action FROM audit WHERE action != 'draft'").fetchall()
     assert rows == [(None, "rejected_payload")]
+
+
+def test_approve_blocked_when_unsupported(db):
+    what = store.get_sections(db, "CASE-001")[1]
+    assert (what["key"], what["unsupportedCount"]) == ("what", 1)
+    assert what["validationLabel"] == "1 unsupported claims"
+    n = next_audit(db)
+    msgs = actions.handle(db, act(section="what"))
+    assert list(paths(msgs)) == [n]
+    assert paths(msgs)[n]["action"] == "approve_blocked"
+    assert store.get_sections(db, "CASE-001")[1]["status"] == "draft"
+    assert approved(db) == 0
+
+
+def test_show_evidence_sets_selected(db):
+    n = next_audit(db)
+    msgs = actions.handle(db, act(name="show_evidence", evidenceId="TXN-000001"))
+    validate_payload([BasicCatalog()], msgs)
+    updates = paths(msgs)
+    assert set(updates) == {"/sections/0", "/progress", n}
+    selected = updates["/sections/0"]["selectedEvidence"]
+    assert (selected["txn_id"], selected["amount"]) == ("TXN-000001", 9569.0)
+    assert "TXN-000001" in selected["details"]
+    assert updates[n]["action"] == "show_evidence"
+    kyc = actions.handle(db, act(name="show_evidence", evidenceId="KYC-S001"))
+    assert paths(kyc)["/sections/0"]["selectedEvidence"]["name"] == "Dana Whitfield"
+
+
+def test_show_evidence_not_cited_in_section_rejected(db):
+    assert_rejected(db, act(name="show_evidence", evidenceId="TXN-000077"))

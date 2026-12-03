@@ -18,4 +18,13 @@ def test_create_surface_valid_v1(db):
     assert cs["surfaceId"] == ui.surface_id("CASE-001") == "sar-CASE-001"
     assert any(c["id"] == "root" for c in cs["components"])
     assert cs["dataModel"]["progress"]["label"] == "0 / 7 sections approved"
-    assert [s["key"] for s in cs["dataModel"]["sections"]] == ["who"]
+    assert [s["key"] for s in cs["dataModel"]["sections"]] == store.SECTION_KEYS
+    comps = {c["id"]: c for c in cs["components"]}
+    approve = next(c for i, c in comps.items() if i.endswith("approve_btn"))
+    assert approve["@checks"][0]["condition"] == {
+        "@call": "numeric",
+        "args": {"value": {"@path": "unsupportedCount"}, "max": 0},
+    }
+    chip = next(c for i, c in comps.items() if i.endswith("evidence_chip"))
+    assert chip["action"]["event"]["context"]["evidenceId"] == {"@path": "id"}
+    assert any(c["component"] == "Modal" for c in comps.values())
