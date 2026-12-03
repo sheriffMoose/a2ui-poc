@@ -24,6 +24,9 @@ conn: sqlite3.Connection | None = None
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
+    # Seeding is check-then-insert, so two processes seeding a fresh shared file at once could
+    # collide. Safe in practice: no agent touches the DB before the first `open`, and the
+    # orchestrator reads the case (seeding it) before it fans out to the specialists.
     c = sqlite3.connect(path or os.environ.get("AML_DB", str(DATA / "aml.db")),
                         check_same_thread=False)  # fmt: skip
     c.row_factory = sqlite3.Row

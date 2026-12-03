@@ -4,22 +4,15 @@
 # (pytest.exe, uvicorn.exe), which App Control blocks on the study machine.
 
 # All agents in one process (main.py, :8000, override with PORT) and Vite (:5180); Ctrl+C stops both.
+# scripts/dev.py kills the process trees (Git Bash's `kill 0` misses native Windows children).
 dev:
-	trap 'kill 0' INT TERM EXIT; \
-	(cd backend && uv run python main.py) & \
-	(cd frontend && npm run dev) & \
-	wait
+	cd backend && uv run python ../scripts/dev.py dev
 
 # Prompt 5 with one process per agent: orchestrator :10100, screening :10101, kyc :10102 + Vite
 # (:5180); Ctrl+C stops them. adverse_media (:10103) runs in a second terminal with `make agent`,
 # so the agent-down demo is Ctrl+C there, and `make agent` again to bring it back.
 dev-agents:
-	trap 'kill 0' INT TERM EXIT; \
-	for a in orchestrator screening kyc; do \
-	  (cd backend && uv run python -m app.aml.$$a) & \
-	done; \
-	(cd frontend && VITE_ORCHESTRATOR_URL=http://localhost:10100 npm run dev) & \
-	wait
+	cd backend && uv run python ../scripts/dev.py dev-agents
 
 AGENT ?= adverse_media
 

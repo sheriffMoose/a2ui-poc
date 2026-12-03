@@ -24,7 +24,8 @@ make dev            # every agent in one process on :8000 + Vite on :5180, Ctrl+
 
 Then open http://localhost:5180 (it goes to `/sar/CASE-001`; each case has its own URL, e.g. `/sar/CASE-002`).
 
-Without `make` (Windows), run the two halves in two terminals:
+Without `make`: `cd backend && uv run python ../scripts/dev.py dev` (same as `make dev`), or run the
+two halves in two terminals:
 
 ```bash
 cd backend && uv run python main.py   # all agents on :8000 (override with PORT)
@@ -180,11 +181,13 @@ make up           # Docker: one container per agent (docker compose up --build)
 
 Then open http://localhost:5180/workspace/CASE-002.
 
-Without `make` (Windows PowerShell), standalone mode is one terminal per command:
+`make dev` and `make dev-agents` run `scripts/dev.py`, which starts the processes and kills their
+whole trees on Ctrl+C (also on Windows). Without `make` (e.g. PowerShell):
 
-```powershell
-cd backend; uv run python -m app.aml.orchestrator    # and .screening, .kyc, .adverse_media
-cd frontend; $env:VITE_ORCHESTRATOR_URL = "http://localhost:10100"; npm run dev
+```bash
+cd backend
+uv run python ../scripts/dev.py dev-agents   # orchestrator, screening, kyc + Vite (WEB_PORT moves it)
+uv run python -m app.aml.adverse_media       # second terminal: the agent you stop for step 5
 ```
 
 ## Ports
@@ -307,4 +310,9 @@ sequenceDiagram
   server but not the card URLs or the allowlist, which are built from `PORT`.
 - A disposition is final, Request more info included: the case cannot be re-decided later.
 - LLM calls that time out keep running in their worker thread (only the wait is bounded).
+- The AML database seeds itself lazily (check, then insert). A fresh shared `aml.db` is safe because
+  the orchestrator seeds it on the first `open`, before it calls any specialist; seeding it from two
+  processes at the same moment could collide.
+- In compose, live-mode variables (`LLM_MODEL`, `OPENAI_API_*`, `GEMINI_API_KEY`) are passed through
+  only when set in your shell.
 - No authentication: a fixed `demo.investigator` user, and CORS allows `http://localhost:*` only.

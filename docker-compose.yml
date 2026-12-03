@@ -3,22 +3,32 @@
 # browser talks to them alone; the specialists are reachable only on the compose network.
 x-agent: &agent
   build: ./backend
+  image: a2ui-poc-backend # built once, reused by every backend service
   volumes: ["aml-data:/data"] # one aml.db, written by every agent (audit, marks, adjudications...)
   restart: "no"
 
-x-env: &env
-  AML_DB: /data/aml.db
+# Live-mode settings: no value = passed through from your shell only when set there.
+x-llm: &llm
   LLM_MODE: ${LLM_MODE:-mock}
-  LLM_MODEL: ${LLM_MODEL:-}
-  OPENAI_API_BASE: ${OPENAI_API_BASE:-}
-  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  LLM_MODEL:
+  OPENAI_API_BASE:
+  OPENAI_API_KEY:
+  GEMINI_API_KEY:
+
+x-env: &env
+  <<: *llm
+  AML_DB: /data/aml.db
 
 services:
   orchestrator:
     <<: *agent
     command: ["python", "-m", "app.aml.orchestrator"]
     ports: ["10100:10100"]
+    depends_on:
+      screening_agent: { condition: service_healthy }
+      kyc_agent: { condition: service_healthy }
+      # Started healthy, but stopping it later (the agent-down demo) leaves the orchestrator up.
+      adverse_media_agent: { condition: service_healthy }
     environment:
       <<: *env
       PORT: "10100"
@@ -65,15 +75,12 @@ services:
   # Prompt 4's SAR review (own SQLite file inside the container).
   sar:
     build: ./backend
+    image: a2ui-poc-backend
     command: ["python", "-m", "app.sar"]
     ports: ["10002:10002"]
     environment:
+      <<: *llm
       PORT: "10002"
-      LLM_MODE: ${LLM_MODE:-mock}
-      LLM_MODEL: ${LLM_MODEL:-}
-      OPENAI_API_BASE: ${OPENAI_API_BASE:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     healthcheck: *health
 
   frontend:
@@ -84,7 +91,9 @@ services:
         VITE_AGENT_URL: http://localhost:10002
         VITE_ORCHESTRATOR_URL: http://localhost:10100
     ports: ["5180:5180"]
-    depends_on: [orchestrator, sar]
+    depends_on:
+      orchestrator: { condition: service_healthy }
+      sar: { condition: service_healthy }
 
 volumes:
   aml-data:

@@ -7,12 +7,15 @@ import { ORCHESTRATOR } from './e2e/agents.ts';
 // Own ports and fresh SQLite files, so the run never touches a dev server, sar.db or aml.db.
 // Set once in the main process; workers inherit it instead of making their own.
 process.env.SAR_E2E_DB ??= join(mkdtempSync(join(tmpdir(), 'sar-e2e-')), 'sar.db');
+// Prompt 5's spawned agents and temp dirs, for globalTeardown (e2e/agents.ts).
+process.env.AML_E2E_STATE ??= join(tmpdir(), `aml-e2e-${process.pid}.json`);
 const BACKEND = 'http://localhost:10015';
 const SAR = `${BACKEND}/sar`;
 
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
+  globalTeardown: './e2e/agents.ts',
   use: { viewport: { width: 1280, height: 900 } },
   projects: [
     // Prompt 4 (SAR review) against main.py.

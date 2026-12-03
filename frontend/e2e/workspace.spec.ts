@@ -1,22 +1,28 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { PORTS, start, stop, stopAll, type Agent } from './agents.ts';
+import { PORTS, start, stop, stopAll, track, type Agent } from './agents.ts';
 
 // README prompt-5 demo script, steps 1-6, in LLM_MODE=mock, against four standalone agents.
 test.describe.configure({ mode: 'serial' });
 // E2E_SCREENSHOT_DIR=../docs/screenshots refreshes workspace-{light,error}.png at the README's size.
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 if (SHOTS) test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-const DB = join(mkdtempSync(join(tmpdir(), 'aml-e2e-')), 'aml.db');
+let dir: string;
+const db = () => join(dir, 'aml.db');
 const AGENTS = Object.keys(PORTS) as Agent[];
 
 test.beforeAll(async () => {
   test.setTimeout(120_000);
-  await Promise.all(AGENTS.map((a) => start(a, DB)));
+  dir = mkdtempSync(join(tmpdir(), 'aml-e2e-'));
+  track((s) => s.dirs.push(dir));
+  await Promise.all(AGENTS.map((a) => start(a, db())));
 });
-test.afterAll(stopAll);
+test.afterAll(async () => {
+  await stopAll();
+  rmSync(dir, { recursive: true, force: true });
+});
 
 // Records every panel that showed a skeleton, so "skeletons first" doesn't race the stream.
 async function watchSkeletons(page: Page) {
@@ -100,7 +106,20 @@ test('workspace demo script', async ({ page }) => {
   await expect(page.getByText(/^Same vessel and address \(/)).toBeVisible();
 
   // 4. Mark both articles Relevant, then Escalate to SAR with a reason: allowed only now.
-  for (const b of await button('Relevant').all()) await b.click();
+  // By title: nth() locators would shift as the panel re-renders after each click.
+  for (const title of [
+    'Port inspectors detain cargo linked to Corvane Shipping',
+    'Regulator warns on front companies routing sanctioned freight',
+  ]) {
+    // The innermost element holding both the title and a Relevant button is that article.
+    const article = page
+      .locator('div')
+      .filter({ has: heading(page, title) })
+      .filter({ has: button('Relevant') })
+      .last();
+    await article.getByRole('button', { name: 'Relevant', exact: true }).click();
+    await expect(article.getByText(/^Marked relevant \(/)).toBeVisible();
+  }
   await expect(page.getByText(/^Marked relevant \(/)).toHaveCount(2);
   await expect(page.getByText('Screening: 0 unadjudicated, 0 needs info.')).toBeVisible();
   await expect(escalate).toBeDisabled(); // still no reason
@@ -142,7 +161,7 @@ test('workspace demo script', async ({ page }) => {
       fullPage: true,
     });
   // Restart it and Retry: the panel replaces the card.
-  await start('adverse_media', DB);
+  await start('adverse_media', db());
   await button('Retry').click();
   await expect(heading(page, 'Adverse media')).toBeVisible();
   await expect(heading(page, 'Adverse media unavailable')).toHaveCount(0);
