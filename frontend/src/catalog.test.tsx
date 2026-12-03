@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { renderApp } from './test-utils';
@@ -250,6 +251,13 @@ it('the Diff dialog toggles suggested edits and side by side', async () => {
   fireEvent.click(await findByRole('button', { name: 'Side by side' }));
   await waitFor(() => expect(dialog.querySelector('.a2-diff-side')).not.toBeNull());
   expect(dialog.textContent).not.toMatch(/Before|After/);
+  expect(dialog.style.width).toBe('600px');
+  expect(dialog.style.height).toBe('80vh');
+  expect(dialog.style.maxWidth).toContain('100vw');
+  expect(readFileSync('src/catalog/catalog.css', 'utf8')).not.toContain('@container'); // never stacked
+  expect(dialog.querySelector('.a2-diff-side')!.querySelectorAll('.a2-diff--insert')).toHaveLength(
+    1,
+  );
   expect(ins()).toHaveLength(1);
   expect(del()).toHaveLength(1);
   fireEvent.click(await findByRole('button', { name: 'Suggested edits' }));

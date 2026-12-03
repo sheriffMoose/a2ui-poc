@@ -106,6 +106,7 @@ export const Modal = createComponentImplementation(ModalApi, (p) => {
             aria-label="Details"
             aria-labelledby={titleId}
             className={diffViews ? 'a2-diff-modal' : undefined}
+            style={diffViews ? DIFF_SIZE : undefined}
           >
             <HeroModal.CloseTrigger />
             {diffViews && <DiffViewToggle view={view} onChange={setView} />}
@@ -122,6 +123,9 @@ export const Modal = createComponentImplementation(ModalApi, (p) => {
     </>
   );
 });
+
+/** The Diff dialog's fixed size; the body scrolls. */
+const DIFF_SIZE = { width: '600px', maxWidth: 'calc(100vw - 2rem)', height: '80vh' };
 
 const NEXT: Record<DiffView, { view: DiffView; label: string; icon: string }> = {
   suggested: { view: 'sideBySide', label: 'Side by side', icon: 'view_column' },
