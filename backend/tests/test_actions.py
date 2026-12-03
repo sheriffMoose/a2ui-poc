@@ -63,3 +63,11 @@ def test_unknown_section_rejected(db):
 
 def test_bad_action_name_rejected(db):
     assert_rejected(db, act(name="delete_case"))
+
+
+def test_unknown_case_rejected_without_case_audit(db):
+    raw = act(case_id="CASE-999") | {"surfaceId": "sar-CASE-999"}
+    assert actions.handle(db, raw) == []
+    assert store.audit_rows(db, "CASE-999") == []
+    rows = db.execute("SELECT case_id, action FROM audit").fetchall()
+    assert rows == [(None, "rejected_payload")]

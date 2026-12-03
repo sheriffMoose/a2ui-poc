@@ -25,10 +25,7 @@ def db() -> sqlite3.Connection:
 
 
 def get_case(case_id: str) -> dict:
-    row = db().execute("SELECT data FROM cases WHERE case_id = ?", (case_id,)).fetchone()
-    if row is None:
-        raise KeyError(case_id)
-    return json.loads(row[0])
+    return store.get_case(db(), case_id)
 
 
 def list_transactions(case_id: str, filters: dict | None = None) -> list[dict]:

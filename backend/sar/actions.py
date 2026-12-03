@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from sar import drafter, store, tools, ui, validator
+from sar import drafter, store, ui, validator
 
 CITATION = re.compile(r"\[((?:KYC-S|TXN-)\d+)\]")
 
@@ -53,7 +53,7 @@ def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
     """Returns the case's sections, drafting `who` first if nothing is drafted (this slice)."""
     sections = store.get_sections(conn, case_id)
     if not sections:
-        sections = [new_section("who", tools.get_case(case_id))]
+        sections = [new_section("who", store.get_case(conn, case_id))]
         store.save_section(conn, case_id, sections[0])
     return sections
 
@@ -86,9 +86,13 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
 
 
 def reject(conn: sqlite3.Connection, raw, error: Exception) -> list[dict]:
-    # Log against the surface the click came from; show the row only if that surface exists.
+    # Log against the surface's case only if that case exists, so forged ids can't add case rows.
     surface = raw.get("surfaceId") if isinstance(raw, dict) else None
     case_id = surface.removeprefix("sar-") if isinstance(surface, str) else None
+    try:
+        store.get_case(conn, case_id)
+    except KeyError:
+        case_id = None
     row = store.log_action(
         conn, case_id=case_id, section=None, action="rejected_payload", note=str(error)[:500]
     )

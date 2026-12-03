@@ -35,6 +35,13 @@ def init_db(path: str) -> sqlite3.Connection:
     return conn
 
 
+def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
+    row = conn.execute("SELECT data FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+    if row is None:
+        raise KeyError(case_id)
+    return json.loads(row[0])
+
+
 def get_sections(conn: sqlite3.Connection, case_id: str) -> list[dict]:
     rows = conn.execute("SELECT data FROM sections WHERE case_id = ? ORDER BY ord", (case_id,))
     return [json.loads(data) for (data,) in rows]
