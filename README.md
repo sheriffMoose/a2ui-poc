@@ -22,7 +22,7 @@ cd frontend && npm install && npx playwright install chromium && cd ..
 make dev            # backend on :10002 + Vite on :5180, Ctrl+C stops both
 ```
 
-Then open http://localhost:5180 and click `CASE-001`.
+Then open http://localhost:5180 (it goes to `/sar/CASE-001`; each case has its own URL, e.g. `/sar/CASE-002`).
 
 Without `make` (Windows), run the two halves in two terminals:
 
@@ -75,15 +75,23 @@ make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 1. Open case 1 (structuring). The agent drafts all 7 sections.
 2. Show one draft with an unsupported claim. Its Approve button is blocked.
 3. Regenerate it with "only use cited deposits". It is now fully supported, so approve it.
-4. Edit the Why section inline and approve it. The audit log shows the diff.
-5. Approve the rest, then Assemble SAR and export the narrative + audit trail.
+4. Edit the Why text inline and click Approve with changes. The audit log shows the edit (Diff button) and the approve.
+5. Approve the rest (approved sections fold away), then Generate SAR narrative from the sticky case header (the narrative appears in the case card) and export the narrative + audit trail.
 6. Close with the architecture slide: the agent sends JSON from an approved catalog, rendered natively in React.
 
-In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The export links
-under the surface are "Export narrative (MD)", "Export narrative (JSON)" and "Export audit trail"
+In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The Export menu
+in the top bar holds "Export narrative (MD)", "Export narrative (JSON)" and "Export audit trail"
 (`GET /export/{case_id}?format=md|json`, `GET /audit/{case_id}`).
 
 ## Architecture
+
+HeroUI renders the basic catalog: same agent JSON, bank design system (screenshots in
+[docs/screenshots](./docs/screenshots)).
+
+Known POC limits of the HeroUI catalog: Regenerate / Reject triggers put a `div` (Row) inside
+a `<button>`; the audit log shows raw action names (`approve_blocked_unsaved_edit`); the stock
+fallback for the 8 unused basic types is untested; a modal's Cancel restores only text fields
+directly in its content (not inside a nested List).
 
 ```mermaid
 flowchart LR

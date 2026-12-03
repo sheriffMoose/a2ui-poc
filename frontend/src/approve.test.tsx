@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import App from './App';
+import { cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { renderApp } from './test-utils';
 import { sendToAgent } from './a2a';
 // Real backend replies, recorded by `uv run python -m app.sar.record_fixture`.
 import fixture from './fixtures/case-001.json';
@@ -15,13 +15,13 @@ afterEach(() => {
 it('approve updates progress', async () => {
   send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
   send.mockResolvedValueOnce({ a2ui: fixture.approveWho, text: '' });
-  const { container, getByText } = render(<App />);
-  fireEvent.click(getByText('CASE-001'));
-  await waitFor(() => expect(container.textContent).toContain('0 / 7 sections approved'));
+  const { container } = renderApp();
+  await waitFor(() => expect(container.textContent).toContain('Approved 0/7'));
 
-  const approve = [...container.querySelectorAll('button')].find(
-    (b) => b.textContent?.trim() === 'Approve',
-  )!;
+  const find = () =>
+    [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Approve');
+  await waitFor(() => expect(find()).toBeTruthy());
+  const approve = find()!;
   fireEvent.click(approve);
   await waitFor(() =>
     expect(send).toHaveBeenLastCalledWith({
@@ -36,5 +36,5 @@ it('approve updates progress', async () => {
       ],
     }),
   );
-  await waitFor(() => expect(container.textContent).toContain('1 / 7 sections approved'));
+  await waitFor(() => expect(container.textContent).toContain('Approved 1/7'));
 });

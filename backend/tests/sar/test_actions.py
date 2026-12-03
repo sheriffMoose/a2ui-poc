@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
@@ -47,18 +49,33 @@ def test_approve_updates_section_progress_audit(db):
     validate_payload([BasicCatalog()], msgs)
     assert all(list(m) == ["version", "updateDataModel"] for m in msgs)
     updates = paths(msgs)
-    assert set(updates) == {"/sections/0/status", "/progress", n}
+    assert set(updates) == {
+        "/sections/0/status",
+        "/sections/0/statusIcon",
+        "/sections/0/actionable",
+        "/progress",
+        n,
+    }
     assert updates["/sections/0/status"] == "approved"
-    assert updates["/progress"]["label"] == "1 / 7 sections approved"
+    assert updates["/progress"] == {"approved": 1, "total": 7}
     assert updates[n]["action"] == "approve"
 
 
-def test_approve_twice_is_idempotent(db):
-    actions.handle(db, act())
-    n = len(store.audit_rows(db, "CASE-001"))
-    assert actions.handle(db, act()) == []
-    assert len(store.audit_rows(db, "CASE-001")) == n
+def test_finished_section_refuses_actions_until_regenerated(db):
+    assert section(db, "who")["actionable"] is True
+    assert paths(actions.handle(db, act()))["/sections/0/actionable"] is False
+    for extra in ({}, {"name": "reject", "reasonCode": "tone"},
+                  {"name": "approve_with_changes", "text": "x [KYC-S001]."}):  # fmt: skip
+        n = next_audit(db)
+        assert list(paths(actions.handle(db, act(**extra)))) == [n]
+        row = store.audit_rows(db, "CASE-001")[-1]
+        assert row["action"] == "rejected_payload" and "is approved" in row["note"]
     assert approved(db) == 1
+    up = paths(actions.handle(db, act(name="regenerate", instruction="again")))
+    assert up["/sections/0"]["status"] == "draft" and up["/sections/0"]["actionable"] is True
+    assert up["/progress"]["approved"] == 0
+    actions.handle(db, act(name="reject", reasonCode="tone"))
+    assert section(db, "who")["actionable"] is False
 
 
 def assert_rejected(db, raw):
@@ -142,9 +159,9 @@ def test_approve_with_unsaved_edit_is_blocked(db):
 
 
 def test_oversized_edit_rejected(db):
-    assert_rejected(db, act(name="edit_save", text="x" * 20_001))
     assert_rejected(db, act(name="regenerate", instruction="x" * 20_001))
-    assert_rejected(db, act(name="reject", reason="x" * 20_001))
+    assert_rejected(db, act(name="reject", reasonCode="other", notes="x" * 20_001))
+    assert_rejected(db, act(name="approve_with_changes", text="x" * 20_001))
 
 
 def test_show_evidence_not_cited_in_section_rejected(db):
@@ -174,26 +191,60 @@ def section(db, key):
 def test_edit_saves_diff(db):
     old = section(db, "why")["text"]
     new = old + " Extra sentence."
-    msgs = actions.handle(db, act(name="edit_save", section="why", text=new))
+    msgs = actions.handle(db, act(name="approve_with_changes", section="why", text=new))
     validate_payload([BasicCatalog()], msgs)
-    row = store.audit_rows(db, "CASE-001")[-1]
-    assert (row["action"], row["before"], row["after"]) == ("edit", old, new)
+    row = [r for r in store.audit_rows(db, "CASE-001") if r["action"] == "edit"][-1]
+    assert (row["before"], row["after"]) == (old, new)
     assert "+Extra sentence." in row["diff"] and row["diff"].startswith("--- before")
     s = section(db, "why")
-    assert (s["text"], s["draftText"], s["status"]) == (new, new, "draft")
+    assert (s["text"], s["draftText"], s["status"]) == (new, new, "approved")
     assert all(c["section"] == "why" for c in s["citations"]) and s["citations"]
 
 
-def test_edit_revalidates_and_unapproves(db):
-    actions.handle(db, act(section="who"))
-    assert approved(db) == 1
-    msgs = actions.handle(db, act(name="edit_save", text="Moved $1.00 [TXN-000001]."))
+def test_edit_revalidates(db):
+    msgs = actions.handle(db, act(name="approve_with_changes", text="Moved $1.00 [TXN-000001]."))
     assert paths(msgs)["/progress"]["approved"] == 0
     s = section(db, "who")
     assert (s["status"], s["unsupportedCount"]) == ("draft", 1)
     assert [c["id"] for c in s["citations"]] == ["TXN-000001"]
-    actions.handle(db, act(name="edit_save", text=""))  # empty draft is unsupported, not an error
+    actions.handle(db, act(name="approve_with_changes", text=""))  # empty: unsupported, no error
     assert section(db, "who")["unsupportedCount"] == 1
+
+
+def test_only_regenerate_reopens_a_finished_section(db):
+    actions.handle(db, act(section="who"))
+    actions.handle(db, act(name="reject", section="when", reasonCode="tone"))
+    for key in ("who", "when"):
+        status = section(db, key)["status"]
+        for extra in ({}, {"name": "reject", "reasonCode": "tone"},
+                      {"name": "approve_with_changes", "text": "x [KYC-S001]."}):  # fmt: skip
+            actions.handle(db, act(section=key, **extra))
+            assert section(db, key)["status"] == status
+        actions.handle(db, act(name="edit_save", section=key, text="x"))  # no such action
+        assert store.audit_rows(db, "CASE-001")[-1]["action"] == "rejected_payload"
+        assert section(db, key)["status"] == status
+        actions.handle(db, act(name="regenerate", section=key, instruction="again"))
+        assert section(db, key)["status"] == "draft"
+
+
+def test_html_in_notes_or_text_is_refused(db):
+    for extra in (
+        {"name": "reject", "reasonCode": "other", "notes": "see <img src=x onerror=1>"},
+        {"name": "reject", "reasonCode": "other", "notes": "</p>"},
+        {"name": "reject", "reasonCode": "other", "notes": "<!-- x -->"},
+        {"name": "approve_with_changes", "text": "Paid <b>cash</b> [KYC-S001]."},
+    ):
+        assert_rejected(db, act(**extra))
+    # A plain less-than is fine.
+    actions.handle(db, act(name="reject", reasonCode="other", notes="amounts < 10 000 and 3<4"))
+    assert section(db, "who")["status"] == "rejected"
+
+
+def test_approve_with_unchanged_text_is_refused(db):
+    n = len(store.audit_rows(db, "CASE-001"))
+    assert_rejected(db, act(name="approve_with_changes", text=section(db, "who")["text"]))
+    assert "no changes" in store.audit_rows(db, "CASE-001")[-1]["note"]
+    assert [r["action"] for r in store.audit_rows(db, "CASE-001")[n:]] == ["rejected_payload"]
 
 
 def test_regenerate_case1_what_becomes_supported(db):
@@ -216,24 +267,25 @@ def test_regenerate_case1_what_becomes_supported(db):
 
 
 def test_reject_requires_reason(db):
-    for reason in ("", "   ", None):
-        extra = {} if reason is None else {"reason": reason}
+    for extra in ({}, {"reasonCode": ""}, {"reasonCode": "nope"}, {"reasonCode": "other"},
+                  {"reasonCode": "other", "notes": "  "}):  # fmt: skip
         assert_rejected(db, act(name="reject", **extra))
     assert_rejected(db, act(name="regenerate", instruction=" "))
-    msgs = actions.handle(db, act(name="reject", reason="Wrong amounts"))
+    msgs = actions.handle(db, act(name="reject", reasonCode="other", notes="Wrong amounts"))
     assert paths(msgs)["/sections/0"]["status"] == "rejected"
     assert paths(msgs)["/progress"]["approved"] == 0
     row = store.audit_rows(db, "CASE-001")[-1]
-    assert (row["action"], row["note"]) == ("reject", "Wrong amounts")
-    actions.handle(db, act(name="edit_save", text="Fixed [KYC-S001]."))
+    assert (row["action"], row["note"]) == ("reject", "other: Wrong amounts")
+    actions.handle(db, act(name="reject", section="what", reasonCode="incorrect"))
+    assert store.audit_rows(db, "CASE-001")[-1]["note"] == "incorrect"
+    actions.handle(db, act(name="regenerate", instruction="again"))
     assert section(db, "who")["status"] == "draft"
 
 
 def test_updates_touch_only_that_section(db):
     for name, extra in [
-        ("edit_save", {"text": "x [TXN-000001]."}),
         ("regenerate", {"instruction": "again"}),
-        ("reject", {"reason": "no"}),
+        ("reject", {"reasonCode": "tone"}),
     ]:
         n = len(store.audit_rows(db, "CASE-001"))
         got = set(paths(actions.handle(db, act(name=name, section="when", **extra))))
@@ -311,3 +363,74 @@ def test_renderer_error_is_audited(db):
     assert list(paths(actions.renderer_error(db, err))) == [n]
     row = store.audit_rows(db, "CASE-001")[-1]
     assert (row["action"], row["note"]) == ("renderer_error", "UNKNOWN_COMPONENT_TYPE: bad")
+
+
+def test_status_icon_values(db):
+    sections = {s["key"]: s for s in store.get_sections(db, "CASE-001")}
+    assert sections["who"]["statusIcon"] == "info"  # draft, supported
+    assert sections["what"]["statusIcon"] == "error"  # 1 unsupported claim
+    assert paths(actions.handle(db, act()))["/sections/0/statusIcon"] == "check"
+    msgs = actions.handle(db, act(name="reject", section="when", reasonCode="missing"))
+    assert paths(msgs)["/sections/2"]["statusIcon"] == "close"
+
+
+def test_audit_rows_have_time_and_hasdiff(db):
+    n = next_audit(db)
+    row = paths(actions.handle(db, act()))[n]
+    assert re.fullmatch(r"\d\d:\d\d:\d\d", row["time"]) and row["hasDiff"] is False
+    text = store.get_sections(db, "CASE-001")[1]["text"] + " More."
+    n = next_audit(db)
+    row = paths(actions.handle(db, act(name="approve_with_changes", section="what", text=text)))[n]
+    assert row["hasDiff"] is True and row["time"] == row["ts"][11:19]
+
+
+def test_approve_with_changes_saves_then_approves(db):
+    text = section(db, "why")["text"] + " Reviewed by investigator."
+    n = len(store.audit_rows(db, "CASE-001"))
+    msgs = actions.handle(db, act(name="approve_with_changes", section="why", text=text))
+    validate_payload([BasicCatalog()], msgs)
+    up = paths(msgs)
+    assert up["/sections/4"]["status"] == "approved" and up["/sections/4"]["text"] == text
+    assert up["/sections/4"]["draftText"] == text and up["/sections/4"]["edited"] is False
+    assert up["/progress"]["approved"] == 1
+    assert [up[f"/audit/{n}"]["action"], up[f"/audit/{n + 1}"]["action"]] == ["edit", "approve"]
+    assert (
+        up[f"/audit/{n}"]["hasDiff"] and "+Reviewed by investigator." in up[f"/audit/{n}"]["diff"]
+    )
+
+
+def test_approve_with_changes_unsupported_stays_draft(db):
+    text = section(db, "what")["text"] + " Noted."  # still 1 unsupported claim
+    n = len(store.audit_rows(db, "CASE-001"))
+    up = paths(actions.handle(db, act(name="approve_with_changes", section="what", text=text)))
+    assert up["/sections/1"]["status"] == "draft" and up["/sections/1"]["unsupportedCount"] == 1
+    assert [up[f"/audit/{n}"]["action"], up[f"/audit/{n + 1}"]["action"]] == [
+        "edit",
+        "approve_blocked",
+    ]
+    assert up[f"/audit/{n + 1}"]["note"] == "1 unsupported claim"
+    assert_rejected(db, act(name="approve_with_changes", section="what"))  # no text
+
+
+def test_reject_note_keeps_markdown_lists_as_blocks():
+    assert actions.reject_note("other", " **x** ") == "other: **x**"
+    assert actions.reject_note("other", "- a\n- b") == "other:\n\n- a\n- b"
+    assert actions.reject_note("tone", None) == "tone"
+
+
+def test_validation_label_reads_verified(db):
+    labels = {s["key"]: s["validationLabel"] for s in store.get_sections(db, "CASE-001")}
+    assert labels["who"] == "Verified" and labels["what"] == "1 unsupported claim"
+
+
+def test_narrative_button_label_follows_the_assembly(db):
+    approve_all(db)
+    first = paths(assemble(db))["/assembled"]
+    assert (first["buttonLabel"], first["buttonIcon"]) == ("Regenerate SAR narrative", "refresh")
+    n = len([r for r in store.audit_rows(db, "CASE-001") if r["action"] == "assemble"])
+    again = paths(assemble(db))  # Regenerate: the same action, a new audit row
+    assert again["/assembled"]["markdown"] == first["markdown"]
+    assert len([r for r in store.audit_rows(db, "CASE-001") if r["action"] == "assemble"]) == n + 1
+    stale = paths(actions.handle(db, act(name="regenerate", section="who", instruction="x")))
+    assert stale["/assembled"]["buttonLabel"] == "Generate SAR narrative"
+    assert assemble(db) and "/assembled" not in paths(assemble(db))  # 6/7: refused

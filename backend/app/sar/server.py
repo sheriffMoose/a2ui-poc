@@ -5,6 +5,7 @@ import asyncio
 import logging
 import os
 import re
+import threading
 
 from a2a.helpers.proto_helpers import get_data_parts, new_message, new_text_message
 from a2a.server.agent_execution import AgentExecutor, RequestContext
@@ -66,6 +67,63 @@ def valid(messages: list[dict]) -> bool:
         return False
 
 
+# One shared SQLite connection: requests run in worker threads in parallel, so all DB work is
+# serialized (concurrent first opens used to interleave and fail).
+DB_LOCK = threading.Lock()
+
+
+async def db(fn, *args):
+    """Runs `fn(conn, *args)` off the event loop, holding the lock: every sar DB operation goes
+    through here (actions, opens, renderer errors, the /audit and /export reads)."""
+
+    def locked():
+        with DB_LOCK:
+            return fn(tools.db(), *args)
+
+    return await asyncio.to_thread(locked)
+
+
+def handle_messages(conn, clicked: list[dict], errors: list[dict]) -> list[dict]:
+    updates = [u for raw in clicked for u in actions.handle(conn, raw)]
+    return updates + [u for e in errors for u in actions.renderer_error(conn, e)]
+
+
+def open_surface(conn, case_id: str) -> dict | None:
+    """The case's createSurface message (drafting what is missing), or None for an unknown case."""
+    try:
+        case = store.get_case(conn, case_id)
+    except KeyError:
+        return None
+    sections = actions.open_case(conn, case_id)
+    return ui.create_surface(
+        case,
+        tools.summarize_activity(case_id),
+        sections,
+        store.audit_rows(conn, case_id),
+        (actions.assembled(conn, case_id) or {}).get("markdown", ""),
+    )
+
+
+def known_case(conn, case_id: str) -> bool:
+    try:
+        store.get_case(conn, case_id)
+        return True
+    except KeyError:
+        return False
+
+
+def audit_trail(conn, case_id: str) -> list[dict] | None:
+    return store.audit_rows(conn, case_id) if known_case(conn, case_id) else None
+
+
+def export_doc(conn, case_id: str) -> tuple[bool, dict | None, bool]:
+    """(known case, current assembled doc or None, a stale assembly exists)."""
+    if not known_case(conn, case_id):
+        return False, None, False
+    doc = actions.assembled(conn, case_id)
+    return True, doc, doc is None and actions.latest_assembly(conn, case_id) is not None
+
+
 class SarExecutor(AgentExecutor):
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         version = try_activate_a2ui_extension(context, AGENT_CARD)
@@ -92,12 +150,8 @@ class SarExecutor(AgentExecutor):
         clicked = [m["action"] for m in messages if "action" in m]
         errors = [m["error"] for m in messages if isinstance(m.get("error"), dict)]
         if clicked or errors:
-            conn = tools.db()
-            # Live drafting blocks: run it off the event loop (one action at a time per request).
-            updates = [
-                u for raw in clicked for u in await asyncio.to_thread(actions.handle, conn, raw)
-            ]
-            updates += [u for e in errors for u in actions.renderer_error(conn, e)]
+            # Live drafting blocks: run it off the event loop, one request's DB work at a time.
+            updates = await db(handle_messages, clicked, errors)
             if not valid(updates):
                 await event_queue.enqueue_event(
                     new_text_message("Internal error: invalid UI update.")
@@ -114,20 +168,10 @@ class SarExecutor(AgentExecutor):
             await event_queue.enqueue_event(new_text_message("Say `open CASE-001`."))
             return
         case_id = match.group(1)
-        try:
-            case = tools.get_case(case_id)
-        except KeyError:
+        msg = await db(open_surface, case_id)
+        if msg is None:
             await event_queue.enqueue_event(new_text_message(f"Unknown case {case_id}."))
             return
-        conn = tools.db()
-        sections = await asyncio.to_thread(actions.open_case, conn, case_id)
-        msg = ui.create_surface(
-            case,
-            tools.summarize_activity(case_id),
-            sections,
-            store.audit_rows(conn, case_id),
-            (actions.assembled(conn, case_id) or {}).get("markdown", ""),
-        )
         if not valid([msg]):
             await event_queue.enqueue_event(new_text_message("Internal error: invalid UI."))
             return
@@ -143,33 +187,23 @@ def attachment(name: str) -> dict:
     return {"Content-Disposition": f'attachment; filename="{name}"'}
 
 
-def known_case(case_id: str) -> bool:
-    try:
-        tools.get_case(case_id)
-        return True
-    except KeyError:
-        return False
-
-
 router = APIRouter()
 
 
 @router.get("/audit/{case_id}")
 async def audit(case_id: str) -> Response:
-    if not known_case(case_id):
+    rows = await db(audit_trail, case_id)
+    if rows is None:
         return JSONResponse({"error": "unknown case"}, status_code=404)
-    rows = store.audit_rows(tools.db(), case_id)
     return JSONResponse(rows, headers=attachment(f"audit-{case_id}.json"))
 
 
 @router.get("/export/{case_id}")
 async def export(case_id: str, fmt: str = Query("md", alias="format")) -> Response:
-    if not known_case(case_id):
+    known, doc, stale = await db(export_doc, case_id)
+    if not known:
         return JSONResponse({"error": "unknown case"}, status_code=404)
-    conn = tools.db()
-    doc = actions.assembled(conn, case_id)
     if doc is None:
-        stale = actions.latest_assembly(conn, case_id) is not None
         error = "changed since assembly, re-assemble" if stale else "not assembled yet"
         return JSONResponse({"error": error}, status_code=409)
     if fmt == "json":

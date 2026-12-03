@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SAR Narrative Review</title>
+    <!-- Theme before first paint (no light flash); src/theme.ts owns the same 'theme' key. -->
+    <script>
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
     <!-- Basic-catalog Row has no wrap option; long evidence-chip rows would overflow the card. -->
     <style>
       a2ui-basic-row {
