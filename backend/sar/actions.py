@@ -30,8 +30,11 @@ def new_section(key: str, case_id: str) -> tuple[dict, str]:
     """Drafts and validates one section; returns (section item, model name)."""
     d = tools.draft_section(key, case_id)
     bad = sum(not c["supported"] for c in d["claims"])
-    # Citations carry their section key: inside the chip template `@path` can't reach the section.
-    citations = [{"id": c, "section": key} for c in dict.fromkeys(validator.ID.findall(d["text"]))]
+    known = set(evidence_ids(tools.get_case(case_id)))
+    # Chips only for ids in the case (unknown ids stay as unsupported claims). Each citation
+    # carries its section key: inside the chip template `@path` can't reach the section.
+    ids = dict.fromkeys(validator.ID.findall(d["text"]))
+    citations = [{"id": c, "section": key} for c in ids if c in known]
     section = {
         "key": key,
         "title": key.title(),
@@ -68,10 +71,15 @@ def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
     return store.get_sections(conn, case_id)
 
 
-def evidence(case: dict, evidence_id: str) -> dict:
-    """The txn or KYC record behind a chip, plus a Markdown `details` string for the modal."""
-    records = case["transactions"] + case["subjects"]
-    record = next(r for r in records if evidence_id in (r.get("txn_id"), r.get("kyc_id")))
+def evidence_ids(case: dict) -> dict[str, dict]:
+    """Every citable id in the case -> its txn or KYC record."""
+    return {t["txn_id"]: t for t in case["transactions"]} | {
+        s["kyc_id"]: s for s in case["subjects"]
+    }
+
+
+def evidence(record: dict, evidence_id: str) -> dict:
+    """The record behind a chip, plus a Markdown `details` string for the modal."""
     lines = [
         f"- {k.replace('_', ' ')}: {f'{v:,.2f}' if isinstance(v, float) else v}"
         for k, v in record.items()
@@ -93,11 +101,14 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         eid = action.context.evidenceId
         if action.name == "show_evidence" and eid not in {c["id"] for c in section["citations"]}:
             raise ValueError(f"evidence {eid!r} is not cited in section {key!r}")
+        record = evidence_ids(store.get_case(conn, case_id)).get(eid)
+        if action.name == "show_evidence" and record is None:
+            raise ValueError(f"evidence {eid!r} is not in case {case_id}")
     except (ValidationError, ValueError) as e:
         return reject(conn, raw, e)
 
     if action.name == "show_evidence":
-        section["selectedEvidence"] = evidence(store.get_case(conn, case_id), eid)
+        section["selectedEvidence"] = evidence(record, eid)
         row = store.log_action(conn, case_id=case_id, section=key, action="show_evidence", note=eid)
     elif action.name == "approve":
         if section["status"] == "approved":

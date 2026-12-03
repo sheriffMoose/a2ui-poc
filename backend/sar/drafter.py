@@ -9,8 +9,11 @@ INSTRUCTION = """You draft one section of a Suspicious Activity Report (SAR) nar
 investigator. Read the case with your tools before writing. Every amount, date and count you state
 must cite the transactions that prove it, written as [TXN-000123]; facts from the customer profile
 cite the KYC record, written as [KYC-S001]. A stated amount must equal one cited transaction or the
-sum of the cited transactions, and a count must equal the number of cited transactions. Write plain
-prose in short sentences: no Markdown, no HTML, no headings. Return only the section text."""
+sum of the cited transactions, and a count must equal the number of cited transactions. Write
+figures only in these formats so they can be checked: amounts as $1,234.56, dates as YYYY-MM-DD,
+counts as digits followed by deposits, transfers, wires or transactions (e.g. "14 deposits"). Every
+sentence that states a figure must cite its IDs in that same sentence. Write plain prose in short
+sentences: no Markdown, no HTML, no headings. Return only the section text."""
 SECTION_GOALS = {
     "who": "the subject, occupation, expected activity and account",
     "what": "the suspicious activity and its totals",

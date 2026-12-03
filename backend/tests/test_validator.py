@@ -82,3 +82,10 @@ def test_all_mock_drafts_supported_except_case1_what():
     fixed = mock_drafts.REGENERATED["CASE-001"]["what"]
     case = store.get_case(tools.db(), "CASE-001")
     assert all(c["supported"] for c in validator.validate(fixed, case))
+
+
+def test_empty_draft_is_unsupported():
+    for text in ("", "   "):
+        assert validator.validate(text, CASE) == [
+            {"sentence": "", "supported": False, "reason": "empty draft"}
+        ]

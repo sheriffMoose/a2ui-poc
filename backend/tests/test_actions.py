@@ -121,3 +121,19 @@ def test_show_evidence_sets_selected(db):
 
 def test_show_evidence_not_cited_in_section_rejected(db):
     assert_rejected(db, act(name="show_evidence", evidenceId="TXN-000077"))
+
+
+def test_draft_citing_unknown_id_gets_no_chip(db, monkeypatch):
+    text = "The subject was paid by a shell company [TXN-999999] [TXN-000001]."
+    monkeypatch.setattr(actions.drafter, "draft", lambda *a: (text, "mock"))
+    section, _ = actions.new_section("how", "CASE-001")
+    assert [c["id"] for c in section["citations"]] == ["TXN-000001"]
+    assert section["claims"][0]["reason"] == "unknown id TXN-999999"
+
+
+def test_show_evidence_unknown_id_rejected(db):
+    # Simulate a stored section whose citations include an id that is not in the case.
+    who = store.get_sections(db, "CASE-001")[0]
+    who["citations"].append({"id": "TXN-999999", "section": "who"})
+    store.save_section(db, "CASE-001", who)
+    assert_rejected(db, act(name="show_evidence", evidenceId="TXN-999999"))

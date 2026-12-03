@@ -11,6 +11,8 @@ COUNT = re.compile(r"\b(\d+) (?:deposits|transfers|wires|transactions)\b")
 def validate(text: str, case: dict) -> list[dict]:
     txns = {t["txn_id"]: t for t in case["transactions"]}
     kyc_ids = {s["kyc_id"] for s in case["subjects"]}
+    if not text.strip():  # e.g. a live model that returned nothing: never "Supported"
+        return [{"sentence": "", "supported": False, "reason": "empty draft"}]
     sentences = [s for s in re.split(r"(?<=\.)\s+", text.strip()) if s]
     claims = []
     for sentence in sentences:

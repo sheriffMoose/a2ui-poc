@@ -23,3 +23,8 @@ def test_live_agent_uses_litellm_and_data_tools(monkeypatch):
         tools.get_kyc,
         tools.summarize_activity,
     ]
+
+
+def test_live_instruction_states_validator_formats():
+    for fmt in ("$1,234.56", "YYYY-MM-DD", "deposits", "transfers", "wires", "transactions"):
+        assert fmt in drafter.INSTRUCTION

@@ -65,7 +65,7 @@ PATTERNS = {
 
 def drafts(case: dict, overstate: float = 0.0) -> dict[str, str]:
     s, txns = case["subjects"][0], case["transactions"]
-    kyc, acct, home = f"[{s['kyc_id']}]", case["accounts"][0]["account_id"], case["accounts"][0]
+    kyc, acct = f"[{s['kyc_id']}]", case["accounts"][0]["account_id"]
     is_in, is_out, noun, phrase, label = PATTERNS[case["typology"]]
     ins, outs = [t for t in txns if is_in(t)], [t for t in txns if is_out(t)]
     first, last = ins[0], ins[-1]
@@ -102,7 +102,7 @@ def drafts(case: dict, overstate: float = 0.0) -> dict[str, str]:
     )
 
     where = (
-        f"All activity ran through account {acct}, opened at the {home['branch']} branch "
+        f"All reviewed activity ran through account {acct}, starting on {txns[0]['date']} "
         f"[{txns[0]['txn_id']}]. "
     )
     if case["typology"] == "structuring":
@@ -167,8 +167,9 @@ def drafts(case: dict, overstate: float = 0.0) -> dict[str, str]:
         )
 
     summary = (
-        f"{s['name']} {kyc} used account {acct} for activity that does not fit the stated "
-        f"profile. {span}, the account received {received}. "
+        f"The subject, {s['name']}, has a stated profile of {s['occupation'].lower()} with "
+        f'"{s["expected_activity"]}" {kyc}. '
+        f"{span}, account {acct} received {received}. "
         + (f"It sent out {sent}. " if outs else "")
         + f"The bank recommends filing a SAR for suspected {label}."
     )
