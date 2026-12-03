@@ -19,7 +19,7 @@ cd frontend && npm install && npx playwright install chromium && cd ..
 ## Run
 
 ```bash
-make dev            # backend on :10002 + Vite on :5180, Ctrl+C stops both
+make dev            # every agent in one process on :8000 + Vite on :5180, Ctrl+C stops both
 ```
 
 Then open http://localhost:5180 (it goes to `/sar/CASE-001`; each case has its own URL, e.g. `/sar/CASE-002`).
@@ -27,11 +27,26 @@ Then open http://localhost:5180 (it goes to `/sar/CASE-001`; each case has its o
 Without `make` (Windows), run the two halves in two terminals:
 
 ```bash
-cd backend && uv run python -m app.sar
+cd backend && uv run python main.py   # all agents on :8000 (override with PORT)
 cd frontend && npm run dev
 ```
 
-Prompt-5 AML workspace: one process per agent (FastAPI each), then the **Workspace** view in the app:
+`main.py` is one FastAPI app with each agent's app mounted under a prefix. Each keeps its own agent
+card at `<prefix>/.well-known/agent-card.json` and JSON-RPC at `<prefix>/` (the card's interface URL
+includes the prefix); `GET /health` lists them. The orchestrator still calls the specialists over A2A
+HTTP, on the same server.
+
+| Agent | Prefix | Standalone |
+|---|---|---|
+| SAR review (prompt 4) | `/sar` | `python -m app.sar`, :10002 |
+| orchestrator | `/aml/orchestrator` | `python -m app.aml.orchestrator`, :10100 |
+| screening | `/aml/screening` | `python -m app.aml.screening`, :10101 |
+| kyc | `/aml/kyc` | `python -m app.aml.kyc`, :10102 |
+| adverse_media | `/aml/adverse_media` | `python -m app.aml.adverse_media`, :10103 |
+
+Standalone: one process per agent, each on its own port with today's URLs. Use it (or compose) for
+the prompt-5 agent-down demo: single-process mode cannot stop one agent. Point the frontend at it
+with `VITE_AGENT_URL=http://localhost:10002` and `VITE_ORCHESTRATOR_URL=http://localhost:10100`.
 
 ```bash
 cd backend && uv run python -m app.aml.orchestrator    # :10100
@@ -43,7 +58,7 @@ cd backend && uv run python -m app.aml.adverse_media   # :10103
 With Docker:
 
 ```bash
-docker compose up --build   # backend :10002, frontend (vite preview) :5180
+docker compose up --build   # backend (main.py) :8000, frontend (vite preview) :5180
 ```
 
 ## Tests
@@ -53,8 +68,8 @@ make test   # backend pytest + frontend Vitest
 make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 ```
 
-`make e2e` starts its own backend (port 10015, `LLM_MODE=mock`, a fresh temporary DB) and Vite (port
-5184), so it never touches a running dev server or `backend/sar.db`. Without `make`:
+`make e2e` starts its own backend (`main.py` on port 10015, `LLM_MODE=mock`, fresh temporary DBs) and
+Vite (port 5184), so it never touches a running dev server or `backend/sar.db`. Without `make`:
 `cd frontend && npx playwright test --trace off`.
 
 ## Environment variables
@@ -65,10 +80,12 @@ make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 | `LLM_MODEL` | backend | – | Live mode: the LiteLLM model, e.g. `openai/<name>` for an on-prem OpenAI-compatible endpoint, or `gemini/gemini-...` as a dev fallback. |
 | `OPENAI_API_BASE`, `OPENAI_API_KEY` | backend | – | The on-prem OpenAI-compatible endpoint and its key (with `LLM_MODEL=openai/...`). |
 | `GEMINI_API_KEY` | backend | – | Dev fallback only (with `LLM_MODEL=gemini/...`). No Google Cloud project is needed. |
-| `PORT` | backend | `10002` | Port of the A2A server. |
+| `PORT` | backend | `8000` (`main.py`); standalone: the agent's port, e.g. `10002` | Port of the A2A server. |
 | `HOST` | backend | `localhost` | Bind address (`0.0.0.0` in Docker). |
 | `SAR_DB` | backend | `backend/sar.db` | SQLite file. |
-| `VITE_AGENT_URL` | frontend, build time | `http://localhost:10002` | Where the browser sends A2A requests. |
+| `AGENT_CARDS` | backend | `main.py`: `http://localhost:<PORT>/aml/<agent>/.well-known/agent-card.json`; standalone: ports 10101-10103 | The orchestrator's allowlist, JSON `{agent: card URL}`. |
+| `VITE_AGENT_URL` | frontend, build time | `http://localhost:8000/sar` | Where the browser sends SAR A2A requests (export/audit links too). |
+| `VITE_ORCHESTRATOR_URL` | frontend, build time | `http://localhost:8000/aml/orchestrator` | Where the Workspace view sends A2A requests (audit export too). |
 
 ## Demo script
 

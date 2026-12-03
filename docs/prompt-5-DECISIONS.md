@@ -32,6 +32,8 @@ Researched 2026-12-03 against github.com/google/A2UI @ `9c3b32b`, the A2A spec 1
 
 One uv project (`backend/pyproject.toml`), four entry points (`python -m app.aml.<service>`), one Docker image run four ways. Each service is a FastAPI app (`app.common.service.create_app`) in its own process. Prompt-4 (`app.sar`, port 10002) shares `app.common`.
 
+**Single-process dev mode (added 2026-12-03).** `backend/main.py` mounts every agent's FastAPI app on one port (8000): `/sar`, `/aml/orchestrator`, `/aml/screening`, `/aml/kyc`, `/aml/adverse_media`. Each card's interface URL carries the prefix (`build(..., base_url=...)`), CORS is set once on the top-level app, and the orchestrator still calls the specialists over A2A HTTP on the same server (allowlist defaults to the prefixed card URLs). Standalone processes (`python -m app.sar`, `python -m app.aml.<service>`) stay for compose and the agent-down demo, which single-process mode cannot show.
+
 ## 3. Message types
 
 - Agent → host: `createSurface` (components + `dataModel` in one message), `updateDataModel` (incremental), `deleteSurface` (not needed). DataPart `metadata.mimeType = "application/a2ui+json"`, `data` = array of messages (spec). The host also accepts a single object per part (what `a2ui-a2a`'s `create_a2ui_part` and the Lit sample emit).

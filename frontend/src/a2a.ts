@@ -1,7 +1,7 @@
 import { Message } from '@a2a-js/sdk';
 import { ClientFactory, withA2AExtensions } from '@a2a-js/sdk/client';
 
-export const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? 'http://localhost:10002';
+export const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? 'http://localhost:8000/sar';
 export const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const A2UI_MIME = 'application/a2ui+json';
@@ -16,7 +16,8 @@ export async function sendToAgent(payload: {
   a2ui?: object[];
 }): Promise<{ a2ui: object[]; text: string }> {
   const parts: object[] = [];
-  client ??= new ClientFactory().createFromUrl(AGENT_URL);
+  // Trailing slash: the card path resolves relative to it, so a /sar prefix is kept.
+  client ??= new ClientFactory().createFromUrl(`${AGENT_URL}/`);
   if (payload.text) parts.push({ text: payload.text });
   if (payload.a2ui) parts.push({ data: payload.a2ui, metadata: { mimeType: A2UI_MIME } });
   const message = Message.fromJSON({

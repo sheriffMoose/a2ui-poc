@@ -55,9 +55,10 @@ async def export_audit(case_id: str) -> JSONResponse:
     )
 
 
-def app():
+def app(**kw):
+    """kw: `base_url` / `cors` for service.build (main.py mounts it under a prefix)."""
     return service.build(
-        "orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, router=ROUTER, streaming=True
+        "orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, router=ROUTER, streaming=True, **kw
     )
 
 

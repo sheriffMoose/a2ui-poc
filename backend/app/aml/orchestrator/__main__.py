@@ -1,12 +1,4 @@
 from app.aml.orchestrator import agent
 from app.common import service
 
-service.serve(
-    "orchestrator",
-    agent.PORT,
-    agent.SKILLS,
-    agent.handle,
-    catalogs=agent.CATALOGS,
-    router=agent.ROUTER,
-    streaming=True,
-)
+service.run(agent.app(), agent.PORT)

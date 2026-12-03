@@ -32,29 +32,38 @@ from app.sar import actions, store, tools, ui
 logger = logging.getLogger(__name__)
 PORT = int(os.environ.get("PORT", "10002"))
 
-AGENT_CARD = AgentCard(
-    name="SAR Narrative Review",
-    description="Drafts and reviews SAR narratives (SYNTHETIC DATA – POC).",
-    version="0.1.0",
-    supported_interfaces=[
-        AgentInterface(
-            url=f"http://localhost:{PORT}/", protocol_binding="JSONRPC", protocol_version="1.0"
-        )
-    ],
-    capabilities=AgentCapabilities(
-        streaming=False,
-        extensions=[
-            get_a2ui_agent_extension(ProtocolVersion.V1_0, supported_catalog_ids=[ui.CATALOG_ID])
+
+def agent_card(url: str) -> AgentCard:
+    """The card with `url` as its JSON-RPC endpoint (main.py passes the mounted /sar/ URL)."""
+    return AgentCard(
+        name="SAR Narrative Review",
+        description="Drafts and reviews SAR narratives (SYNTHETIC DATA – POC).",
+        version="0.1.0",
+        supported_interfaces=[
+            AgentInterface(url=url, protocol_binding="JSONRPC", protocol_version="1.0")
         ],
-    ),
-    default_input_modes=["text/plain", A2UI_MIME_TYPE],
-    default_output_modes=["text/plain", A2UI_MIME_TYPE],
-    skills=[
-        AgentSkill(
-            id="sar_review", name="SAR review", description="Open a case for review", tags=["aml"]
-        )
-    ],
-)
+        capabilities=AgentCapabilities(
+            streaming=False,
+            extensions=[
+                get_a2ui_agent_extension(
+                    ProtocolVersion.V1_0, supported_catalog_ids=[ui.CATALOG_ID]
+                )
+            ],
+        ),
+        default_input_modes=["text/plain", A2UI_MIME_TYPE],
+        default_output_modes=["text/plain", A2UI_MIME_TYPE],
+        skills=[
+            AgentSkill(
+                id="sar_review",
+                name="SAR review",
+                description="Open a case for review",
+                tags=["aml"],
+            )
+        ],
+    )
+
+
+AGENT_CARD = agent_card(f"http://localhost:{PORT}/")
 
 
 def valid(messages: list[dict]) -> bool:
@@ -214,9 +223,14 @@ async def export(case_id: str, fmt: str = Query("md", alias="format")) -> Respon
     return JSONResponse({"error": "format must be md or json"}, status_code=400)
 
 
-handler = DefaultRequestHandler(
-    agent_executor=SarExecutor(), task_store=InMemoryTaskStore(), agent_card=AGENT_CARD
-)
-app = create_app(
-    card=AGENT_CARD, request_handler=handler, rest_router=router, title="SAR Narrative Review"
-)
+def build(base_url: str = f"http://localhost:{PORT}/", cors: bool = True):
+    card = agent_card(base_url)
+    handler = DefaultRequestHandler(
+        agent_executor=SarExecutor(), task_store=InMemoryTaskStore(), agent_card=card
+    )
+    return create_app(
+        card=card, request_handler=handler, rest_router=router, title=card.name, cors=cors
+    )
+
+
+app = build()
