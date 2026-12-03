@@ -137,3 +137,78 @@ def test_show_evidence_unknown_id_rejected(db):
     who["citations"].append({"id": "TXN-999999", "section": "who"})
     store.save_section(db, "CASE-001", who)
     assert_rejected(db, act(name="show_evidence", evidenceId="TXN-999999"))
+
+
+def section(db, key):
+    return next(s for s in store.get_sections(db, "CASE-001") if s["key"] == key)
+
+
+def test_edit_saves_diff(db):
+    old = section(db, "why")["text"]
+    new = old + " Extra sentence."
+    msgs = actions.handle(db, act(name="edit_save", section="why", text=new))
+    validate_payload([BasicCatalog()], msgs)
+    row = store.audit_rows(db, "CASE-001")[-1]
+    assert (row["action"], row["before"], row["after"]) == ("edit", old, new)
+    assert "+Extra sentence." in row["diff"] and row["diff"].startswith("--- before")
+    s = section(db, "why")
+    assert (s["text"], s["draftText"], s["status"]) == (new, new, "draft")
+    assert all(c["section"] == "why" for c in s["citations"]) and s["citations"]
+
+
+def test_edit_revalidates_and_unapproves(db):
+    actions.handle(db, act(section="who"))
+    assert approved(db) == 1
+    msgs = actions.handle(db, act(name="edit_save", text="Moved $1.00 [TXN-000001]."))
+    assert paths(msgs)["/progress"]["approved"] == 0
+    s = section(db, "who")
+    assert (s["status"], s["unsupportedCount"]) == ("draft", 1)
+    assert [c["id"] for c in s["citations"]] == ["TXN-000001"]
+    actions.handle(db, act(name="edit_save", text=""))  # empty draft is unsupported, not an error
+    assert section(db, "who")["unsupportedCount"] == 1
+
+
+def test_regenerate_case1_what_becomes_supported(db):
+    n = next_audit(db)
+    msgs = actions.handle(
+        db, act(name="regenerate", section="what", instruction="only use cited deposits")
+    )
+    validate_payload([BasicCatalog()], msgs)
+    assert set(paths(msgs)) == {"/sections/1", "/progress", n}
+    s = section(db, "what")
+    assert (s["unsupportedCount"], s["status"], s["instruction"]) == (0, "draft", "")
+    row = store.audit_rows(db, "CASE-001")[-1]
+    assert (row["action"], row["note"], row["model"], row["prompt_version"]) == (
+        "regenerate", "only use cited deposits", "mock", "sar-v1",
+    )  # fmt: skip
+    assert row["before"] != row["after"] and row["diff"]
+    assert [c["id"] for c in s["citations"]] and s["citations"][0]["section"] == "what"
+    assert actions.handle(db, act(section="what"))  # approve now allowed
+    assert section(db, "what")["status"] == "approved"
+
+
+def test_reject_requires_reason(db):
+    for reason in ("", "   ", None):
+        extra = {} if reason is None else {"reason": reason}
+        assert_rejected(db, act(name="reject", **extra))
+    assert_rejected(db, act(name="regenerate", instruction=" "))
+    msgs = actions.handle(db, act(name="reject", reason="Wrong amounts"))
+    assert paths(msgs)["/sections/0"]["status"] == "rejected"
+    assert paths(msgs)["/progress"]["approved"] == 0
+    row = store.audit_rows(db, "CASE-001")[-1]
+    assert (row["action"], row["note"]) == ("reject", "Wrong amounts")
+    actions.handle(db, act(name="edit_save", text="Fixed [KYC-S001]."))
+    assert section(db, "who")["status"] == "draft"
+
+
+def test_updates_touch_only_that_section(db):
+    n = next_audit(db)
+    for name, extra in [
+        ("edit_save", {"text": "x [TXN-000001]."}),
+        ("regenerate", {"instruction": "again"}),
+        ("reject", {"reason": "no"}),
+    ]:
+        got = set(paths(actions.handle(db, act(name=name, section="when", **extra))))
+        assert got <= {"/sections/2", "/progress"} | {f"/audit/{i}" for i in range(7, 40)}, name
+        assert {"/sections/2", "/progress"} <= got
+    assert n == "/audit/7"

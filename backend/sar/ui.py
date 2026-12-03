@@ -15,7 +15,7 @@ from a2ui.builder.v1_0 import (
     Row,
     Text,
 )
-from a2ui.builder.v1_0.catalogs.basic import Numeric
+from a2ui.builder.v1_0.catalogs.basic import Numeric, TextField
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
 from sar.store import SECTION_KEYS
@@ -52,6 +52,16 @@ def section_updates(
         update(case_id, "/progress", progress),
         update(case_id, f"/audit/{audit_index}", audit_row),
     ]
+
+
+def action_button(case_id: str, name: str, label: str, **context) -> Button:
+    """A button sending `name` with the card's section key; context values may bind to the card."""
+    ctx = {"caseId": case_id, "sectionKey": DataBinding(path="key")} | context
+    return Button(
+        id=f"{name}_btn",
+        child=Text(text=label),
+        action=Action(event=ActionEvent(name=name, context=ctx)),
+    )
 
 
 def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[dict]) -> dict:
@@ -108,6 +118,30 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
                 ),
                 Text(text=DataBinding(path="validationLabel"), variant="caption"),
                 Text(text=DataBinding(path="status"), variant="caption"),
+                TextField(
+                    id="edit_field",
+                    label="Edit",
+                    value=DataBinding(path="draftText"),
+                    variant="longText",
+                ),
+                action_button(
+                    case["case_id"], "edit_save", "Save edit", text=DataBinding(path="draftText")
+                ),
+                TextField(
+                    id="instruction_field",
+                    label="Instruction",
+                    value=DataBinding(path="instruction"),
+                ),
+                action_button(
+                    case["case_id"],
+                    "regenerate",
+                    "Regenerate",
+                    instruction=DataBinding(path="instruction"),
+                ),
+                TextField(id="reason_field", label="Reason", value=DataBinding(path="reason")),
+                action_button(
+                    case["case_id"], "reject", "Reject", reason=DataBinding(path="reason")
+                ),
                 Row(
                     children=[
                         Button(
@@ -148,7 +182,9 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
                         path="/audit",
                         template=Text(
                             id="audit_row",
-                            text=FormatString(value="${ts} ${user} ${action} ${section}"),
+                            text=FormatString(
+                                value="${ts} ${user} ${action} ${section} ${note} ${diff}"
+                            ),
                             variant="caption",
                         ),
                     )
