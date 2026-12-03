@@ -1,10 +1,11 @@
+import json
 import re
 
 import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 
-from app.sar import actions, store, ui
+from app.sar import actions, store, tools, ui
 
 
 @pytest.fixture(autouse=True)
@@ -434,3 +435,79 @@ def test_narrative_button_label_follows_the_assembly(db):
     stale = paths(actions.handle(db, act(name="regenerate", section="who", instruction="x")))
     assert stale["/assembled"]["buttonLabel"] == "Generate SAR narrative"
     assert assemble(db) and "/assembled" not in paths(assemble(db))  # 6/7: refused
+
+
+OLD_KEYS = ["citations", "claims", "draftText", "instruction", "key", "reason", "selectedEvidence",
+            "status", "text", "title", "unsupportedCount", "validationLabel"]  # fmt: skip
+
+
+def save_old_shape(db):
+    """Rewrites every stored section to the shape older code saved (exactly OLD_KEYS)."""
+    actions.open_case(db, "CASE-001")
+    rows = db.execute("SELECT key, data FROM sections WHERE case_id = 'CASE-001'").fetchall()
+    for key, data in rows:
+        s = {k: v for k, v in json.loads(data).items() if k in OLD_KEYS}
+        s["reason"] = None
+        db.execute("UPDATE sections SET data = ? WHERE key = ?", (json.dumps(s), key))
+    db.commit()
+
+
+def test_open_case_normalises_old_shape_sections(db):
+    save_old_shape(db)
+    raw = json.loads(db.execute("SELECT data FROM sections LIMIT 1").fetchone()[0])
+    assert sorted(raw) == OLD_KEYS
+    for s in actions.open_case(db, "CASE-001"):
+        assert s["rejectReason"] == [] and s["rejectNotes"] == "" and s["edited"] is False
+        assert s["statusIcon"] and s["actionable"] is True and s["description"]
+
+
+def test_surface_section_bindings_exist_in_old_shape_section(db):
+    save_old_shape(db)
+    msg = ui.create_surface(tools.get_case("CASE-001"), tools.summarize_activity("CASE-001"),
+                            actions.open_case(db, "CASE-001"), [])  # fmt: skip
+    comps = {c["id"]: c for c in msg["createSurface"]["components"]}
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("@path"), str) and not node["@path"].startswith("/"):
+                found.add(node["@path"].split("/")[0])
+            ch = node.get("children")
+            if isinstance(ch, dict) and not ch["path"].startswith("/"):
+                found.add(ch["path"])  # its template is another scope: not walked
+            for k, v in node.items():
+                if k in ("child", "trigger", "content"):
+                    walk(comps[v])
+                elif k == "children" and isinstance(v, list):
+                    [walk(comps[i]) for i in v]
+                elif k == "@metadata":
+                    ext = v.get("extensions", {})
+                    found.update(
+                        str(ext[e]).split("|")[0]
+                        for e in ("showIf", "editedFlag", "savedPath")
+                        if e in ext
+                    )
+                elif k != "children":
+                    walk(v)
+        elif isinstance(node, list):
+            [walk(v) for v in node]
+
+    walk(comps["root__section_card"])
+    assert {"edited", "rejectReason", "rejectNotes", "draftText", "hasCitations"} <= found
+    section = actions.open_case(db, "CASE-001")[0]
+    assert found - set(section) == set()
+
+
+def test_actions_work_on_old_shape_sections(db):
+    save_old_shape(db)
+    assert actions.handle(db, act("regenerate"))
+
+
+def test_renderer_error_repeats_audited_once(db):
+    actions._seen_errors.clear()
+    err = {"code": "EXPRESSION_ERROR", "message": "x", "surfaceId": "sar-CASE-001"}
+    n = len(store.audit_rows(db, "CASE-001"))
+    assert len(actions.renderer_error(db, err)) == 1
+    assert [actions.renderer_error(db, dict(err)) for _ in range(19)] == [[]] * 19
+    assert len(store.audit_rows(db, "CASE-001")) == n + 1
+    assert len(actions.renderer_error(db, err | {"message": "y"})) == 1

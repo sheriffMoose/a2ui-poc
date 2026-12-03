@@ -5,6 +5,7 @@ import { renderMarkdown } from '@a2ui/markdown-it';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { Alert, Button, Chip, Dropdown } from '@heroui/react';
 import { AGENT_URL, sendToAgent } from './a2a';
+import { onceReporter } from './onceReporter';
 import { heroCatalog, SymbolIcon } from './catalog';
 import { applyTheme, readTheme, saveTheme, type Theme, THEMES } from './theme';
 import WorkspaceView from './workspace/WorkspaceView';
@@ -48,12 +49,14 @@ export default function App({ view = 'sar' }: { view?: View }) {
     // Renderer errors go to the console and to the agent (which logs and audits them). The model's
     // onError sees render-time errors such as UNKNOWN_COMPONENT_TYPE, which the processor's
     // errorHandler never receives, as well as message-processing errors.
-    p.model.onError.subscribe((error) => {
-      console.error('A2UI renderer error', error);
-      sendToAgent({ a2ui: [{ version: '1.0', error }] }).then(apply, (e) =>
-        console.error('Could not report the renderer error', e),
-      );
-    });
+    p.model.onError.subscribe(
+      onceReporter((error) => {
+        console.error('A2UI renderer error', error);
+        sendToAgent({ a2ui: [{ version: '1.0', error }] }).then(apply, (e) =>
+          console.error('Could not report the renderer error', e),
+        );
+      }),
+    );
     // A repeated createSurface for an existing id is an error, so drop it and keep the live surface.
     const apply = ({ a2ui, text }: { a2ui: object[]; text: string }) => {
       // Text-only replies (e.g. "needs an A2UI renderer") would otherwise vanish.

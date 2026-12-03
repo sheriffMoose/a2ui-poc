@@ -54,7 +54,9 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
 
 def get_sections(conn: sqlite3.Connection, case_id: str) -> list[dict]:
     rows = conn.execute("SELECT data FROM sections WHERE case_id = ? ORDER BY ord", (case_id,))
-    return [json.loads(data) for (data,) in rows]
+    from app.sar.ui import normalise_section  # ui imports store: imported late
+
+    return [normalise_section(json.loads(data)) for (data,) in rows]  # old rows lack new fields
 
 
 def save_section(conn: sqlite3.Connection, case_id: str, section: dict) -> None:
