@@ -43,16 +43,14 @@ Handler = Callable[
 
 
 def card(
-    name: str, port: int, skills: list[AgentSkill], catalogs, streaming: bool = False
+    name: str, url: str, skills: list[AgentSkill], catalogs, streaming: bool = False
 ) -> AgentCard:
     return AgentCard(
         name=name,
         description=f"AML {name} agent (SYNTHETIC DATA – POC)",
         version="0.1.0",
         supported_interfaces=[
-            AgentInterface(
-                url=f"http://localhost:{port}/", protocol_binding="JSONRPC", protocol_version="1.0"
-            )
+            AgentInterface(url=url, protocol_binding="JSONRPC", protocol_version="1.0")
         ],
         capabilities=AgentCapabilities(
             streaming=streaming,
@@ -112,7 +110,12 @@ class Executor(AgentExecutor):
 
 
 def create_app(
-    *, card: AgentCard, request_handler, rest_router: APIRouter | None = None, title: str
+    *,
+    card: AgentCard,
+    request_handler,
+    rest_router: APIRouter | None = None,
+    title: str,
+    cors: bool = True,
 ) -> FastAPI:
     app = FastAPI(title=title)
     # a2a-sdk builds plain Starlette routes; appended as-is, the card and JSON-RPC paths are unchanged.
@@ -121,13 +124,18 @@ def create_app(
     )
     if rest_router:
         app.include_router(rest_router)
+    if cors:  # off for sub-apps mounted in main.py: the top-level app sets CORS once
+        add_cors(app)
+    return app
+
+
+def add_cors(app: FastAPI) -> None:
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=r"^http://localhost:\d+$",
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    return app
 
 
 def run(app: FastAPI, default_port: int) -> None:
@@ -148,16 +156,19 @@ def build(
     catalogs=(BASIC,),
     router: APIRouter | None = None,
     streaming: bool = False,
+    base_url: str | None = None,
+    cors: bool = True,
 ) -> FastAPI:
-    port = int(os.environ.get("PORT", port))
-    agent_card = card(name, port, skills, catalogs, streaming)
+    """`base_url` is the JSON-RPC URL on the card (default: standalone `http://localhost:<port>/`)."""
+    base_url = base_url or f"http://localhost:{int(os.environ.get('PORT', port))}/"
+    agent_card = card(name, base_url, skills, catalogs, streaming)
     request_handler = DefaultRequestHandler(
         agent_executor=Executor(agent_card, catalogs, handler),
         task_store=InMemoryTaskStore(),
         agent_card=agent_card,
     )
     return create_app(
-        card=agent_card, request_handler=request_handler, rest_router=router, title=name
+        card=agent_card, request_handler=request_handler, rest_router=router, title=name, cors=cors
     )
 
 

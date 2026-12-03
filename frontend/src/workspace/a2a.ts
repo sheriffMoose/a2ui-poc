@@ -1,7 +1,10 @@
 import { Message } from '@a2a-js/sdk';
 import { ClientFactory, withA2AExtensions } from '@a2a-js/sdk/client';
 
-export const ORCHESTRATOR_URL = import.meta.env.VITE_ORCHESTRATOR_URL ?? 'http://localhost:10100';
+// Without trailing slashes, so `${url}/...` never makes `//`.
+export const ORCHESTRATOR_URL = (
+  import.meta.env.VITE_ORCHESTRATOR_URL ?? 'http://localhost:8000/aml/orchestrator'
+).replace(/\/+$/, '');
 const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const AML_CATALOG_ID = 'https://a2ui-poc.local/catalogs/aml/v1/catalog.json';
@@ -28,7 +31,8 @@ export async function streamToOrchestrator(
   payload: { text?: string; a2ui?: object[] },
   onReply: (reply: Reply) => void,
 ): Promise<void> {
-  client ??= new ClientFactory().createFromUrl(ORCHESTRATOR_URL);
+  // Trailing slash: the card path resolves relative to it, so an /aml/orchestrator prefix is kept.
+  client ??= new ClientFactory().createFromUrl(`${ORCHESTRATOR_URL}/`);
   const parts: object[] = [];
   if (payload.text) parts.push({ text: payload.text });
   if (payload.a2ui) parts.push({ data: payload.a2ui, metadata: { mimeType: A2UI_MIME } });

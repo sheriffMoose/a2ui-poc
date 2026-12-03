@@ -122,3 +122,7 @@ Button click → MessageProcessor actionHandler → {version:"1.0", action}
   - `CounterpartyNetwork`: Cytoscape draws on a canvas, so it gets a literal light and dark palette (risk colours, label, label backdrop, edge), switched live from the `dark` class on `<html>`; the node list below it is HeroUI outline buttons.
   - Workspace hints (the only ones the prompt-5 agents send): `badge: true` on the screening hit's `Score … · hit/possible hit` caption and on KYC `Risk rating: …`. `badgeColor` gained the AML tones: `hit` / `high` danger, `possible` / `medium` warning, `low` success.
   - The SAR A2A client is created on first use, so the workspace never fetches the SAR agent's card.
+
+## 8. Single-process dev mode
+
+**Single-process dev mode (added 2026-12-03).** `backend/main.py` mounts every agent's FastAPI app on one port (8000): `/sar`, `/aml/orchestrator`, `/aml/screening`, `/aml/kyc`, `/aml/adverse_media`. Each card's interface URL carries the prefix (`build(..., base_url=...)`), CORS is set once on the top-level app, and the orchestrator still calls the specialists over A2A HTTP on the same server (allowlist defaults to the prefixed card URLs). Standalone processes (`python -m app.sar`, `python -m app.aml.<service>`) stay for compose and the agent-down demo, which single-process mode cannot show.
