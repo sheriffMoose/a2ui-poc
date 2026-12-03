@@ -184,7 +184,10 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
     store.save_section(conn, case_id, section)
     sections[index] = section  # edit/regenerate replace the item
     n = audit_index(conn, case_id)
-    return ui.section_updates(case_id, index, section, ui.progress(sections), row, n)
+    updates = ui.section_updates(case_id, index, section, ui.progress(sections), row, n)
+    if action.name != "show_evidence" and latest_assembly(conn, case_id):
+        updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
+    return updates
 
 
 NL = chr(10)
@@ -229,10 +232,20 @@ def assemble(conn: sqlite3.Connection, case_id: str, sections: list[dict]) -> li
     ]
 
 
-def assembled(conn: sqlite3.Connection, case_id: str) -> dict | None:
-    """The latest assembled document of the case, or None."""
+def latest_assembly(conn: sqlite3.Connection, case_id: str) -> dict | None:
+    """The latest assembled document of the case, current or not, or None."""
     rows = [r for r in store.audit_rows(conn, case_id) if r["action"] == "assemble"]
     return json.loads(rows[-1]["after"]) if rows else None
+
+
+def assembled(conn: sqlite3.Connection, case_id: str) -> dict | None:
+    """The latest assembled document, only while it still matches the approved sections."""
+    doc = latest_assembly(conn, case_id)
+    current = [(s["key"], s["text"]) for s in store.get_sections(conn, case_id)
+               if s["status"] == "approved"]  # fmt: skip
+    if doc and current == [(s["key"], s["text"]) for s in doc["sections"]]:
+        return doc
+    return None
 
 
 def renderer_error(conn: sqlite3.Connection, error: dict) -> list[dict]:

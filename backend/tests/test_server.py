@@ -1,6 +1,6 @@
 from starlette.testclient import TestClient
 
-from sar import server, tools, ui
+from sar import actions, server, tools, ui
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"
@@ -85,3 +85,37 @@ def test_renderer_error_over_a2a_is_audited(caplog):
     )
     assert [u["updateDataModel"]["path"] for u in updates] == ["/audit/7"]
     assert "UNKNOWN_COMPONENT_TYPE" in caplog.text
+
+
+def test_edit_after_assemble_clears_preview_and_blocks_export():
+    from tests.test_actions import act, approve_all, assemble
+
+    client = TestClient(server.app)
+    send(client, {"text": "open CASE-001"})
+    conn = tools.db()
+    approve_all(conn)
+    assemble(conn)
+    assert client.get("/export/CASE-001?format=md").status_code == 200
+    msgs = actions.handle(conn, act(name="edit_save", section="why", text="Changed [KYC-S001]."))
+    updates = {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in msgs}
+    assert updates["/assembled"] == {"markdown": ""}
+    for fmt in ("md", "json"):
+        res = client.get(f"/export/CASE-001?format={fmt}")
+        assert res.status_code == 409 and "re-assemble" in res.json()["error"]
+    reopened = send(client, {"text": "open CASE-001"})
+    assert reopened[0]["createSurface"]["dataModel"]["assembled"] == {"markdown": ""}
+
+
+def test_reassemble_after_edit_exports_new_text():
+    from tests.test_actions import act, approve_all, assemble
+
+    client = TestClient(server.app)
+    send(client, {"text": "open CASE-001"})
+    conn = tools.db()
+    approve_all(conn)
+    assemble(conn)
+    actions.handle(conn, act(name="edit_save", section="why", text="Changed [KYC-S001]."))
+    actions.handle(conn, act(section="why"))
+    assemble(conn)
+    md = client.get("/export/CASE-001?format=md")
+    assert md.status_code == 200 and "Changed [KYC-S001]." in md.text

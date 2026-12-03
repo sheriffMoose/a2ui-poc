@@ -149,9 +149,12 @@ async def export(request: Request) -> Response:
     case_id, fmt = request.path_params["case_id"], request.query_params.get("format", "md")
     if not known_case(case_id):
         return JSONResponse({"error": "unknown case"}, status_code=404)
-    doc = actions.assembled(tools.db(), case_id)
+    conn = tools.db()
+    doc = actions.assembled(conn, case_id)
     if doc is None:
-        return JSONResponse({"error": "not assembled yet"}, status_code=409)
+        stale = actions.latest_assembly(conn, case_id) is not None
+        error = "changed since assembly, re-assemble" if stale else "not assembled yet"
+        return JSONResponse({"error": error}, status_code=409)
     if fmt == "json":
         return JSONResponse(doc, headers=attachment(f"sar-{case_id}.json"))
     if fmt == "md":

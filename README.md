@@ -105,8 +105,6 @@ logs and audits them as `renderer_error`.
   pass as supported.
 - Regenerate in mock mode changes the text only for `CASE-001` What; other sections return the same
   canned draft (the audit log still records the regeneration).
-- Exports serve the most recently assembled document. Editing a section after assembling does not
-  change the export until you approve it again and re-assemble.
 - The SQLite file keeps drafts between runs. After changing the seed data or the mock drafts, stop
   the backend and delete `backend/sar.db`.
 - Docker was not verified on the Windows study machine (no Docker there). Verify `docker compose up`
