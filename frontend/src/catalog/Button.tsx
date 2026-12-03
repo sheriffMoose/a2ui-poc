@@ -6,7 +6,7 @@ import { extensionsOf, renderChild, weightStyle } from './hints';
 import { ModalContext } from './Modal';
 
 const VARIANT = { primary: 'primary', default: 'secondary', borderless: 'ghost' } as const;
-const CHIP = 'h-6 rounded-full bg-surface-secondary px-2.5 text-xs tabular-nums text-foreground';
+const CHIP = 'h-6 min-w-0 gap-1 rounded-full px-2 text-xs tabular-nums [&_svg]:size-3.5';
 
 export const Button = createComponentImplementation(ButtonApi, (p) => {
   const { props, buildChild, validationErrorsRef } = p;
@@ -19,7 +19,8 @@ export const Button = createComponentImplementation(ButtonApi, (p) => {
     <span className="inline-flex flex-col items-start gap-1" style={weightStyle(props.weight)}>
       <HeroButton
         size="sm"
-        variant={chip ? 'tertiary' : VARIANT[props.variant ?? 'default']}
+        // Buttons that open a modal (in a Modal's trigger) are outlined, chips included.
+        variant={open ? 'outline' : chip ? 'tertiary' : VARIANT[props.variant ?? 'default']}
         isDisabled={disabled}
         onPress={() => {
           props.action();

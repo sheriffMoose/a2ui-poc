@@ -6,8 +6,14 @@ import { materialSymbols } from './src/catalog/vite-plugin.ts';
 
 // 5173 is taken on the study machine; fail loudly instead of drifting to another port.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), materialSymbols({ extra: ['gavel', 'shield_person', 'expand_more'] })],
+  plugins: [
+    react(),
+    tailwindcss(),
+    materialSymbols({
+      extra: ['gavel', 'shield_person', 'expand_more', 'contrast', 'light_mode', 'dark_mode'],
+    }),
+  ],
   server: { port: 5180, strictPort: true },
   preview: { port: 5180, strictPort: true, host: true },
-  test: { environment: 'jsdom', include: ['src/**/*.test.tsx'] },
+  test: { environment: 'jsdom', include: ['src/**/*.test.tsx'], setupFiles: ['src/test-setup.ts'] },
 });

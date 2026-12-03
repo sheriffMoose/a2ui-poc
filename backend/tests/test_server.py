@@ -46,6 +46,7 @@ def test_open_then_approve_over_a2a():
     assert {u["updateDataModel"]["path"] for u in updates} == {
         "/sections/0/status",
         "/sections/0/statusIcon",
+        "/sections/0/actionable",
         "/progress",
         "/audit/7",  # after the 7 draft rows written on open
     }
@@ -99,12 +100,22 @@ def test_edit_after_assemble_clears_preview_and_blocks_export():
     assert client.get("/export/CASE-001?format=md").status_code == 200
     msgs = actions.handle(conn, act(name="edit_save", section="why", text="Changed [KYC-S001]."))
     updates = {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in msgs}
-    assert updates["/assembled"] == {"markdown": ""}
+    assert updates["/assembled"] == {
+        "markdown": "",
+        "body": "",
+        "buttonLabel": "Generate SAR narrative",
+        "buttonIcon": "star",
+    }
     for fmt in ("md", "json"):
         res = client.get(f"/export/CASE-001?format={fmt}")
         assert res.status_code == 409 and "re-assemble" in res.json()["error"]
     reopened = send(client, {"text": "open CASE-001"})
-    assert reopened[0]["createSurface"]["dataModel"]["assembled"] == {"markdown": ""}
+    assert reopened[0]["createSurface"]["dataModel"]["assembled"] == {
+        "markdown": "",
+        "body": "",
+        "buttonLabel": "Generate SAR narrative",
+        "buttonIcon": "star",
+    }
 
 
 def test_reassemble_after_edit_exports_new_text():

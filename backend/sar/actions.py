@@ -71,14 +71,14 @@ def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict
         "citations": citations,
         "claims": d["claims"],
         "unsupportedCount": bad,
-        "validationLabel": "Supported" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}",
+        "validationLabel": "Verified" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}",
         "instruction": "",
         "edited": False,  # draftText != text; the client sets it while typing
         "rejectReason": [],
         "rejectNotes": "",
         "selectedEvidence": None,
     }
-    return section | {"statusIcon": ui.status_icon(section)}
+    return section | ui.status_fields(section)
 
 
 def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
@@ -138,6 +138,10 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         if action.name == "show_evidence" and record is None:
             raise ValueError(f"evidence {eid!r} is not in case {case_id}")
         ctx = action.context
+        finishing = ("approve", "approve_with_changes", "reject")  # edit_save (API only) unapproves
+        if action.name in finishing and section["status"] != "draft":
+            # Approved or rejected: only regenerate (back to draft) is allowed.
+            raise ValueError(f"section {key!r} is {section['status']}: regenerate it first")
         if action.name in ("edit_save", "approve_with_changes") and ctx.text is None:
             raise ValueError(f"{action.name} needs text")
         if action.name == "regenerate" and not (ctx.instruction or "").strip():
@@ -163,8 +167,6 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
             audit_update(conn, case_id, row),
         ]
     elif action.name == "approve":
-        if section["status"] == "approved":
-            return []
         if ctx.draftText is not None and ctx.draftText != section["text"]:
             row = store.log_action(
                 conn,
@@ -185,7 +187,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
             )
             return [audit_update(conn, case_id, row)]
         before, section["status"] = section["status"], "approved"
-        section["statusIcon"] = ui.status_icon(section)
+        section |= ui.status_fields(section)
         row = store.log_action(
             conn, case_id=case_id, section=key, action="approve", before=before, after="approved"
         )
@@ -214,10 +216,10 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         )  # fmt: skip
     else:  # reject
         before, section["status"] = section["status"], "rejected"
-        section["statusIcon"] = ui.status_icon(section)
+        section |= ui.status_fields(section)
         row = store.log_action(
             conn, case_id=case_id, section=key, action="reject", before=before, after="rejected",
-            note=": ".join(filter(None, [ctx.reasonCode, (ctx.notes or "").strip()])),
+            note=reject_note(ctx.reasonCode, ctx.notes),
         )  # fmt: skip
     store.save_section(conn, case_id, section)
     sections[index] = section  # edit/regenerate replace the item
@@ -227,11 +229,20 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         # Status only: the whole item would reset the section's unsaved inputs.
         updates[0:1] = [
             ui.update(case_id, f"/sections/{index}/{k}", section[k])
-            for k in ("status", "statusIcon")
+            for k in ("status", "statusIcon", "actionable")
         ]
     if latest_assembly(conn, case_id):
-        updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
+        updates.append(ui.update(case_id, "/assembled", ui.assembled()))  # preview is stale
     return updates
+
+
+def reject_note(code: str, notes: str | None) -> str:
+    """The audit note: the reason code, then the notes (Markdown; notes with several lines,
+    such as a list, go in their own paragraph so they still render as a block)."""
+    notes = (notes or "").strip()
+    if not notes:
+        return code
+    return f"{code}:{NL * 2 if NL in notes else ' '}{notes}"
 
 
 def approve_with_changes(
@@ -249,7 +260,7 @@ def approve_with_changes(
     ]  # fmt: skip
     if section["unsupportedCount"] == 0:
         section["status"] = "approved"
-        section["statusIcon"] = ui.status_icon(section)
+        section |= ui.status_fields(section)
         rows.append(store.log_action(conn, case_id=case_id, section=key, action="approve",
                                      before="draft", after="approved"))  # fmt: skip
     else:
@@ -263,7 +274,7 @@ def approve_with_changes(
         ui.update(case_id, "/progress", ui.progress(sections)),
     ] + [ui.update(case_id, f"/audit/{first + i}", ui.audit_item(r)) for i, r in enumerate(rows)]
     if latest_assembly(conn, case_id):
-        updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
+        updates.append(ui.update(case_id, "/assembled", ui.assembled()))  # preview is stale
     return updates
 
 
@@ -304,7 +315,7 @@ def assemble(conn: sqlite3.Connection, case_id: str, sections: list[dict]) -> li
         conn, case_id=case_id, section=None, action="assemble", after=json.dumps(doc)
     )
     return [
-        ui.update(case_id, "/assembled", {"markdown": markdown}),
+        ui.update(case_id, "/assembled", ui.assembled(markdown)),
         audit_update(conn, case_id, row),
     ]
 

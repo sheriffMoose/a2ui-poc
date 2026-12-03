@@ -1,5 +1,8 @@
 """Builds the A2UI v1.0 SAR-review surface deterministically (the LLM never picks components)."""
 
+import difflib
+import re
+
 from a2ui.builder.v1_0 import (
     Action,
     ActionEvent,
@@ -64,6 +67,39 @@ def section_updates(
     ]
 
 
+SECTION_DESCRIPTIONS = {
+    "who": "Subjects, accounts and relationships involved",
+    "what": "The suspicious activity and amounts",
+    "when": "Dates and the timeline of activity",
+    "where": "Branches, locations and channels used",
+    "why": "Why the activity is suspicious",
+    "how": "How the activity was carried out",
+    "summary": "Overall conclusion for the SAR",
+}
+
+
+def status_fields(section: dict) -> dict:
+    """Display fields of a section item: `statusIcon`, `actionable` (draft: Approve, Approve with
+    changes and Reject show; approved or rejected: only Regenerate) and its `description`."""
+    return {
+        "statusIcon": status_icon(section),
+        "actionable": section.get("status") == "draft",
+        "description": SECTION_DESCRIPTIONS.get(section.get("key"), ""),
+    }
+
+
+def assembled(markdown: str = "") -> dict:
+    """/assembled: the full SAR markdown (exports), its `body` without the `# title` line (the
+    surface shows it under its own title row), and the header button's label and icon:
+    Generate before a (current) narrative exists, Regenerate after."""
+    return {
+        "markdown": markdown,
+        "body": markdown.split("\n\n", 1)[-1] if markdown else "",
+        "buttonLabel": f"{'Regenerate' if markdown else 'Generate'} SAR narrative",
+        "buttonIcon": "refresh" if markdown else "star",
+    }
+
+
 def status_icon(section: dict) -> str:
     """The section's status as a basic-catalog Icon name (the frontend picks symbol and colour)."""
     if section.get("status") == "approved":
@@ -73,9 +109,81 @@ def status_icon(section: dict) -> str:
     return "error" if section.get("unsupportedCount") else "info"
 
 
+MAX_DIFF_CHARS = 8_000  # word diffs beyond this fall back to the unified diff text
+
+
+def word_diff(before: str, after: str) -> list[dict] | None:
+    """Word-level diff segments `{op, text}` (op equal/insert/delete, plus a boolean per op for
+    the surface's showIf), or None when the texts are too long to show word by word."""
+    if len(before) + len(after) > MAX_DIFF_CHARS:
+        return None
+    a, b = (re.findall(r"\s+|\S+", t) for t in (before, after))
+    segments: list[dict] = []
+
+    def add(op: str, tokens: list[str]):
+        if not tokens:
+            return
+        if segments and segments[-1]["op"] == op:
+            segments[-1]["text"] += "".join(tokens)
+        else:
+            segments.append({"op": op, "text": "".join(tokens)})
+
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            add("equal", a[i1:i2])
+        else:
+            add("delete", a[i1:i2])
+            add("insert", b[j1:j2])
+    return [s | {op: s["op"] == op for op in ("equal", "insert", "delete")} for s in segments]
+
+
+def label_of(value: str | None) -> str:
+    """`rejected_payload` -> `Rejected payload`: underscores to spaces, first letter upper."""
+    text = (value or "").replace("_", " ")
+    return text[:1].upper() + text[1:]
+
+
 def audit_item(row: dict) -> dict:
-    """An audit row plus its display fields: `time` (HH:MM:SS of the UTC ts) and `hasDiff`."""
-    return row | {"time": row["ts"][11:19], "hasDiff": bool(row.get("diff"))}
+    """An audit row plus display fields (stored values and exports stay as they are):
+    - `time` (HH:MM:SS of the UTC ts); `actionLabel`, `sectionLabel` and `label`
+      (`Approve · Why`, or just the action without a section);
+    - `hasDiff`, and for text changes the word diff: `diffSegments`, `beforeSegments` /
+      `afterSegments` (side by side); `hasSegments` / `unifiedOnly` pick the Diff view."""
+    has_diff = bool(row.get("diff"))
+    segments = None
+    if has_diff and isinstance(row.get("before"), str) and isinstance(row.get("after"), str):
+        segments = word_diff(row["before"], row["after"])
+    segments = segments or []
+    action, section = label_of(row.get("action")), label_of(row.get("section"))
+    return row | {
+        "time": row["ts"][11:19],
+        "actionLabel": action,
+        "sectionLabel": section,
+        "label": f"{action} · {section}" if section else action,
+        "hasDiff": has_diff,
+        "hasSegments": bool(segments),
+        "unifiedOnly": has_diff and not segments,
+        "diffSegments": segments,
+        "beforeSegments": [s for s in segments if s["op"] != "insert"],
+        "afterSegments": [s for s in segments if s["op"] != "delete"],
+    }
+
+
+def diff_list(path: str) -> List:
+    """Segments at `path` as one inline run of plain-text spans, styled by op (`diff` hint)."""
+    return List(
+        extensions={"inline": True},
+        children=DynamicChildList(
+            path=path,
+            template=Row(
+                extensions={"inline": True},
+                children=[
+                    Text(text=DataBinding(path="text"), extensions={"diff": op, "showIf": op})
+                    for op in ("equal", "delete", "insert")
+                ],
+            ),
+        ),
+    )
 
 
 def label(icon: str, text) -> Row:
@@ -148,7 +256,14 @@ def create_surface(
     }
     generate = Button(
         id="assemble_btn",
-        child=label("send", "Generate SAR narrative"),
+        # Generate, or Regenerate once a current narrative exists: the same assemble action.
+        child=Row(
+            align="center",
+            children=[
+                Icon(name=DataBinding(path="/assembled/buttonIcon")),
+                Text(text=DataBinding(path="/assembled/buttonLabel")),
+            ],
+        ),
         variant="primary",
         # Enabled only when every section is approved; the server re-checks.
         checks=[
@@ -163,42 +278,69 @@ def create_surface(
     header = Card(
         id="header",
         extensions={"layout": "stickyHeader"},
-        child=Row(
-            align="center",
+        child=Column(
             children=[
-                Column(
-                    weight=1,
+                Row(
+                    align="center",
                     children=[
-                        Text(
-                            id="header_condensed",
-                            text=FormatString(
-                                value=f"**{case_id}** · ${{/case/subject}} · ${{/case/typology}}"
-                                f" · ${{/progress/approved}} / {TOTAL_SECTIONS} approved"
-                            ),
-                            extensions={"stickyPart": "condensed"},
-                        ),
                         Column(
-                            extensions={"stickyPart": "full"},
+                            weight=1,
                             children=[
-                                Text(text=f"# {case_data['subject']}"),
-                                Row(
+                                Text(
+                                    id="header_condensed",
+                                    text=FormatString(
+                                        value=f"**{case_id}** · ${{/case/subject}} · ${{/case/typology}}"
+                                    ),
+                                    extensions={"stickyPart": "condensed"},
+                                ),
+                                Column(
+                                    extensions={"stickyPart": "full"},
                                     children=[
-                                        Text(text=f"{case_id} · Typology: **{case_data['typology']}**",
-                                             variant="caption"),
-                                        Text(text=f"Alerts: {', '.join(case_data['alertIds'])}",
-                                             variant="caption"),
-                                        Text(text="Total suspicious: USD "
-                                             f"{case_data['totalSuspicious']:,.2f}", variant="caption"),
-                                        Text(text=f"Period: {case_data['dateRange']}",
-                                             variant="caption"),
-                                    ]
+                                        Text(text=f"# {case_data['subject']}"),
+                                        Row(
+                                            children=[
+                                                Text(text=f"{case_id} · Typology: **{case_data['typology']}**",
+                                                     variant="caption"),
+                                                Text(text=f"Alerts: {', '.join(case_data['alertIds'])}",
+                                                     variant="caption"),
+                                                Text(text="Total suspicious: USD "
+                                                     f"{case_data['totalSuspicious']:,.2f}", variant="caption"),
+                                                Text(text=f"Period: {case_data['dateRange']}",
+                                                     variant="caption"),
+                                            ]
+                                        ),
+                                    ],
                                 ),
                             ],
                         ),
+                        Text(
+                            id="progress_badge",
+                            text=FormatString(value=f"Approved ${{/progress/approved}}/{TOTAL_SECTIONS}"),
+                            extensions={"badge": True},
+                        ),
+                        generate,
                     ],
                 ),
-                generate,
-            ],
+                # The generated narrative, full width under the case details and only once
+                # assembled (never in the condensed strip); the sparkle (enum `star`, shown as
+                # auto_awesome) marks it as AI-written.
+                # Capped height with its own scroll, so the sections stay in view below it.
+                Column(
+                    extensions={
+                        "showIf": "/assembled/markdown",
+                        "stickyPart": "full",
+                        "scroll": "capped",
+                    },
+                    children=[
+                        # Title left, the AI marker at the right end (gradient, `tone: ai`).
+                        Row(align="center", justify="spaceBetween", children=[
+                            Text(text=f"## SAR narrative – {case_id}"),
+                            Icon(name="star", extensions={"tone": "ai"}),
+                        ]),
+                        Text(id="assembled_text", text=DataBinding(path="/assembled/body")),
+                    ],
+                ),
+            ]
         ),
     )  # fmt: skip
     # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
@@ -274,6 +416,7 @@ def create_surface(
                 label="Notes",
                 value=DataBinding(path="rejectNotes"),
                 variant="longText",
+                extensions={"richText": True},  # Markdown: bold, italic, lists
             ),
         ],
         "Reject section",
@@ -314,21 +457,23 @@ def create_surface(
         "Regenerate section",
         instruction=DataBinding(path="instruction"),
     )
-    section_card = Card(
+    section_card = Column(
         id="section_card",
-        extensions={"accordion": True},
-        child=Column(
-            children=[
-                # Always visible; a click toggles the body. Closes itself once approved.
+        children=[
+                # Always visible; a click toggles the body. Closes itself once approved or
+                # rejected, opens again when regenerated.
                 Row(
                     align="center",
                     extensions={"accordionHeader": True},
                     children=[
-                        Text(text=FormatString(value="## ${title}"), weight=1),
-                        Icon(name=DataBinding(path="statusIcon")),
-                        Text(text=DataBinding(path="validationLabel"), variant="caption"),
+                        Column(weight=1, children=[
+                            Text(text=FormatString(value="## ${title}")),
+                            Text(text=DataBinding(path="description"), variant="caption"),
+                        ]),
+                        Text(text=DataBinding(path="validationLabel"), variant="caption",
+                             extensions={"badge": True}),
                         Text(text=DataBinding(path="status"), variant="caption",
-                             extensions={"collapseWhen": "approved"}),
+                             extensions={"badge": True, "collapseWhen": "approved|rejected"}),
                     ],
                 ),
                 Column(
@@ -339,25 +484,22 @@ def create_surface(
                                   value=DataBinding(path="draftText"), variant="longText",
                                   extensions={"editedFlag": "edited", "savedPath": "text"}),
                         # Top-aligned: a disabled button's reason shows under it.
-                        Row(align="start", children=[approve, approve_changes, reject, regenerate]),
+                        # Approved or rejected (not `actionable`): only Regenerate shows.
+                        Row(align="start", children=[
+                            Row(align="start", extensions={"showIf": "actionable"},
+                                children=[approve, approve_changes, reject]),
+                            regenerate,
+                        ]),
                         # A chip click opens the modal and sends show_evidence.
+                        Text(text="#### Evidence"),
                         Modal(
                             trigger=Row(children=DynamicChildList(path="citations", template=chip)),
                             content=Text(text=DataBinding(path="selectedEvidence/details")),
                         ),
                     ],
                 ),
-            ]
-        ),
+        ],
     )  # fmt: skip
-    progress_card = Card(
-        id="progress_card",
-        child=Text(
-            id="progress_text",
-            text=DataBinding(path="/progress/label"),
-            extensions={"progressBar": True},
-        ),
-    )
     audit_row = Row(
         id="audit_row",
         align="start",
@@ -366,7 +508,7 @@ def create_surface(
             Column(
                 weight=1,
                 children=[
-                    Text(text=FormatString(value="**${action}** ${section}")),
+                    Text(text=DataBinding(path="label")),
                     # Rejections and blocks carry the reason here.
                     Text(
                         text=DataBinding(path="note"),
@@ -375,7 +517,10 @@ def create_surface(
                     ),
                 ],
             ),
+            # `diffViews`: the Modal shows one `diffView` Column at a time and a header toggle
+            # between them (suggested edits first); a fixed-height dialog, only its body scrolls.
             Modal(
+                extensions={"diffViews": True},
                 trigger=Button(
                     id="diff_btn",
                     child=label("visibility", "Diff"),
@@ -386,8 +531,37 @@ def create_surface(
                 ),
                 content=Column(
                     children=[
-                        Text(text=FormatString(value="### Diff – ${section}")),
-                        Text(text=FormatString(value="```diff\n${diff}\n```")),
+                        Text(text=FormatString(value="### Diff – ${sectionLabel}")),
+                        Column(
+                            extensions={"showIf": "hasSegments"},
+                            children=[
+                                Column(
+                                    extensions={"diffView": "suggested"},
+                                    children=[diff_list("diffSegments")],
+                                ),
+                                Column(
+                                    extensions={"diffView": "sideBySide"},
+                                    children=[
+                                        Row(
+                                            align="start",
+                                            children=[
+                                                Column(
+                                                    weight=1, children=[diff_list("beforeSegments")]
+                                                ),
+                                                Column(
+                                                    weight=1, children=[diff_list("afterSegments")]
+                                                ),
+                                            ],
+                                        )
+                                    ],
+                                ),
+                            ],
+                        ),
+                        # Too long for a word diff: the unified diff as before.
+                        Column(
+                            extensions={"showIf": "unifiedOnly"},
+                            children=[Text(text=FormatString(value="```diff\n${diff}\n```"))],
+                        ),
                     ]
                 ),
             ),
@@ -398,16 +572,15 @@ def create_surface(
         child=Column(
             children=[
                 Text(text="## Audit log"),
-                List(children=DynamicChildList(path="/audit", template=audit_row)),
+                # Only the rows scroll, inside the card, pinned to the newest row.
+                List(
+                    children=DynamicChildList(path="/audit", template=audit_row),
+                    extensions={"scroll": "end"},
+                ),
             ]
         ),
     )
     # Hidden until assembled: the Text renders as its own card (R5).
-    narrative = Text(
-        id="assembled_text",
-        text=DataBinding(path="/assembled/markdown"),
-        extensions={"hideWhenEmpty": True, "card": True},
-    )
     root = Row(
         id="root",
         align="start",
@@ -417,15 +590,18 @@ def create_surface(
                 weight=3,
                 children=[
                     header,
-                    List(children=DynamicChildList(path="/sections", template=section_card)),
-                    narrative,
+                    # One HeroUI Accordion; each section is an item (header row / body column).
+                    List(
+                        children=DynamicChildList(path="/sections", template=section_card),
+                        extensions={"accordion": True},
+                    ),
                 ],
             ),
             Column(
                 id="rail",
                 weight=1,
                 extensions={"layout": "rail"},
-                children=[progress_card, audit_card],
+                children=[audit_card],
             ),
         ],
     )
@@ -437,9 +613,9 @@ def create_surface(
             data_model={
                 "case": case_data,
                 "progress": progress(sections),
-                "sections": [s | {"statusIcon": status_icon(s)} for s in sections],
+                "sections": [s | status_fields(s) for s in sections],
                 "audit": [audit_item(r) for r in audit],
-                "assembled": {"markdown": assembled_md},
+                "assembled": assembled(assembled_md),
             },
         )
     )

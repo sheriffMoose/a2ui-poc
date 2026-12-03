@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/react';
 import { renderMarkdown } from '@a2ui/markdown-it';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { Alert, Button, Chip, Dropdown } from '@heroui/react';
 import { AGENT_URL, sendToAgent } from './a2a';
 import { heroCatalog, SymbolIcon } from './catalog';
+import { applyTheme, readTheme, saveTheme, type Theme, THEMES } from './theme';
 
 // Model- or investigator-written text must not make the browser fetch URLs or offer links:
 // drop images, keep a link's text. (DOMParser does not load images; renderMarkdown already sanitizes.)
@@ -16,8 +18,13 @@ const renderPlainMarkdown: typeof renderMarkdown = async (value, options) => {
 };
 
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
+const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' } as const;
 
 export default function App() {
+  const { caseId: routeCase = '' } = useParams();
+  const location = useLocation();
+  const known = CASES.includes(routeCase);
+  const [theme, setTheme] = useState<Theme>(readTheme);
   const [activeId, setActiveId] = useState<string>();
   const [error, setError] = useState<string>();
   const [agentText, setAgentText] = useState<string>();
@@ -66,8 +73,34 @@ export default function App() {
     }
   };
 
-  const surface = activeId ? processor.p.model.getSurface(activeId) : undefined;
-  const caseId = activeId?.replace(/^sar-/, '');
+  // The route is the source of truth: open its case on mount, on a case change and on a click
+  // on the active tab (a new location key); the createSurface de-dup keeps the live surface.
+  // Once per navigation: StrictMode's second effect run must not send a concurrent `open`.
+  const opened = useRef('');
+  useEffect(() => {
+    const key = `${routeCase}@${location.key}`;
+    if (!known || opened.current === key) return;
+    opened.current = key;
+    open(routeCase);
+  }, [routeCase, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    applyTheme(theme);
+    if (theme !== 'system') return;
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const follow = () => applyTheme('system');
+    mq?.addEventListener('change', follow);
+    return () => mq?.removeEventListener('change', follow);
+  }, [theme]);
+  const nextTheme = () => {
+    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    saveTheme(next);
+    setTheme(next);
+  };
+
+  const shown = known ? activeId : undefined;
+  const surface = shown ? processor.p.model.getSurface(shown) : undefined;
+  const caseId = shown?.replace(/^sar-/, '');
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 flex h-(--topbar-height) items-center gap-6 border-b border-separator bg-surface px-6">
@@ -80,15 +113,14 @@ export default function App() {
         </Chip>
         <nav aria-label="Cases" className="flex gap-1">
           {CASES.map((id) => (
-            <Button
+            <Link
               key={id}
-              size="sm"
-              variant={activeId === `sar-${id}` ? 'tertiary' : 'ghost'}
-              aria-pressed={activeId === `sar-${id}`}
-              onPress={() => open(id)}
+              to={`/sar/${id}`}
+              aria-current={id === routeCase ? 'page' : undefined}
+              className={`button button--sm ${id === routeCase ? 'button--tertiary' : 'button--ghost'}`}
             >
               {id}
-            </Button>
+            </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4">
@@ -113,6 +145,15 @@ export default function App() {
               </Dropdown.Popover>
             </Dropdown>
           )}
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label={`Theme: ${theme}`}
+            onPress={nextTheme}
+          >
+            <SymbolIcon name={THEME_ICON[theme]} className="text-lg" />
+          </Button>
           <span className="flex items-center gap-1.5 text-sm text-muted">
             <SymbolIcon name="shield_person" className="text-lg" />
             demo.investigator
@@ -128,6 +169,15 @@ export default function App() {
             </Alert.Content>
           </Alert>
         )}
+        {!known && (
+          <Alert status="danger" role="alert">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>Unknown case {routeCase}</Alert.Title>
+              <Alert.Description>Pick one of {CASES.join(', ')}.</Alert.Description>
+            </Alert.Content>
+          </Alert>
+        )}
         {error && (
           <Alert status="danger" role="alert">
             <Alert.Indicator />
@@ -136,7 +186,7 @@ export default function App() {
             </Alert.Content>
           </Alert>
         )}
-        {!surface && !error && !agentText && (
+        {!surface && known && !error && !agentText && (
           <p className="py-24 text-center text-sm text-muted">
             Open a case to review its SAR draft.
           </p>

@@ -48,7 +48,7 @@ export const ENUM_SYMBOLS: Record<string, string> = {
   shoppingCart: 'shopping_cart',
   skipNext: 'skip_next',
   skipPrevious: 'skip_previous',
-  star: 'star',
+  star: 'auto_awesome', // the AI-generated marker (enum `star` is unused otherwise)
   starHalf: 'star_half',
   starOff: 'star_outline',
   stop: 'stop',
@@ -61,6 +61,22 @@ export const ENUM_SYMBOLS: Record<string, string> = {
   volumeUp: 'volume_up',
   warning: 'warning',
 };
+
+// Icons the catalog itself uses besides the enum ones (the rich-text toolbar).
+export const CATALOG_SYMBOLS = [
+  'format_bold',
+  'format_italic',
+  'format_list_bulleted',
+  'format_list_numbered',
+  'undo',
+  'redo',
+  // Badge start icons (Text `badge`).
+  'cancel',
+  'verified',
+  // The Diff dialog's view toggle (Modal `diffViews`).
+  'view_agenda',
+  'view_column',
+];
 
 /** Iconify's name for a Material Symbols name: `receipt_long` → `receipt-long`. */
 export const kebab = (symbol: string) => symbol.replace(/_/g, '-');

@@ -1,31 +1,36 @@
 import { useContext } from 'react';
+import { Accordion } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
 import { RowApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { ALIGN, type ChildRef, extensionsOf, JUSTIFY, renderChildren, weightStyle } from './hints';
-import { AccordionContext } from './layout';
+import { AccordionContext, useShowIf } from './layout';
 
-/** `accordionHeader: true` inside an accordion Card: a disclosure button toggling the body. */
+/**
+ * Hints: `accordionHeader: true` inside an accordion List item (its trigger: the whole row plus
+ * the HeroUI indicator); `showIf: "<data path>"` (rendered only while that value is truthy).
+ */
 export const Row = createComponentImplementation(RowApi, (p) => {
-  const { props, buildChild } = p;
+  const { props, buildChild, context } = p;
   const accordion = useContext(AccordionContext);
-  const header = extensionsOf(p).accordionHeader ? accordion : undefined;
-  return (
+  const { accordionHeader, showIf, inline } = extensionsOf(p);
+  if (!useShowIf(context, showIf)) return null;
+  if (inline) return <span>{renderChildren(buildChild, props.children as ChildRef[])}</span>;
+  const row = (
     <div
-      className={`flex flex-row flex-wrap gap-2 ${JUSTIFY[props.justify ?? 'start']} ${ALIGN[props.align ?? 'center']} ${header ? 'a2-accordion-header' : ''}`}
+      className={`flex flex-row flex-wrap gap-2 ${JUSTIFY[props.justify ?? 'start']} ${ALIGN[props.align ?? 'center']} ${accordionHeader && accordion ? 'flex-1' : ''}`}
       style={weightStyle(props.weight)}
-      {...(header && {
-        role: 'button',
-        tabIndex: 0,
-        'aria-expanded': header.open,
-        onClick: header.toggle,
-        onKeyDown: (e: React.KeyboardEvent) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          header.toggle();
-        },
-      })}
     >
       {renderChildren(buildChild, props.children as ChildRef[])}
     </div>
+  );
+  return accordionHeader && accordion ? (
+    <Accordion.Heading>
+      <Accordion.Trigger className="gap-3">
+        {row}
+        <Accordion.Indicator />
+      </Accordion.Trigger>
+    </Accordion.Heading>
+  ) : (
+    row
   );
 });

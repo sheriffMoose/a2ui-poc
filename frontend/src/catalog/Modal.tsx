@@ -1,9 +1,11 @@
 import { createContext, useId, useRef, useState } from 'react';
-import { Button as HeroButton, Modal as HeroModal } from '@heroui/react';
+import { Button as HeroButton, Modal as HeroModal, Tooltip } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
 import type { ComponentModel, SurfaceComponentsModel } from '@a2ui/web_core';
 import { ModalApi } from '@a2ui/web_core/catalogs/basic/v1';
-import { renderChild } from './hints';
+import { extensionsOf, renderChild } from './hints';
+import { SymbolIcon } from './icons';
+import { type DiffView, DiffViewContext } from './layout';
 
 /**
  * What a Button inside a Modal reads: in the trigger, `open`; in the content, `close`, where
@@ -34,12 +36,17 @@ function* subtree(
  * - trigger contains a Button (e.g. a Row of evidence chips, the audit Diff button): rendered
  *   as-is; each Button opens the modal after dispatching its own action;
  * - otherwise (e.g. Row[Icon, Text]): the Modal wraps the trigger in its own HeroUI button.
+ * Either way the opener is an outlined button (HeroUI `outline` variant).
  * Content: a Button tagged `modalAction: "save"` closes it after its action; `"cancel"` and any
  * other dismissal (Esc, backdrop, close icon) restore the content's TextField and ChoicePicker
  * values first.
  */
-export const Modal = createComponentImplementation(ModalApi, ({ props, buildChild, context }) => {
+export const Modal = createComponentImplementation(ModalApi, (p) => {
+  const { props, buildChild, context } = p;
   const [isOpen, setOpen] = useState(false);
+  // `diffViews: true`: one `diffView` Column at a time, switched by a header icon toggle.
+  const diffViews = Boolean(extensionsOf(p).diffViews);
+  const [view, setView] = useState<DiffView>('suggested');
   const saved = useRef<[string, unknown][]>([]);
   const { componentModel, surfaceComponents: components, dataContext } = context;
   const ofType = (id: unknown, type: string) =>
@@ -55,6 +62,7 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
       .filter((p): p is string => typeof p === 'string')
       .map((p) => dataContext.resolvePath(p))
       .map((p) => [p, dataContext.dataModel.get(p)]);
+    setView('suggested');
     setOpen(true);
   };
   const close = (restore: boolean) => {
@@ -84,7 +92,7 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
       ) : (
         <HeroButton
           size="sm"
-          variant="secondary"
+          variant="outline"
           onPress={open}
           className="[&_p]:m-0 [&_p]:leading-none"
         >
@@ -94,12 +102,19 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
       <HeroModal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? open() : close(true))}>
         <HeroModal.Container size="lg">
           {/* Named by its first heading; "Details" only while it has none. */}
-          <HeroModal.Dialog aria-label="Details" aria-labelledby={titleId}>
+          <HeroModal.Dialog
+            aria-label="Details"
+            aria-labelledby={titleId}
+            className={diffViews ? 'a2-diff-modal' : undefined}
+          >
             <HeroModal.CloseTrigger />
+            {diffViews && <DiffViewToggle view={view} onChange={setView} />}
             <ModalContext.Provider value={{ close }}>
-              <HeroModal.Body className="pt-2">
-                <div ref={labelByHeading}>{renderChild(buildChild, props.content)}</div>
-              </HeroModal.Body>
+              <DiffViewContext.Provider value={diffViews ? view : undefined}>
+                <HeroModal.Body className="pt-2">
+                  <div ref={labelByHeading}>{renderChild(buildChild, props.content)}</div>
+                </HeroModal.Body>
+              </DiffViewContext.Provider>
             </ModalContext.Provider>
           </HeroModal.Dialog>
         </HeroModal.Container>
@@ -107,3 +122,28 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
     </>
   );
 });
+
+const NEXT: Record<DiffView, { view: DiffView; label: string; icon: string }> = {
+  suggested: { view: 'sideBySide', label: 'Side by side', icon: 'view_column' },
+  sideBySide: { view: 'suggested', label: 'Suggested edits', icon: 'view_agenda' },
+};
+
+/** The diff dialog's header toggle, beside the close button: shows the view it switches to. */
+function DiffViewToggle({ view, onChange }: { view: DiffView; onChange: (v: DiffView) => void }) {
+  const next = NEXT[view];
+  return (
+    <Tooltip delay={300}>
+      <HeroButton
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        aria-label={next.label}
+        className="a2-diff-toggle"
+        onPress={() => onChange(next.view)}
+      >
+        <SymbolIcon name={next.icon} className="text-lg" />
+      </HeroButton>
+      <Tooltip.Content>{next.label}</Tooltip.Content>
+    </Tooltip>
+  );
+}

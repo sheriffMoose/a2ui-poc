@@ -6,7 +6,6 @@ import {
   A2uiDateTimeInput,
   A2uiImage,
   A2uiSlider,
-  A2uiTabs,
   A2uiVideo,
   basicCatalog,
   BASIC_FUNCTIONS,
@@ -20,11 +19,25 @@ import { Icon } from './Icon';
 import { List } from './List';
 import { Modal } from './Modal';
 import { Row } from './Row';
+import { Tabs } from './Tabs';
 import { Text } from './Text';
 import { TextField } from './TextField';
 import './catalog.css';
 
-export { Button, Card, ChoicePicker, Column, Divider, Icon, List, Modal, Row, Text, TextField };
+export {
+  Button,
+  Card,
+  ChoicePicker,
+  Column,
+  Divider,
+  Icon,
+  List,
+  Modal,
+  Row,
+  Tabs,
+  Text,
+  TextField,
+};
 export { extensionsOf } from './hints';
 export { SymbolIcon, symbolFor } from './icons';
 
@@ -46,10 +59,10 @@ export const heroImplementations: ReactCatalogComponent[] = [
   TextField,
   Modal,
   ChoicePicker,
+  Tabs,
   A2uiImage,
   A2uiVideo,
   A2uiAudioPlayer,
-  A2uiTabs,
   A2uiCheckBox,
   A2uiSlider,
   A2uiDateTimeInput,

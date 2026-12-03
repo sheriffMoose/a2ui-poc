@@ -3,17 +3,15 @@ import { Card as HeroCard } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
 import { CardApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { extensionsOf, renderChild, weightStyle } from './hints';
-import { AccordionContext, StickyContext } from './layout';
+import { StickyContext } from './layout';
 
 /**
- * Hints: `accordion: true` (header Row toggles the body Column; starts open) and
- * `layout: "stickyHeader"` (sticks under the top bar; condensed once scrolled past its height).
+ * `layout: "stickyHeader"`: sticks under the top bar; condensed once scrolled past its height.
  */
 export const Card = createComponentImplementation(CardApi, (p) => {
   const { props, buildChild } = p;
-  const { accordion, layout } = extensionsOf(p);
+  const { layout } = extensionsOf(p);
   const sticky = layout === 'stickyHeader';
-  const [open, setOpen] = useState(true);
   const [condensed, setCondensed] = useState(false);
   const fullHeight = useRef(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -29,14 +27,6 @@ export const Card = createComponentImplementation(CardApi, (p) => {
   }, [sticky, condensed]);
 
   let body = props.child && renderChild(buildChild, props.child);
-  if (accordion)
-    body = (
-      <AccordionContext.Provider
-        value={{ open, toggle: () => setOpen((o) => !o), collapse: () => setOpen(false) }}
-      >
-        {body}
-      </AccordionContext.Provider>
-    );
   if (sticky) body = <StickyContext.Provider value={condensed}>{body}</StickyContext.Provider>;
   return (
     <HeroCard

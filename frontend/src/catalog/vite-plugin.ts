@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { Plugin } from 'vite';
-import { ENUM_SYMBOLS, kebab } from './symbols.ts';
+import { CATALOG_SYMBOLS, ENUM_SYMBOLS, kebab } from './symbols.ts';
 
 type IconSet = {
   icons: Record<string, object>;
@@ -31,7 +31,9 @@ export function materialSymbols({ extra = [] }: { extra?: string[] } = {}): Plug
         return alias ? { ...find(alias.parent), ...alias, parent: undefined } : set.icons[name];
       };
       const out: Record<string, object> = {};
-      for (const name of new Set([...Object.values(ENUM_SYMBOLS), ...extra].map(kebab))) {
+      for (const name of new Set(
+        [...Object.values(ENUM_SYMBOLS), ...CATALOG_SYMBOLS, ...extra].map(kebab),
+      )) {
         const body = find(`${name}-rounded`) ?? find(name);
         if (!body) throw new Error(`material-symbols has no icon '${name}'`);
         out[name] = { width: set.width, height: set.height, ...body };

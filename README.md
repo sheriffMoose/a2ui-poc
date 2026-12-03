@@ -22,7 +22,7 @@ cd frontend && npm install && npx playwright install chromium && cd ..
 make dev            # backend on :10002 + Vite on :5180, Ctrl+C stops both
 ```
 
-Then open http://localhost:5180 and click `CASE-001`.
+Then open http://localhost:5180 (it goes to `/sar/CASE-001`; each case has its own URL, e.g. `/sar/CASE-002`).
 
 Without `make` (Windows), run the two halves in two terminals:
 
@@ -67,7 +67,7 @@ make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 2. Show one draft with an unsupported claim. Its Approve button is blocked.
 3. Regenerate it with "only use cited deposits". It is now fully supported, so approve it.
 4. Edit the Why text inline and click Approve with changes. The audit log shows the edit (Diff button) and the approve.
-5. Approve the rest (approved sections fold away), then Generate SAR narrative from the sticky case header and export the narrative + audit trail.
+5. Approve the rest (approved sections fold away), then Generate SAR narrative from the sticky case header (the narrative appears in the case card) and export the narrative + audit trail.
 6. Close with the architecture slide: the agent sends JSON from an approved catalog, rendered natively in React.
 
 In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The Export menu
