@@ -9,9 +9,17 @@ export function symbolFor(enumName: string): string | undefined {
 }
 
 /** A bundled Material Symbols icon (rounded), sized to the text; renders nothing if unknown. */
-export function SymbolIcon({ name, className = '' }: { name: string; className?: string }) {
+export function SymbolIcon({
+  name,
+  className = '',
+  ...rest
+}: {
+  name: string;
+  className?: string;
+  'data-tone'?: string;
+}) {
   const icon = icons[kebab(name.replace(/^material-symbols:/, ''))];
   return icon ? (
-    <Icon icon={icon} aria-hidden className={`size-[1.25em] shrink-0 ${className}`} />
+    <Icon icon={icon} aria-hidden {...rest} className={`size-[1.25em] shrink-0 ${className}`} />
   ) : null;
 }

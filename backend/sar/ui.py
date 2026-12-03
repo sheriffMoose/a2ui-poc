@@ -209,9 +209,10 @@ def create_surface(
                     trigger=Row(children=DynamicChildList(path="citations", template=chip)),
                     content=Text(text=DataBinding(path="selectedEvidence/details")),
                 ),
+                # Approve last: its validation message shows under it without pushing the others.
                 Row(
+                    align="start",
                     children=[
-                        approve,
                         input_modal(
                             case_id, "edit_save", "edit", "Edit",
                             TextField(id="edit_field", label="Section text",
@@ -230,6 +231,7 @@ def create_surface(
                                       value=DataBinding(path="reason")),
                             "Reject section", reason=DataBinding(path="reason"),
                         ),
+                        approve,
                     ]
                 ),
             ]
@@ -264,9 +266,21 @@ def create_surface(
     )
     audit_row = Row(
         id="audit_row",
+        align="start",
         children=[
             Text(text=DataBinding(path="time"), variant="caption"),
-            Text(text=FormatString(value="**${action}** ${section}"), weight=1),
+            Column(
+                weight=1,
+                children=[
+                    Text(text=FormatString(value="**${action}** ${section}")),
+                    # Rejections and blocks carry the reason here.
+                    Text(
+                        text=DataBinding(path="note"),
+                        variant="caption",
+                        extensions={"hideWhenEmpty": True},
+                    ),
+                ],
+            ),
             Modal(
                 trigger=Button(
                     id="diff_btn",
@@ -277,10 +291,6 @@ def create_surface(
                     extensions={"hideWhenDisabled": True},
                 ),
                 content=Text(text=FormatString(value="```diff\n${diff}\n```")),
-            ),
-            # Rejections and blocks carry the reason here.
-            Text(
-                text=DataBinding(path="note"), variant="caption", extensions={"hideWhenEmpty": True}
             ),
         ],
     )

@@ -21,19 +21,28 @@ test('demo script', async ({ page }) => {
   await expect(button('Approve').nth(WHAT)).toBeDisabled();
 
   // 3. Regenerate it with "only use cited deposits": fully supported, so approve it.
-  await page.getByLabel('Instruction').nth(WHAT).fill('only use cited deposits');
+  const dialog = page.getByRole('dialog');
   await button('Regenerate').nth(WHAT).click();
+  await expect(button('Regenerate section')).toBeDisabled(); // empty instruction
+  await dialog.getByLabel('Instruction').fill('only use cited deposits');
+  await button('Regenerate section').click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByText('1 unsupported claim')).toHaveCount(0);
   await button('Approve').nth(WHAT).click();
   await progress(1);
 
-  // 4. Edit Why inline and approve it; the audit log shows the diff.
-  const why = page.getByLabel('Edit').nth(WHY);
+  // 4. Edit Why and approve it; the audit log's Diff button shows the diff.
+  await button('Edit').nth(WHY).click();
+  const why = dialog.getByLabel('Section text');
   await why.fill(`${await why.inputValue()} Reviewed by investigator.`);
-  await button('Save edit').nth(WHY).click();
-  await expect(page.getByText(/edit why [\s\S]*\+Reviewed by investigator\./)).toBeVisible();
+  await button('Save edit').click();
+  await expect(dialog).toHaveCount(0);
   await button('Approve').nth(WHY).click();
   await progress(2);
+  await button('Diff').last().click();
+  await expect(dialog.getByText(/\+Reviewed by investigator\./)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
   // 5. Approve the rest, assemble the SAR, export the narrative and the audit trail.
   for (const [i, n] of [0, 2, 3, 5, 6].map((i, k) => [i, k + 3])) {
@@ -45,6 +54,7 @@ test('demo script', async ({ page }) => {
   await expect(page.getByText('Reviewed by investigator.').last()).toBeVisible();
   if (process.env.E2E_SCREENSHOT) {
     await page.getByText('SAR narrative – CASE-001').evaluate((e) => e.scrollIntoView());
+    await page.evaluate(() => window.scrollBy(0, -90)); // below the sticky top bar
     await page.screenshot({ path: process.env.E2E_SCREENSHOT });
   }
 

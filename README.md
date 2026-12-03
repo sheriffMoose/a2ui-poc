@@ -66,15 +66,18 @@ make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 1. Open case 1 (structuring). The agent drafts all 7 sections.
 2. Show one draft with an unsupported claim. Its Approve button is blocked.
 3. Regenerate it with "only use cited deposits". It is now fully supported, so approve it.
-4. Edit the Why section inline and approve it. The audit log shows the diff.
+4. Edit the Why section (Edit opens a dialog) and approve it. The audit log's Diff button shows the diff.
 5. Approve the rest, then Assemble SAR and export the narrative + audit trail.
 6. Close with the architecture slide: the agent sends JSON from an approved catalog, rendered natively in React.
 
-In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The export links
-under the surface are "Export narrative (MD)", "Export narrative (JSON)" and "Export audit trail"
+In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The Export menu
+in the top bar holds "Export narrative (MD)", "Export narrative (JSON)" and "Export audit trail"
 (`GET /export/{case_id}?format=md|json`, `GET /audit/{case_id}`).
 
 ## Architecture
+
+HeroUI renders the basic catalog: same agent JSON, bank design system (screenshots in
+[docs/screenshots](./docs/screenshots)).
 
 ```mermaid
 flowchart LR

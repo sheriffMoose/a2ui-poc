@@ -94,7 +94,7 @@ export default function App() {
         <div className="ml-auto flex items-center gap-4">
           {caseId && (
             <Dropdown>
-              <Dropdown.Trigger className="button button--sm button--secondary">
+              <Dropdown.Trigger className="button button--sm button--secondary inline-flex items-center gap-1">
                 Export
                 <SymbolIcon name="expand_more" />
               </Dropdown.Trigger>

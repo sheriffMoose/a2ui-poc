@@ -106,3 +106,115 @@ it('exports the implementations for catalogs with extra components', () => {
   expect([...c.components.keys()]).toEqual(expect.arrayContaining(['Text', 'Modal', 'Extra']));
   expect(heroCatalog.id).toBe(BASIC_CATALOG_ID);
 });
+
+const openFixture = (edit?: (dataModel: { audit: object[] }) => void) => {
+  const open = structuredClone(fixture.open);
+  edit?.(open[0].createSurface.dataModel as unknown as { audit: object[] });
+  return open;
+};
+
+it('modal closes after save and restores on cancel', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  send.mockResolvedValue({ a2ui: [], text: '' });
+  const { getByText, findAllByRole, findByRole, queryByRole } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  const editWho = async () => {
+    fireEvent.click((await findAllByRole('button', { name: 'Edit' }))[0]);
+    return (await findByRole('dialog')).querySelector('textarea')!;
+  };
+  let field = await editWho();
+  const original = field.value;
+  fireEvent.change(field, { target: { value: 'typed then cancelled' } });
+  fireEvent.click(await findByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(queryByRole('dialog')).toBeNull());
+  field = await editWho();
+  expect(field.value).toBe(original);
+
+  fireEvent.change(field, { target: { value: 'saved text' } });
+  fireEvent.click(await findByRole('button', { name: 'Save edit' }));
+  await waitFor(() =>
+    expect(send).toHaveBeenLastCalledWith({
+      a2ui: [
+        {
+          version: '1.0',
+          action: expect.objectContaining({
+            name: 'edit_save',
+            context: expect.objectContaining({ sectionKey: 'who', text: 'saved text' }),
+          }),
+        },
+      ],
+    }),
+  );
+  await waitFor(() => expect(queryByRole('dialog')).toBeNull());
+});
+
+it('progress bar reflects label', async () => {
+  send.mockResolvedValueOnce({
+    a2ui: [
+      surface([
+        {
+          id: 'root',
+          component: 'Text',
+          text: '2 / 7 sections approved',
+          '@metadata': { extensions: { progressBar: true } },
+        },
+      ]),
+    ],
+    text: '',
+  });
+  const { getByText, findByRole } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  const bar = await findByRole('progressbar');
+  expect(bar.getAttribute('aria-valuenow')).toBe('2');
+  expect(bar.getAttribute('aria-valuemax')).toBe('7');
+  expect(getByText('2 / 7 sections approved')).toBeTruthy();
+});
+
+it('narrative card hidden until assembled', async () => {
+  const narrative = () => ({
+    ...surface([
+      { id: 'root', component: 'Column', children: ['label', 'n'] },
+      { id: 'label', component: 'Text', text: 'surface ready' },
+      {
+        id: 'n',
+        component: 'Text',
+        text: { '@path': '/assembled/markdown' },
+        '@metadata': { extensions: { hideWhenEmpty: true, card: true } },
+      },
+    ]),
+  });
+  const withModel = (markdown: string) => {
+    const m = narrative();
+    return { ...m, createSurface: { ...m.createSurface, dataModel: { assembled: { markdown } } } };
+  };
+  send.mockResolvedValueOnce({ a2ui: [withModel('')], text: '' });
+  const first = render(<App />);
+  fireEvent.click(first.getByText('CASE-001'));
+  await waitFor(() => expect(first.container.textContent).toContain('surface ready'));
+  expect(first.container.querySelector('main .card')).toBeNull();
+  cleanup();
+
+  send.mockResolvedValueOnce({ a2ui: [withModel('# SAR narrative – CASE-001')], text: '' });
+  const second = render(<App />);
+  fireEvent.click(second.getByText('CASE-001'));
+  await waitFor(() =>
+    expect(second.container.querySelector('main .card')?.textContent).toContain('SAR narrative'),
+  );
+});
+
+it('diff button only on rows with a diff', async () => {
+  const open = openFixture((dm) => {
+    Object.assign(dm.audit[0], { diff: '-old sentence.\n+new sentence.', hasDiff: true });
+  });
+  send.mockResolvedValueOnce({ a2ui: open, text: '' });
+  send.mockResolvedValue({ a2ui: [], text: '' });
+  const { getByText, findAllByRole, findByRole } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  await waitFor(async () =>
+    expect(await findAllByRole('button', { name: 'Diff' })).toHaveLength(1),
+  );
+  fireEvent.click((await findAllByRole('button', { name: 'Diff' }))[0]);
+  expect((await findByRole('dialog')).querySelector('pre')?.textContent).toContain(
+    '+new sentence.',
+  );
+});

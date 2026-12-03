@@ -288,7 +288,9 @@ def text_diff(before: str, after: str) -> str:
     def split(t):
         return re.split(r"(?<=\.)\s+", t.strip())
 
-    return NL.join(difflib.unified_diff(split(before), split(after), "before", "after", ""))
+    return NL.join(
+        difflib.unified_diff(split(before), split(after), "before", "after", lineterm="")
+    )
 
 
 def audit_update(conn: sqlite3.Connection, case_id: str, row: dict) -> dict:

@@ -18,7 +18,7 @@ export const TextField = createComponentImplementation(
     >
       <Label>{props.label}</Label>
       {props.variant === 'longText' ? (
-        <TextArea ref={accessibilityRef} rows={5} placeholder={props.placeholder} />
+        <TextArea ref={accessibilityRef} rows={10} placeholder={props.placeholder} />
       ) : (
         <Input
           ref={accessibilityRef}

@@ -1,66 +1,82 @@
-import { createContext, useState } from 'react';
+import { createContext, useRef, useState } from 'react';
 import { Button as HeroButton, Modal as HeroModal } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
-import type { SurfaceComponentsModel } from '@a2ui/web_core';
+import type { ComponentModel, SurfaceComponentsModel } from '@a2ui/web_core';
 import { ModalApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { renderChild } from './hints';
 
 /**
- * Set inside a Modal's trigger: every Button in the trigger opens the modal after dispatching its
- * own action. Reset to undefined inside the content so its Buttons don't reopen it.
+ * What a Button inside a Modal reads: in the trigger, `open`; in the content, `close`, where
+ * `restore` puts the content's text fields back to their values at open time (Cancel).
  */
-export const ModalTriggerContext = createContext<(() => void) | undefined>(undefined);
+export const ModalContext = createContext<{
+  open?: () => void;
+  close?: (restore: boolean) => void;
+}>({});
 
-/** Whether the component `id` is, or contains, a Button (not looking into Modal contents). */
-function containsButton(
+/** The component `id` and everything under it, not looking into Modal contents. */
+function* subtree(
   components: SurfaceComponentsModel,
   id: unknown,
   seen = new Set(),
-): boolean {
+): Generator<ComponentModel> {
   const model = typeof id === 'string' && !seen.has(id) ? components.get(id) : undefined;
-  if (!model) return false;
+  if (!model) return;
   seen.add(id);
-  if (model.type === 'Button') return true;
+  yield model;
   const { child, trigger, children } = model.properties;
   const kids = Array.isArray(children) ? children : [children?.componentId];
-  return [child, trigger, ...kids].some((k) => containsButton(components, k, seen));
+  for (const k of [child, trigger, ...kids]) yield* subtree(components, k, seen);
 }
 
 /**
  * Trigger contract (never a <button> in a <button>):
- * - trigger contains a Button (e.g. a Row of evidence chips): rendered as-is; each Button opens the
- *   modal after dispatching its own action;
+ * - trigger contains a Button (e.g. a Row of evidence chips, the audit Diff button): rendered
+ *   as-is; each Button opens the modal after dispatching its own action;
  * - otherwise (e.g. Row[Icon, Text]): the Modal wraps the trigger in its own HeroUI button.
+ * Content: a Button tagged `modalAction: "save"` closes it after its action; `"cancel"` and any
+ * other dismissal (Esc, backdrop, close icon) restore the content's TextField values first.
  */
 export const Modal = createComponentImplementation(ModalApi, ({ props, buildChild, context }) => {
   const [isOpen, setOpen] = useState(false);
-  const raw = context.componentModel.properties.trigger;
+  const saved = useRef<[string, unknown][]>([]);
+  const { componentModel, surfaceComponents: components, dataContext } = context;
+  const ofType = (id: unknown, type: string) =>
+    [...subtree(components, id)].filter((m) => m.type === type);
+
+  const open = () => {
+    // Snapshot the bound fields so Cancel can undo typing (a client-side data-model write).
+    saved.current = ofType(componentModel.properties.content, 'TextField')
+      .map((m) => m.properties.value?.['@path'])
+      .filter((p): p is string => typeof p === 'string')
+      .map((p) => dataContext.resolvePath(p))
+      .map((p) => [p, dataContext.dataModel.get(p)]);
+    setOpen(true);
+  };
+  const close = (restore: boolean) => {
+    if (restore) saved.current.forEach(([p, v]) => dataContext.set(p, v));
+    setOpen(false);
+  };
+
   const trigger = renderChild(buildChild, props.trigger);
   return (
     <>
-      {containsButton(context.surfaceComponents, raw) ? (
-        <ModalTriggerContext.Provider value={() => setOpen(true)}>
-          {trigger}
-        </ModalTriggerContext.Provider>
+      {ofType(componentModel.properties.trigger, 'Button').length ? (
+        <ModalContext.Provider value={{ open }}>{trigger}</ModalContext.Provider>
       ) : (
-        <HeroButton
-          size="sm"
-          variant="secondary"
-          onPress={() => setOpen(true)}
-          className="[&_p]:m-0"
-        >
+        <HeroButton size="sm" variant="secondary" onPress={open} className="[&_p]:m-0">
           {trigger}
         </HeroButton>
       )}
-      <HeroModal.Backdrop isOpen={isOpen} onOpenChange={setOpen}>
+      <HeroModal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? open() : close(true))}>
         <HeroModal.Container size="lg">
           <HeroModal.Dialog aria-label="Details">
             <HeroModal.CloseTrigger />
-            <ModalTriggerContext.Provider value={undefined}>
+            <ModalContext.Provider value={{ close }}>
               <HeroModal.Body className="pt-2">
                 {renderChild(buildChild, props.content)}
               </HeroModal.Body>
-            </ModalTriggerContext.Provider>
+            </ModalContext.Provider>
           </HeroModal.Dialog>
         </HeroModal.Container>
       </HeroModal.Backdrop>

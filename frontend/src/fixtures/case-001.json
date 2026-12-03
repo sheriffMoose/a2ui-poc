@@ -39,22 +39,14 @@
           {
             "component": "Row",
             "id": "root__row_1",
-            "children": [
-              "root__text_2",
-              "root__text_3",
-              "root__text_4",
-              "root__text_5"
-            ],
+            "children": ["root__text_2", "root__text_3", "root__text_4", "root__text_5"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Column",
             "id": "root__column_1",
-            "children": [
-              "root__text_1",
-              "root__row_1"
-            ],
+            "children": ["root__text_1", "root__row_1"],
             "justify": "start",
             "align": "stretch"
           },
@@ -101,12 +93,7 @@
           {
             "component": "Row",
             "id": "root__row_2",
-            "children": [
-              "root__text_6",
-              "root__icon_1",
-              "root__text_7",
-              "root__text_8"
-            ],
+            "children": ["root__text_6", "root__icon_1", "root__text_7", "root__text_8"],
             "justify": "start",
             "align": "stretch"
           },
@@ -134,10 +121,7 @@
           {
             "component": "Row",
             "id": "root__row_4",
-            "children": [
-              "root__icon_2",
-              "root__text_10"
-            ],
+            "children": ["root__icon_2", "root__text_10"],
             "justify": "start",
             "align": "stretch"
           },
@@ -193,82 +177,24 @@
           {
             "component": "Icon",
             "id": "root__icon_3",
-            "name": "check"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_12",
-            "text": "Approve",
-            "variant": "body"
-          },
-          {
-            "component": "Row",
-            "id": "root__row_6",
-            "children": [
-              "root__icon_3",
-              "root__text_12"
-            ],
-            "justify": "start",
-            "align": "stretch"
-          },
-          {
-            "component": "Button",
-            "id": "root__approve_btn",
-            "child": "root__row_6",
-            "variant": "primary",
-            "action": {
-              "event": {
-                "name": "approve",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "key"
-                  },
-                  "draftText": {
-                    "@path": "draftText"
-                  }
-                }
-              }
-            },
-            "@checks": [
-              {
-                "condition": {
-                  "@call": "numeric",
-                  "args": {
-                    "value": {
-                      "@path": "unsupportedCount"
-                    },
-                    "max": 0
-                  }
-                },
-                "message": "Fix the unsupported claims before approving."
-              }
-            ]
-          },
-          {
-            "component": "Icon",
-            "id": "root__icon_4",
             "name": "edit"
           },
           {
             "component": "Text",
-            "id": "root__text_13",
+            "id": "root__text_12",
             "text": "Edit",
             "variant": "body"
           },
           {
             "component": "Row",
-            "id": "root__row_7",
-            "children": [
-              "root__icon_4",
-              "root__text_13"
-            ],
+            "id": "root__row_6",
+            "children": ["root__icon_3", "root__text_12"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Text",
-            "id": "root__text_14",
+            "id": "root__text_13",
             "text": {
               "@call": "formatString",
               "args": {
@@ -288,7 +214,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_15",
+            "id": "root__text_14",
             "text": "Cancel",
             "variant": "body"
           },
@@ -300,7 +226,7 @@
                 "modalAction": "cancel"
               }
             },
-            "child": "root__text_15",
+            "child": "root__text_14",
             "variant": "borderless",
             "action": {
               "functionCall": {
@@ -313,7 +239,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_16",
+            "id": "root__text_15",
             "text": "Save edit",
             "variant": "body"
           },
@@ -325,7 +251,7 @@
                 "modalAction": "save"
               }
             },
-            "child": "root__text_16",
+            "child": "root__text_15",
             "variant": "primary",
             "action": {
               "event": {
@@ -344,55 +270,45 @@
           },
           {
             "component": "Row",
-            "id": "root__row_8",
-            "children": [
-              "root__edit_save_cancel",
-              "root__edit_save_btn"
-            ],
+            "id": "root__row_7",
+            "children": ["root__edit_save_cancel", "root__edit_save_btn"],
             "justify": "end",
             "align": "stretch"
           },
           {
             "component": "Column",
             "id": "root__column_3",
-            "children": [
-              "root__text_14",
-              "root__edit_field",
-              "root__row_8"
-            ],
+            "children": ["root__text_13", "root__edit_field", "root__row_7"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Modal",
             "id": "root__modal_2",
-            "trigger": "root__row_7",
+            "trigger": "root__row_6",
             "content": "root__column_3"
           },
           {
             "component": "Icon",
-            "id": "root__icon_5",
+            "id": "root__icon_4",
             "name": "refresh"
           },
           {
             "component": "Text",
-            "id": "root__text_17",
+            "id": "root__text_16",
             "text": "Regenerate",
             "variant": "body"
           },
           {
             "component": "Row",
-            "id": "root__row_9",
-            "children": [
-              "root__icon_5",
-              "root__text_17"
-            ],
+            "id": "root__row_8",
+            "children": ["root__icon_4", "root__text_16"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Text",
-            "id": "root__text_18",
+            "id": "root__text_17",
             "text": {
               "@call": "formatString",
               "args": {
@@ -412,7 +328,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_19",
+            "id": "root__text_18",
             "text": "Cancel",
             "variant": "body"
           },
@@ -424,7 +340,7 @@
                 "modalAction": "cancel"
               }
             },
-            "child": "root__text_19",
+            "child": "root__text_18",
             "variant": "borderless",
             "action": {
               "functionCall": {
@@ -437,7 +353,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_20",
+            "id": "root__text_19",
             "text": "Regenerate section",
             "variant": "body"
           },
@@ -449,7 +365,7 @@
                 "modalAction": "save"
               }
             },
-            "child": "root__text_20",
+            "child": "root__text_19",
             "variant": "primary",
             "action": {
               "event": {
@@ -481,55 +397,45 @@
           },
           {
             "component": "Row",
-            "id": "root__row_10",
-            "children": [
-              "root__regenerate_cancel",
-              "root__regenerate_btn"
-            ],
+            "id": "root__row_9",
+            "children": ["root__regenerate_cancel", "root__regenerate_btn"],
             "justify": "end",
             "align": "stretch"
           },
           {
             "component": "Column",
             "id": "root__column_4",
-            "children": [
-              "root__text_18",
-              "root__instruction_field",
-              "root__row_10"
-            ],
+            "children": ["root__text_17", "root__instruction_field", "root__row_9"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Modal",
             "id": "root__modal_3",
-            "trigger": "root__row_9",
+            "trigger": "root__row_8",
             "content": "root__column_4"
           },
           {
             "component": "Icon",
-            "id": "root__icon_6",
+            "id": "root__icon_5",
             "name": "close"
           },
           {
             "component": "Text",
-            "id": "root__text_21",
+            "id": "root__text_20",
             "text": "Reject",
             "variant": "body"
           },
           {
             "component": "Row",
-            "id": "root__row_11",
-            "children": [
-              "root__icon_6",
-              "root__text_21"
-            ],
+            "id": "root__row_10",
+            "children": ["root__icon_5", "root__text_20"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Text",
-            "id": "root__text_22",
+            "id": "root__text_21",
             "text": {
               "@call": "formatString",
               "args": {
@@ -549,7 +455,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_23",
+            "id": "root__text_22",
             "text": "Cancel",
             "variant": "body"
           },
@@ -561,7 +467,7 @@
                 "modalAction": "cancel"
               }
             },
-            "child": "root__text_23",
+            "child": "root__text_22",
             "variant": "borderless",
             "action": {
               "functionCall": {
@@ -574,7 +480,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_24",
+            "id": "root__text_23",
             "text": "Reject section",
             "variant": "body"
           },
@@ -586,7 +492,7 @@
                 "modalAction": "save"
               }
             },
-            "child": "root__text_24",
+            "child": "root__text_23",
             "variant": "primary",
             "action": {
               "event": {
@@ -618,52 +524,87 @@
           },
           {
             "component": "Row",
-            "id": "root__row_12",
-            "children": [
-              "root__reject_cancel",
-              "root__reject_btn"
-            ],
+            "id": "root__row_11",
+            "children": ["root__reject_cancel", "root__reject_btn"],
             "justify": "end",
             "align": "stretch"
           },
           {
             "component": "Column",
             "id": "root__column_5",
-            "children": [
-              "root__text_22",
-              "root__reason_field",
-              "root__row_12"
-            ],
+            "children": ["root__text_21", "root__reason_field", "root__row_11"],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Modal",
             "id": "root__modal_4",
-            "trigger": "root__row_11",
+            "trigger": "root__row_10",
             "content": "root__column_5"
           },
           {
+            "component": "Icon",
+            "id": "root__icon_6",
+            "name": "check"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_24",
+            "text": "Approve",
+            "variant": "body"
+          },
+          {
             "component": "Row",
-            "id": "root__row_5",
-            "children": [
-              "root__approve_btn",
-              "root__modal_2",
-              "root__modal_3",
-              "root__modal_4"
-            ],
+            "id": "root__row_12",
+            "children": ["root__icon_6", "root__text_24"],
             "justify": "start",
             "align": "stretch"
           },
           {
+            "component": "Button",
+            "id": "root__approve_btn",
+            "child": "root__row_12",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "approve",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "draftText": {
+                    "@path": "draftText"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "numeric",
+                  "args": {
+                    "value": {
+                      "@path": "unsupportedCount"
+                    },
+                    "max": 0
+                  }
+                },
+                "message": "Fix the unsupported claims before approving."
+              }
+            ]
+          },
+          {
+            "component": "Row",
+            "id": "root__row_5",
+            "children": ["root__modal_2", "root__modal_3", "root__modal_4", "root__approve_btn"],
+            "justify": "start",
+            "align": "start"
+          },
+          {
             "component": "Column",
             "id": "root__column_2",
-            "children": [
-              "root__row_2",
-              "root__text_9",
-              "root__modal_1",
-              "root__row_5"
-            ],
+            "children": ["root__row_2", "root__text_9", "root__modal_1", "root__row_5"],
             "justify": "start",
             "align": "stretch"
           },
@@ -699,11 +640,7 @@
           {
             "component": "Column",
             "id": "root__main",
-            "children": [
-              "root__header",
-              "root__list_1",
-              "root__assembled_text"
-            ],
+            "children": ["root__header", "root__list_1", "root__assembled_text"],
             "justify": "start",
             "align": "stretch",
             "weight": 3.0
@@ -735,10 +672,7 @@
           {
             "component": "Row",
             "id": "root__row_13",
-            "children": [
-              "root__icon_7",
-              "root__text_25"
-            ],
+            "children": ["root__icon_7", "root__text_25"],
             "justify": "start",
             "align": "stretch"
           },
@@ -773,10 +707,7 @@
           {
             "component": "Column",
             "id": "root__column_6",
-            "children": [
-              "root__progress_text",
-              "root__assemble_btn"
-            ],
+            "children": ["root__progress_text", "root__assemble_btn"],
             "justify": "start",
             "align": "stretch"
           },
@@ -808,7 +739,27 @@
                 "value": "**${action}** ${section}"
               }
             },
-            "variant": "body",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_29",
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true
+              }
+            },
+            "text": {
+              "@path": "note"
+            },
+            "variant": "caption"
+          },
+          {
+            "component": "Column",
+            "id": "root__column_8",
+            "children": ["root__text_28", "root__text_29"],
+            "justify": "start",
+            "align": "stretch",
             "weight": 1.0
           },
           {
@@ -818,17 +769,14 @@
           },
           {
             "component": "Text",
-            "id": "root__text_29",
+            "id": "root__text_30",
             "text": "Diff",
             "variant": "body"
           },
           {
             "component": "Row",
             "id": "root__row_14",
-            "children": [
-              "root__icon_8",
-              "root__text_29"
-            ],
+            "children": ["root__icon_8", "root__text_30"],
             "justify": "start",
             "align": "stretch"
           },
@@ -861,7 +809,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_30",
+            "id": "root__text_31",
             "text": {
               "@call": "formatString",
               "args": {
@@ -874,32 +822,14 @@
             "component": "Modal",
             "id": "root__modal_5",
             "trigger": "root__diff_btn",
-            "content": "root__text_30"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_31",
-            "@metadata": {
-              "extensions": {
-                "hideWhenEmpty": true
-              }
-            },
-            "text": {
-              "@path": "note"
-            },
-            "variant": "caption"
+            "content": "root__text_31"
           },
           {
             "component": "Row",
             "id": "root__audit_row",
-            "children": [
-              "root__text_27",
-              "root__text_28",
-              "root__modal_5",
-              "root__text_31"
-            ],
+            "children": ["root__text_27", "root__column_8", "root__modal_5"],
             "justify": "start",
-            "align": "stretch"
+            "align": "start"
           },
           {
             "component": "List",
@@ -914,10 +844,7 @@
           {
             "component": "Column",
             "id": "root__column_7",
-            "children": [
-              "root__text_26",
-              "root__list_2"
-            ],
+            "children": ["root__text_26", "root__list_2"],
             "justify": "start",
             "align": "stretch"
           },
@@ -934,10 +861,7 @@
                 "layout": "rail"
               }
             },
-            "children": [
-              "root__progress_card",
-              "root__audit_panel"
-            ],
+            "children": ["root__progress_card", "root__audit_panel"],
             "justify": "start",
             "align": "stretch",
             "weight": 1.0
@@ -945,10 +869,7 @@
           {
             "component": "Row",
             "id": "root",
-            "children": [
-              "root__main",
-              "root__rail"
-            ],
+            "children": ["root__main", "root__rail"],
             "justify": "start",
             "align": "start"
           }
@@ -957,10 +878,7 @@
           "case": {
             "subject": "Dana Whitfield",
             "typology": "structuring",
-            "alertIds": [
-              "ALR-001-1",
-              "ALR-001-2"
-            ],
+            "alertIds": ["ALR-001-1", "ALR-001-2"],
             "totalSuspicious": 131977.46,
             "dateRange": "2026-06-01 to 2026-08-22"
           },
@@ -1516,7 +1434,7 @@
           ],
           "audit": [
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "who",
@@ -1527,11 +1445,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "what",
@@ -1542,11 +1460,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "when",
@@ -1557,11 +1475,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "where",
@@ -1572,11 +1490,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "why",
@@ -1587,11 +1505,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "how",
@@ -1602,11 +1520,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:24:53+00:00",
+              "ts": "2026-12-03T13:30:07+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "summary",
@@ -1617,7 +1535,7 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:24:53",
+              "time": "13:30:07",
               "hasDiff": false
             }
           ],
@@ -1663,7 +1581,7 @@
         "surfaceId": "sar-CASE-001",
         "path": "/audit/7",
         "value": {
-          "ts": "2026-12-03T13:24:53+00:00",
+          "ts": "2026-12-03T13:30:07+00:00",
           "user": "demo.investigator",
           "case_id": "CASE-001",
           "section": "who",
@@ -1674,7 +1592,7 @@
           "note": null,
           "model": null,
           "prompt_version": null,
-          "time": "13:24:53",
+          "time": "13:30:07",
           "hasDiff": false
         }
       }
