@@ -1,7 +1,11 @@
 import { Message } from '@a2a-js/sdk';
 import { ClientFactory, withA2AExtensions } from '@a2a-js/sdk/client';
 
-export const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? 'http://localhost:8000/sar';
+// Without trailing slashes, so `${url}/...` never makes `//`.
+export const AGENT_URL = (import.meta.env.VITE_AGENT_URL ?? 'http://localhost:8000/sar').replace(
+  /\/+$/,
+  '',
+);
 export const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const A2UI_MIME = 'application/a2ui+json';

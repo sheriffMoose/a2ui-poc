@@ -17,12 +17,14 @@ BASIC = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 
 @pytest.fixture(autouse=True)
 def dbs(monkeypatch):
+    monkeypatch.delenv("AGENT_CARDS", raising=False)
+    monkeypatch.setattr(
+        client, "ALLOWLIST", client.ALLOWLIST
+    )  # create() replaces it; restore after
     db.conn = db.connect(":memory:")
     tools.conn = store.init_db(":memory:")
     agent.ownership.owners.clear()
-    app = main.create(BASE)
-    # Same allowlist main.py sets by default, on the test host; the hop goes through `app` itself.
-    monkeypatch.setattr(client, "ALLOWLIST", main.cards(BASE))
+    app = main.create(BASE)  # sets the single-mode allowlist; the A2A hop goes through `app` itself
     monkeypatch.setattr(client, "transport", httpx.ASGITransport(app=app))
     yield app
     db.conn = tools.conn = None
@@ -58,6 +60,19 @@ def test_single_mode_allowlist_points_at_the_mounted_specialists():
         n: f"http://localhost:8000/aml/{n}/.well-known/agent-card.json"
         for n in ["screening", "kyc", "adverse_media"]
     }
+
+
+def test_create_sets_the_single_mode_allowlist_without_main():
+    main.create("http://other:9000")
+    assert client.ALLOWLIST == main.cards("http://other:9000")
+
+
+def test_explicit_agent_cards_env_wins(monkeypatch):
+    explicit = {"kyc": "http://kyc.internal/.well-known/agent-card.json"}
+    monkeypatch.setenv("AGENT_CARDS", "set")
+    monkeypatch.setattr(client, "ALLOWLIST", explicit)
+    main.create(BASE)
+    assert client.ALLOWLIST is explicit
 
 
 def test_every_mounted_card_has_the_prefixed_interface_url(dbs):

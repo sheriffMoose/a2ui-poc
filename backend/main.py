@@ -3,6 +3,8 @@
 Each sub-app keeps its own card at `<prefix>/.well-known/agent-card.json` and JSON-RPC at
 `<prefix>/`. The orchestrator still calls the specialists over A2A HTTP, on this same server.
 Standalone (`python -m app.sar`, `python -m app.aml.<agent>`) still runs one agent per port.
+Under uvicorn directly: `uvicorn --factory main:create` (no module-level app: importing main must
+not change the orchestrator's allowlist).
 """
 
 import os
@@ -42,6 +44,8 @@ AGENTS = {
 
 
 def create(base: str = BASE) -> FastAPI:
+    if not os.environ.get("AGENT_CARDS"):  # an explicit AGENT_CARDS still wins
+        client.ALLOWLIST = cards(base)
     app = FastAPI(title="A2UI POC (all agents)")
 
     @app.get("/health")
@@ -56,6 +60,4 @@ def create(base: str = BASE) -> FastAPI:
 
 
 if __name__ == "__main__":
-    if not os.environ.get("AGENT_CARDS"):  # an explicit AGENT_CARDS still wins
-        client.ALLOWLIST = cards(BASE)
     service.run(create(), PORT)

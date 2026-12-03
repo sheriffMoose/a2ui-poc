@@ -34,7 +34,8 @@ cd frontend && npm run dev
 `main.py` is one FastAPI app with each agent's app mounted under a prefix. Each keeps its own agent
 card at `<prefix>/.well-known/agent-card.json` and JSON-RPC at `<prefix>/` (the card's interface URL
 includes the prefix); `GET /health` lists them. The orchestrator still calls the specialists over A2A
-HTTP, on the same server.
+HTTP, on the same server. Under uvicorn directly: `uv run uvicorn --factory main:create --port 8000`
+(set `PORT` to the same port, since it builds the card URLs and the allowlist).
 
 | Agent | Prefix | Standalone |
 |---|---|---|
