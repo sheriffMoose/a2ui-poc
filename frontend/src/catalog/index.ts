@@ -22,6 +22,7 @@ import { Modal } from './Modal';
 import { Row } from './Row';
 import { Text } from './Text';
 import { TextField } from './TextField';
+import './catalog.css';
 
 export { Button, Card, Column, Divider, Icon, List, Modal, Row, Text, TextField };
 export { extensionsOf } from './hints';

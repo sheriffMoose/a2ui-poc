@@ -5,6 +5,13 @@ import { sendToAgent } from './a2a';
 import { symbolFor } from './catalog/icons';
 import { BASIC_CATALOG_ID, buildHeroCatalog, heroCatalog, heroImplementations } from './catalog';
 import fixture from './fixtures/case-001.json';
+import {
+  A2uiSurface,
+  createComponentImplementation,
+  type ReactCatalogComponent,
+} from '@a2ui/react';
+import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
+import { TextApi } from '@a2ui/web_core/catalogs/basic/v1';
 
 vi.mock('./a2a', () => ({ sendToAgent: vi.fn(), AGENT_URL: 'http://agent.test' }));
 const send = vi.mocked(sendToAgent);
@@ -214,7 +221,35 @@ it('diff button only on rows with a diff', async () => {
     expect(await findAllByRole('button', { name: 'Diff' })).toHaveLength(1),
   );
   fireEvent.click((await findAllByRole('button', { name: 'Diff' }))[0]);
-  expect((await findByRole('dialog')).querySelector('pre')?.textContent).toContain(
-    '+new sentence.',
+  // The dialog is named by its first heading.
+  expect(
+    (await findByRole('dialog', { name: 'Diff – who' })).querySelector('pre')?.textContent,
+  ).toContain('+new sentence.');
+});
+
+it('builds a catalog with another id and an extra component', async () => {
+  const Banner = createComponentImplementation({ ...TextApi, name: 'Banner' }, ({ props }) => (
+    <strong data-testid="banner">{props.text}</strong>
+  ));
+  const id = 'https://example.com/catalogs/workspace.json';
+  const processor = new MessageProcessor<ReactCatalogComponent>([buildHeroCatalog(id, [Banner])]);
+  processor.processMessages([
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: 's',
+        catalogId: id,
+        components: [
+          { id: 'root', component: 'Column', children: ['b', 't'] },
+          { id: 'b', component: 'Banner', text: 'extra component' },
+          { id: 't', component: 'Text', text: 'hero text' },
+        ],
+      },
+    },
+  ] as ProcessableMessage[]);
+  const { findByTestId, findByText } = render(
+    <A2uiSurface surface={processor.model.getSurface('s')!} />,
   );
+  expect((await findByTestId('banner')).textContent).toBe('extra component');
+  expect(await findByText('hero text')).toBeTruthy();
 });

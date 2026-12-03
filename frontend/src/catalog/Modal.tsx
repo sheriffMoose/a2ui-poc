@@ -1,4 +1,4 @@
-import { createContext, useRef, useState } from 'react';
+import { createContext, useId, useRef, useState } from 'react';
 import { Button as HeroButton, Modal as HeroModal } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
 import type { ComponentModel, SurfaceComponentsModel } from '@a2ui/web_core';
@@ -58,23 +58,43 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
     setOpen(false);
   };
 
+  // Markdown renders asynchronously: tag the first heading with the dialog's label id once it shows.
+  const titleId = useId();
+  const labelByHeading = (body: HTMLElement | null) => {
+    const tag = () => {
+      const h = body?.querySelector('h1, h2, h3, h4');
+      if (h) h.id = titleId;
+      return Boolean(h);
+    };
+    if (body && !tag()) {
+      const watch = new MutationObserver(() => tag() && watch.disconnect());
+      watch.observe(body, { childList: true, subtree: true });
+    }
+  };
+
   const trigger = renderChild(buildChild, props.trigger);
   return (
     <>
       {ofType(componentModel.properties.trigger, 'Button').length ? (
         <ModalContext.Provider value={{ open }}>{trigger}</ModalContext.Provider>
       ) : (
-        <HeroButton size="sm" variant="secondary" onPress={open} className="[&_p]:m-0">
+        <HeroButton
+          size="sm"
+          variant="secondary"
+          onPress={open}
+          className="[&_p]:m-0 [&_p]:leading-none"
+        >
           {trigger}
         </HeroButton>
       )}
       <HeroModal.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? open() : close(true))}>
         <HeroModal.Container size="lg">
-          <HeroModal.Dialog aria-label="Details">
+          {/* Named by its first heading; "Details" only while it has none. */}
+          <HeroModal.Dialog aria-label="Details" aria-labelledby={titleId}>
             <HeroModal.CloseTrigger />
             <ModalContext.Provider value={{ close }}>
               <HeroModal.Body className="pt-2">
-                {renderChild(buildChild, props.content)}
+                <div ref={labelByHeading}>{renderChild(buildChild, props.content)}</div>
               </HeroModal.Body>
             </ModalContext.Provider>
           </HeroModal.Dialog>

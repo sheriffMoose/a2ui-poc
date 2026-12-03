@@ -71,7 +71,7 @@ def audit_item(row: dict) -> dict:
 
 def label(icon: str, text) -> Row:
     """Icon + text, as a button's or modal trigger's child."""
-    return Row(children=[Icon(name=icon), Text(text=text)])
+    return Row(align="center", children=[Icon(name=icon), Text(text=text)])
 
 
 # Opens or closes a modal only: a local, side-effect-free call, so nothing reaches the server.
@@ -154,7 +154,7 @@ def create_surface(
     # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
     chip = Button(
         id="evidence_chip",
-        child=Row(children=[Icon(name="payment"), Text(text=DataBinding(path="id"))]),
+        child=label("payment", DataBinding(path="id")),
         variant="borderless",
         extensions={"chip": True},
         action=Action(
@@ -196,6 +196,7 @@ def create_surface(
         child=Column(
             children=[
                 Row(
+                    align="center",
                     children=[
                         Text(text=FormatString(value="## ${title}"), weight=1),
                         Icon(name=DataBinding(path="statusIcon")),
@@ -290,7 +291,12 @@ def create_surface(
                     action=LOCAL_ONLY,
                     extensions={"hideWhenDisabled": True},
                 ),
-                content=Text(text=FormatString(value="```diff\n${diff}\n```")),
+                content=Column(
+                    children=[
+                        Text(text=FormatString(value="### Diff – ${section}")),
+                        Text(text=FormatString(value="```diff\n${diff}\n```")),
+                    ]
+                ),
             ),
         ],
     )

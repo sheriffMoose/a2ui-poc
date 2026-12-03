@@ -79,6 +79,11 @@ in the top bar holds "Export narrative (MD)", "Export narrative (JSON)" and "Exp
 HeroUI renders the basic catalog: same agent JSON, bank design system (screenshots in
 [docs/screenshots](./docs/screenshots)).
 
+Known POC limits of the HeroUI catalog: Edit / Regenerate / Reject triggers put a `div` (Row) inside
+a `<button>`; the audit log shows raw action names (`approve_blocked_unsaved_edit`); the stock
+fallback for the 8 unused basic types is untested; a modal's Cancel restores only text fields
+directly in its content (not inside a nested List).
+
 ```mermaid
 flowchart LR
   subgraph Browser

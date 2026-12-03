@@ -109,3 +109,24 @@ it('shows an error when an action cannot reach the agent', async () => {
     expect(container.querySelector('[role=alert]')?.textContent).toContain('backend down'),
   );
 });
+
+it('renders no images or links from Markdown inside a modal (portal)', async () => {
+  send.mockResolvedValueOnce({
+    a2ui: [
+      surface([
+        { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
+        { id: 'open', component: 'Text', text: 'Open' },
+        { id: 'body', component: 'Text', text: 'in modal ![x](http://x/a.png) [y](http://y/) end' },
+      ]),
+    ],
+    text: '',
+  });
+  const { getByText, findByRole } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  fireEvent.click(await findByRole('button', { name: 'Open' }));
+  const dialog = await findByRole('dialog');
+  await waitFor(() => expect(dialog.textContent).toContain('in modal'));
+  await waitFor(() => expect(dialog.textContent).toContain('y end'));
+  expect(document.querySelector('img')).toBeNull();
+  expect(document.querySelector('a[href]')).toBeNull();
+});

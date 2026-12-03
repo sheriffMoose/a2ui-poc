@@ -52,6 +52,9 @@ test('demo script', async ({ page }) => {
   await button('Assemble SAR').click();
   await expect(page.getByText('SAR narrative – CASE-001')).toBeVisible();
   await expect(page.getByText('Reviewed by investigator.').last()).toBeVisible();
+  // The audit card scrolls inside the rail and stays on the newest row.
+  const newest = page.locator('.a2-rail strong', { hasText: /^assemble$/ });
+  await expect(newest).toBeInViewport();
   if (process.env.E2E_SCREENSHOT) {
     await page.getByText('SAR narrative – CASE-001').evaluate((e) => e.scrollIntoView());
     await page.evaluate(() => window.scrollBy(0, -90)); // below the sticky top bar

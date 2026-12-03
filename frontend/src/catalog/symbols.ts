@@ -1,5 +1,5 @@
 // The basic catalog's closed Icon.name enum → Material Symbols names (Google's snake_case).
-// Shared with vite.config.ts, which bundles just these icons (rounded style) for offline use.
+// Shared with vite-plugin.ts, which bundles just these icons (rounded style) for offline use.
 export const ENUM_SYMBOLS: Record<string, string> = {
   accountCircle: 'account_circle',
   add: 'add',
@@ -61,9 +61,6 @@ export const ENUM_SYMBOLS: Record<string, string> = {
   volumeUp: 'volume_up',
   warning: 'warning',
 };
-
-// Icons the app shell uses besides the enum ones.
-export const SHELL_SYMBOLS = ['expand_more', 'shield_person', 'gavel'];
 
 /** Iconify's name for a Material Symbols name: `receipt_long` → `receipt-long`. */
 export const kebab = (symbol: string) => symbol.replace(/_/g, '-');

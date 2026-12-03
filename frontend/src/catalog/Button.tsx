@@ -26,7 +26,7 @@ export const Button = createComponentImplementation(ButtonApi, (p) => {
           open?.();
           if (modalAction === 'save' || modalAction === 'cancel') close?.(modalAction === 'cancel');
         }}
-        className={`[&_p]:m-0 ${chip ? CHIP : ''}`}
+        className={`[&_p]:m-0 [&_p]:leading-none ${chip ? CHIP : ''}`}
       >
         {props.child && renderChild(buildChild, props.child)}
       </HeroButton>
