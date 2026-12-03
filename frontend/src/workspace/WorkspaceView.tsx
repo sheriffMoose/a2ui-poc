@@ -5,6 +5,7 @@ import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { heroCatalog } from '../catalog';
 import { ORCHESTRATOR_URL, streamToOrchestrator, type Reply } from './a2a';
+import { onceReporter } from '../onceReporter';
 import { amlCatalog } from './aml-catalog';
 
 // One panel per surface-ID prefix (the summary, the orchestrator's SPECIALISTS, the network, the
@@ -49,12 +50,14 @@ export default function WorkspaceView({ caseId }: { caseId: string }) {
       },
       { version: '1.0' },
     );
-    p.model.onError.subscribe((error) => {
-      console.error('A2UI renderer error', error);
-      send({ a2ui: [{ version: '1.0', error }] }).catch((e) =>
-        console.error('Could not report the renderer error', e),
-      );
-    });
+    p.model.onError.subscribe(
+      onceReporter((error) => {
+        console.error('A2UI renderer error', error);
+        send({ a2ui: [{ version: '1.0', error }] }).catch((e) =>
+          console.error('Could not report the renderer error', e),
+        );
+      }),
+    );
     function apply({ a2ui, text }: Reply) {
       if (text) setAgentText(text);
       // A repeated createSurface for an existing id is an error: keep the live surface.

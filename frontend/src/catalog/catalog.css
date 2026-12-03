@@ -179,10 +179,10 @@
     border-radius: 0.2rem;
   }
 
-  /* `diffViews` Modal: a fixed height, only the body scrolls; the toggle sits by the close button.
+  /* `diffViews` Modal: a fixed size (set in Modal.tsx), only the body scrolls; the toggle sits by the close button.
      Side by side: a divider between the two columns. */
   .a2-diff-modal {
-    height: min(70vh, 40rem);
+    overflow-wrap: anywhere;
   }
   .a2-diff-modal .a2-diff-toggle {
     position: absolute;
@@ -210,20 +210,4 @@
 /* Button labels (Markdown Text) take the button's own colour: white on primary, in both modes. */
 .button .a2-md {
   color: inherit;
-}
-
-/* Side by side diff stacks when the dialog is narrow; the divider moves on top. */
-.a2-diff-side {
-  container-type: inline-size;
-}
-@container (max-width: 32rem) {
-  .a2-diff-side > * > .flex-row {
-    flex-direction: column;
-  }
-  .a2-diff-side > * > .flex-row > * + * > div {
-    border-left: 0;
-    padding-left: 0;
-    border-top: 1px solid var(--separator, var(--border));
-    padding-top: 1rem;
-  }
 }

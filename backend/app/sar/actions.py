@@ -55,30 +55,13 @@ def new_section(key: str, case_id: str, instructions: str | None = None) -> tupl
 
 def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict:
     """A fresh draft-status section item for `text` (inputs reset, chips from the text's ids)."""
-    d = {"text": text, "claims": claims}
-    bad = sum(not c["supported"] for c in claims)
-    known = set(evidence_ids(tools.get_case(case_id)))
     # Chips only for ids in the case (unknown ids stay as unsupported claims). Each citation
     # carries its section key: inside the chip template `@path` can't reach the section.
-    ids = dict.fromkeys(validator.ID.findall(d["text"]))
+    known = set(evidence_ids(tools.get_case(case_id)))
+    ids = dict.fromkeys(validator.ID.findall(text))
     citations = [{"id": c, "section": key} for c in ids if c in known]
-    section = {
-        "key": key,
-        "title": key.title(),
-        "text": d["text"],
-        "draftText": d["text"],
-        "status": "draft",
-        "citations": citations,
-        "claims": d["claims"],
-        "unsupportedCount": bad,
-        "validationLabel": "Verified" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}",
-        "instruction": "",
-        "edited": False,  # draftText != text; the client sets it while typing
-        "rejectReason": [],
-        "rejectNotes": "",
-        "selectedEvidence": None,
-    }
-    return section | ui.status_fields(section)
+    core = {"key": key, "title": key.title(), "text": text, "draftText": text, "status": "draft"}
+    return ui.normalise_section(core | {"citations": citations, "claims": claims})
 
 
 def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
@@ -334,8 +317,20 @@ def assembled(conn: sqlite3.Connection, case_id: str) -> dict | None:
     return None
 
 
+_seen_errors: set[tuple] = set()
+MAX_SEEN_ERRORS = 500
+
+
 def renderer_error(conn: sqlite3.Connection, error: dict) -> list[dict]:
-    """A renderer error reported by the browser (untrusted): log, audit, show in the audit panel."""
+    """A renderer error reported by the browser (untrusted): log, audit, show in the audit panel.
+    An identical (surfaceId, code, message) is audited once per process: a broken surface
+    re-reports the same error on every render."""
+    key = tuple(str(error.get(k)) for k in ("surfaceId", "code", "message"))
+    if key in _seen_errors:
+        return []
+    if len(_seen_errors) >= MAX_SEEN_ERRORS:
+        _seen_errors.clear()
+    _seen_errors.add(key)
     logger.warning("A2UI renderer error: %s", error)
     return reject(conn, error, f"{error.get('code')}: {error.get('message')}", "renderer_error")
 
