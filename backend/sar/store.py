@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from sar.seed import SEED_PATH
 
+DEMO_USER = "demo.investigator"
 SECTION_KEYS = ["who", "what", "when", "where", "why", "how", "summary"]
 AUDIT_FIELDS = [
     "ts", "user", "case_id", "section", "action", "before", "after", "diff", "note", "model",
@@ -67,7 +68,7 @@ def log_action(
     note=None,
     model=None,
     prompt_version=None,
-    user="demo.investigator",
+    user=DEMO_USER,
 ) -> dict:
     ts = datetime.now(UTC).isoformat(timespec="seconds")
     row = dict(zip(AUDIT_FIELDS, [ts, user, case_id, section, action, before, after, diff, note,

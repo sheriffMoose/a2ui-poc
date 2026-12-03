@@ -28,3 +28,10 @@ def test_create_surface_valid_v1(db):
     chip = next(c for i, c in comps.items() if i.endswith("evidence_chip"))
     assert chip["action"]["event"]["context"]["evidenceId"] == {"@path": "id"}
     assert any(c["component"] == "Modal" for c in comps.values())
+    assert comps["root__assemble_btn"]["@checks"][0]["condition"] == {
+        "@call": "numeric",
+        "args": {"value": {"@path": "/progress/approved"}, "min": 7},
+    }
+    assert comps["root__assemble_btn"]["action"]["event"]["name"] == "assemble"
+    assert comps["root__assembled_text"]["text"] == {"@path": "/assembled/markdown"}
+    assert cs["dataModel"]["assembled"] == {"markdown": ""}

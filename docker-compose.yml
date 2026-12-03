@@ -1,0 +1,18 @@
+services:
+  backend:
+    build: ./backend
+    ports: ["10002:10002"]
+    environment:
+      LLM_MODE: ${LLM_MODE:-mock}
+      LLM_MODEL: ${LLM_MODEL:-}
+      OPENAI_API_BASE: ${OPENAI_API_BASE:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # The browser on the host calls the backend's published port, not the compose network.
+        VITE_AGENT_URL: http://localhost:10002
+    ports: ["5180:5180"]
+    depends_on: [backend]

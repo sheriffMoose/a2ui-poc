@@ -1,12 +1,13 @@
 """Data tools over the case store (also the ADK drafter's tools), plus draft_section."""
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 from sar import drafter, store, validator
 
-DB_PATH = str(Path(__file__).resolve().parent.parent / "sar.db")
+DB_PATH = os.environ.get("SAR_DB", str(Path(__file__).resolve().parent.parent / "sar.db"))
 conn: sqlite3.Connection | None = None  # tests swap in an in-memory db
 
 # Which transactions count toward "total suspicious" for each typology.

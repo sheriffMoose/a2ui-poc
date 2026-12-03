@@ -202,13 +202,84 @@ def test_reject_requires_reason(db):
 
 
 def test_updates_touch_only_that_section(db):
-    n = next_audit(db)
     for name, extra in [
         ("edit_save", {"text": "x [TXN-000001]."}),
         ("regenerate", {"instruction": "again"}),
         ("reject", {"reason": "no"}),
     ]:
+        n = len(store.audit_rows(db, "CASE-001"))
         got = set(paths(actions.handle(db, act(name=name, section="when", **extra))))
-        assert got <= {"/sections/2", "/progress"} | {f"/audit/{i}" for i in range(7, 40)}, name
-        assert {"/sections/2", "/progress"} <= got
-    assert n == "/audit/7"
+        assert got == {"/sections/2", "/progress", f"/audit/{n}"}, name
+
+
+def test_regenerate_drafter_failure_is_audited(db, monkeypatch):
+    def boom(*a):
+        raise RuntimeError("model endpoint down")
+
+    monkeypatch.setattr(actions.drafter, "draft", boom)
+    before = section(db, "when")
+    n = next_audit(db)
+    msgs = actions.handle(db, act(name="regenerate", section="when", instruction="again"))
+    assert list(paths(msgs)) == [n]
+    row = store.audit_rows(db, "CASE-001")[-1]
+    assert (row["action"], row["section"], row["note"]) == (
+        "regenerate_failed", "when", "model endpoint down",
+    )  # fmt: skip
+    assert section(db, "when") == before
+
+
+def approve_all(db):
+    for key in store.SECTION_KEYS:
+        if key == "what":
+            actions.handle(
+                db, act(name="regenerate", section="what", instruction="only use cited deposits")
+            )
+        actions.handle(db, act(section=key))
+
+
+def assemble(db):
+    return actions.handle(db, act(name="assemble", section=None))
+
+
+def test_assemble_requires_all_approved(db):
+    actions.handle(db, act(section="who"))
+    n = next_audit(db)
+    assert list(paths(assemble(db))) == [n]
+    assert store.audit_rows(db, "CASE-001")[-1]["action"] == "assemble_blocked"
+    assert actions.assembled(db, "CASE-001") is None
+
+
+def test_assemble_markdown_has_7_headings(db):
+    approve_all(db)
+    n = next_audit(db)
+    msgs = assemble(db)
+    validate_payload([BasicCatalog()], msgs)
+    updates = paths(msgs)
+    assert set(updates) == {"/assembled", n}
+    md = updates["/assembled"]["markdown"]
+    headings = [line for line in md.splitlines() if line.startswith("## ")]
+    assert headings == [f"## {k.title()}" for k in store.SECTION_KEYS]
+    assert section(db, "how")["text"] in md
+    assert updates[n]["action"] == "assemble"
+
+
+def test_export_json_shape(db):
+    approve_all(db)
+    assemble(db)
+    doc = actions.assembled(db, "CASE-001")
+    assert set(doc) == {"case_id", "assembled_at", "assembled_by", "prompt_version", "sections",
+                        "markdown"}  # fmt: skip
+    assert (doc["case_id"], doc["assembled_by"], doc["prompt_version"]) == (
+        "CASE-001", "demo.investigator", "sar-v1",
+    )  # fmt: skip
+    assert [s["key"] for s in doc["sections"]] == store.SECTION_KEYS
+    assert set(doc["sections"][0]) == {"key", "title", "text", "citations"}
+    assert "TXN-000001" in doc["sections"][0]["citations"] + doc["sections"][1]["citations"]
+
+
+def test_renderer_error_is_audited(db):
+    n = next_audit(db)
+    err = {"code": "UNKNOWN_COMPONENT_TYPE", "message": "bad", "surfaceId": "sar-CASE-001"}
+    assert list(paths(actions.renderer_error(db, err))) == [n]
+    row = store.audit_rows(db, "CASE-001")[-1]
+    assert (row["action"], row["note"]) == ("renderer_error", "UNKNOWN_COMPONENT_TYPE: bad")

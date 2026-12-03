@@ -3,7 +3,7 @@ import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/
 import { renderMarkdown } from '@a2ui/markdown-it';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
-import { sendToAgent } from './a2a';
+import { AGENT_URL, sendToAgent } from './a2a';
 
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 
@@ -16,8 +16,17 @@ export default function App() {
     const p = new MessageProcessor<ReactCatalogComponent>(
       [basicCatalog],
       async (action) => apply(await sendToAgent({ a2ui: [{ version: '1.0', action }] })),
-      { version: '1.0', errorHandler: (e) => console.error('A2UI renderer error', e) },
+      { version: '1.0' },
     );
+    // Renderer errors go to the console and to the agent (which logs and audits them). The model's
+    // onError sees render-time errors such as UNKNOWN_COMPONENT_TYPE, which the processor's
+    // errorHandler never receives, as well as message-processing errors.
+    p.model.onError.subscribe((error) => {
+      console.error('A2UI renderer error', error);
+      sendToAgent({ a2ui: [{ version: '1.0', error }] }).then(apply, (e) =>
+        console.error('Could not report the renderer error', e),
+      );
+    });
     // A repeated createSurface for an existing id is an error, so drop it and keep the live surface.
     const apply = ({ a2ui, text }: { a2ui: object[]; text: string }) => {
       // Text-only replies (e.g. "needs an A2UI renderer") would otherwise vanish.
@@ -42,6 +51,7 @@ export default function App() {
   };
 
   const surface = activeId ? processor.p.model.getSurface(activeId) : undefined;
+  const caseId = activeId?.replace(/^sar-/, '');
   return (
     <main
       style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 960, margin: '0 auto', padding: 16 }}
@@ -64,6 +74,13 @@ export default function App() {
       <MarkdownContext.Provider value={renderMarkdown}>
         {surface && <A2uiSurface key={surface.id} surface={surface} />}
       </MarkdownContext.Provider>
+      {caseId && (
+        <nav style={{ display: 'flex', gap: 16, marginTop: 16 }}>
+          <a href={`${AGENT_URL}/export/${caseId}?format=md`}>Export narrative (MD)</a>
+          <a href={`${AGENT_URL}/export/${caseId}?format=json`}>Export narrative (JSON)</a>
+          <a href={`${AGENT_URL}/audit/${caseId}`}>Export audit trail</a>
+        </nav>
+      )}
     </main>
   );
 }

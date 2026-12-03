@@ -64,7 +64,9 @@ def action_button(case_id: str, name: str, label: str, **context) -> Button:
     )
 
 
-def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[dict]) -> dict:
+def create_surface(
+    case: dict, summary: dict, sections: list[dict], audit: list[dict], assembled_md: str = ""
+) -> dict:
     case_data = {
         "subject": case["subjects"][0]["name"],
         "typology": case["typology"],
@@ -172,6 +174,32 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
             ]
         ),
     )
+    assemble_card = Card(
+        id="assemble_card",
+        child=Column(
+            children=[
+                Text(text="## Assemble SAR"),
+                Button(
+                    id="assemble_btn",
+                    child=Text(text="Assemble SAR"),
+                    variant="primary",
+                    # Enabled only when every section is approved; the server re-checks.
+                    checks=[
+                        CheckRule(
+                            condition=Numeric(
+                                value=DataBinding(path="/progress/approved"), min=TOTAL_SECTIONS
+                            ),
+                            message=f"Approve all {TOTAL_SECTIONS} sections first.",
+                        )
+                    ],
+                    action=Action(
+                        event=ActionEvent(name="assemble", context={"caseId": case["case_id"]})
+                    ),
+                ),
+                Text(id="assembled_text", text=DataBinding(path="/assembled/markdown")),
+            ]
+        ),
+    )
     audit_panel = Card(
         id="audit_panel",
         child=Column(
@@ -197,6 +225,7 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
         children=[
             header,
             List(children=DynamicChildList(path="/sections", template=section_card)),
+            assemble_card,
             audit_panel,
         ],
     )
@@ -210,6 +239,7 @@ def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[
                 "progress": progress(sections),
                 "sections": sections,
                 "audit": audit,
+                "assembled": {"markdown": assembled_md},
             },
         )
     )

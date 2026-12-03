@@ -23,6 +23,9 @@ from a2ui.core.schema import ProtocolVersion
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
 
 from sar import actions, store, tools, ui
 
@@ -76,15 +79,20 @@ class SarExecutor(AgentExecutor):
             for p in context.message.parts
             if dict(p.metadata.items()).get("mimeType") == A2UI_MIME_TYPE
         ]
-        clicked = [
-            m["action"]
+        # Renderer errors arrive the same way: {"version": "1.0", "error": {...}}.
+        messages = [
+            m
             for data in get_data_parts(a2ui_parts)
             if isinstance(data, list)
             for m in data
-            if isinstance(m, dict) and "action" in m
+            if isinstance(m, dict)
         ]
-        if clicked:
-            updates = [u for raw in clicked for u in actions.handle(tools.db(), raw)]
+        clicked = [m["action"] for m in messages if "action" in m]
+        errors = [m["error"] for m in messages if isinstance(m.get("error"), dict)]
+        if clicked or errors:
+            conn = tools.db()
+            updates = [u for raw in clicked for u in actions.handle(conn, raw)]
+            updates += [u for e in errors for u in actions.renderer_error(conn, e)]
             await event_queue.enqueue_event(
                 new_message(
                     [a2ui_part(updates)], context_id=context.context_id, task_id=context.task_id
@@ -107,6 +115,7 @@ class SarExecutor(AgentExecutor):
             tools.summarize_activity(case_id),
             actions.open_case(conn, case_id),
             store.audit_rows(conn, case_id),
+            (actions.assembled(conn, case_id) or {}).get("markdown", ""),
         )
         await event_queue.enqueue_event(
             new_message([a2ui_part([msg])], context_id=context.context_id, task_id=context.task_id)
@@ -116,11 +125,48 @@ class SarExecutor(AgentExecutor):
         raise NotImplementedError
 
 
+def attachment(name: str) -> dict:
+    return {"Content-Disposition": f'attachment; filename="{name}"'}
+
+
+def known_case(case_id: str) -> bool:
+    try:
+        tools.get_case(case_id)
+        return True
+    except KeyError:
+        return False
+
+
+async def audit(request: Request) -> Response:
+    case_id = request.path_params["case_id"]
+    if not known_case(case_id):
+        return JSONResponse({"error": "unknown case"}, status_code=404)
+    rows = store.audit_rows(tools.db(), case_id)
+    return JSONResponse(rows, headers=attachment(f"audit-{case_id}.json"))
+
+
+async def export(request: Request) -> Response:
+    case_id, fmt = request.path_params["case_id"], request.query_params.get("format", "md")
+    if not known_case(case_id):
+        return JSONResponse({"error": "unknown case"}, status_code=404)
+    doc = actions.assembled(tools.db(), case_id)
+    if doc is None:
+        return JSONResponse({"error": "not assembled yet"}, status_code=409)
+    if fmt == "json":
+        return JSONResponse(doc, headers=attachment(f"sar-{case_id}.json"))
+    if fmt == "md":
+        return Response(doc["markdown"], media_type="text/markdown",
+                        headers=attachment(f"sar-{case_id}.md"))  # fmt: skip
+    return JSONResponse({"error": "format must be md or json"}, status_code=400)
+
+
 handler = DefaultRequestHandler(
     agent_executor=SarExecutor(), task_store=InMemoryTaskStore(), agent_card=AGENT_CARD
 )
 app = Starlette(
-    routes=create_agent_card_routes(AGENT_CARD) + create_jsonrpc_routes(handler, rpc_url="/"),
+    routes=create_agent_card_routes(AGENT_CARD)
+    + create_jsonrpc_routes(handler, rpc_url="/")
+    + [Route("/audit/{case_id}", audit), Route("/export/{case_id}", export)],
     middleware=[
         Middleware(
             CORSMiddleware,
@@ -133,4 +179,4 @@ app = Starlette(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(app, host="localhost", port=PORT)
+    uvicorn.run(app, host=os.environ.get("HOST", "localhost"), port=PORT)

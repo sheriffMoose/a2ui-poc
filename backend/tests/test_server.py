@@ -1,6 +1,6 @@
 from starlette.testclient import TestClient
 
-from sar import server, ui
+from sar import server, tools, ui
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"
@@ -48,3 +48,40 @@ def test_open_then_approve_over_a2a():
         "/progress",
         "/audit/7",  # after the 7 draft rows written on open
     }
+
+
+def test_audit_endpoint_returns_rows():
+    client = TestClient(server.app)
+    send(client, {"text": "open CASE-001"})
+    rows = client.get("/audit/CASE-001").json()
+    assert [r["action"] for r in rows] == ["draft"] * 7
+    assert rows[0]["user"] == "demo.investigator"
+    assert client.get("/audit/CASE-999").status_code == 404
+
+
+def test_export_needs_assembled():
+    client = TestClient(server.app)
+    send(client, {"text": "open CASE-001"})
+    assert client.get("/export/CASE-001?format=md").status_code == 409
+    assert client.get("/export/CASE-999?format=md").status_code == 404
+    from tests.test_actions import approve_all, assemble
+
+    approve_all(tools.db())
+    assemble(tools.db())
+    md = client.get("/export/CASE-001?format=md")
+    assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
+    assert md.text.count("\n## ") == 7
+    js = client.get("/export/CASE-001?format=json")
+    assert js.headers["content-type"] == "application/json"
+    assert js.json()["case_id"] == "CASE-001"
+
+
+def test_renderer_error_over_a2a_is_audited(caplog):
+    client = TestClient(server.app)
+    send(client, {"text": "open CASE-001"})
+    error = {"code": "UNKNOWN_COMPONENT_TYPE", "message": "ScriptTag", "surfaceId": "sar-CASE-001"}
+    updates = send(
+        client, {"data": [{"version": "1.0", "error": error}], "metadata": {"mimeType": MIME}}
+    )
+    assert [u["updateDataModel"]["path"] for u in updates] == ["/audit/7"]
+    assert "UNKNOWN_COMPONENT_TYPE" in caplog.text

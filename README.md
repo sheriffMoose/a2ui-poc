@@ -1,0 +1,113 @@
+# SAR Narrative Review (A2UI POC)
+
+**SYNTHETIC DATA – POC.** A Python A2A agent drafts the 7 sections of a Suspicious Activity Report
+(SAR) narrative and sends an [A2UI v1.0](https://a2ui.org) surface; a React app renders it with the
+basic catalog only. The investigator (`demo.investigator`) approves, edits, regenerates or rejects
+each section, then assembles and exports the SAR. Every action is audited in SQLite.
+
+Why the pieces are the way they are: [DECISIONS.md](./DECISIONS.md).
+
+## Setup
+
+Needs Python 3.13 with [uv](https://docs.astral.sh/uv/), and Node 22.
+
+```bash
+cd backend && uv sync && cd ..
+cd frontend && npm install && npx playwright install chromium && cd ..
+```
+
+## Run
+
+```bash
+make dev            # backend on :10002 + Vite on :5180, Ctrl+C stops both
+```
+
+Then open http://localhost:5180 and click `CASE-001`.
+
+Without `make` (Windows), run the two halves in two terminals:
+
+```bash
+cd backend && uv run python -m sar.server
+cd frontend && npm run dev
+```
+
+With Docker:
+
+```bash
+docker compose up --build   # backend :10002, frontend (vite preview) :5180
+```
+
+## Tests
+
+```bash
+make test   # backend pytest + frontend Vitest
+make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
+```
+
+`make e2e` starts its own backend (port 10015, `LLM_MODE=mock`, a fresh temporary DB) and Vite (port
+5184), so it never touches a running dev server or `backend/sar.db`. Without `make`:
+`cd frontend && npx playwright test --trace off`.
+
+## Environment variables
+
+| Variable | Where | Default | What |
+|---|---|---|---|
+| `LLM_MODE` | backend | `mock` | `mock`: canned, deterministic drafts, fully offline. `live`: the ADK `sar_drafter` agent writes the text. |
+| `LLM_MODEL` | backend | – | Live mode: the LiteLLM model, e.g. `openai/<name>` for an on-prem OpenAI-compatible endpoint, or `gemini/gemini-...` as a dev fallback. |
+| `OPENAI_API_BASE`, `OPENAI_API_KEY` | backend | – | The on-prem OpenAI-compatible endpoint and its key (with `LLM_MODEL=openai/...`). |
+| `GEMINI_API_KEY` | backend | – | Dev fallback only (with `LLM_MODEL=gemini/...`). No Google Cloud project is needed. |
+| `PORT` | backend | `10002` | Port of the A2A server. |
+| `HOST` | backend | `localhost` | Bind address (`0.0.0.0` in Docker). |
+| `SAR_DB` | backend | `backend/sar.db` | SQLite file. |
+| `VITE_AGENT_URL` | frontend, build time | `http://localhost:10002` | Where the browser sends A2A requests. |
+
+## Demo script
+
+1. Open case 1 (structuring). The agent drafts all 7 sections.
+2. Show one draft with an unsupported claim. Its Approve button is blocked.
+3. Regenerate it with "only use cited deposits". It is now fully supported, so approve it.
+4. Edit the Why section inline and approve it. The audit log shows the diff.
+5. Approve the rest, then Assemble SAR and export the narrative + audit trail.
+6. Close with the architecture slide: the agent sends JSON from an approved catalog, rendered natively in React.
+
+In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The export links
+under the surface are "Export narrative (MD)", "Export narrative (JSON)" and "Export audit trail"
+(`GET /export/{case_id}?format=md|json`, `GET /audit/{case_id}`).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React app<br/>@a2ui/react A2uiSurface"] <--> MP["MessageProcessor<br/>basic catalog v1.0 only"]
+  end
+  MP -- "action / error<br/>A2A JSON-RPC, DataPart application/a2ui+json" --> EX
+  EX -- "createSurface / updateDataModel" --> MP
+  subgraph Backend["Python A2A agent"]
+    EX["SarExecutor"] --> AC["actions.handle<br/>validate payload, case/section ownership"]
+    AC --> DR["drafter<br/>mock or ADK LlmAgent + LiteLlm"]
+    AC --> VA["validator<br/>figures vs cited TXN/KYC ids"]
+    AC --> ST[("store<br/>SQLite: cases, sections, audit")]
+    EX --> UIB["ui.py<br/>builds the surface deterministically"]
+  end
+  UI -. "GET /export, GET /audit" .-> ST
+```
+
+The agent sends JSON that names only components from the approved basic catalog, and the browser
+renders them natively in React. The LLM writes section text only; it never chooses components.
+Unknown components are dropped, logged in the browser console and reported back to the agent, which
+logs and audits them as `renderer_error`.
+
+## Known limits
+
+- The validator checks only figures in the formats it knows (amounts like `$1,234.56`, dates
+  `YYYY-MM-DD`, counts like `14 deposits`). Other figures, and non-numeric prose without citations,
+  pass as supported.
+- Regenerate in mock mode changes the text only for `CASE-001` What; other sections return the same
+  canned draft (the audit log still records the regeneration).
+- Exports serve the most recently assembled document. Editing a section after assembling does not
+  change the export until you approve it again and re-assemble.
+- The SQLite file keeps drafts between runs. After changing the seed data or the mock drafts, stop
+  the backend and delete `backend/sar.db`.
+- Docker was not verified on the Windows study machine (no Docker there). Verify `docker compose up`
+  on the MacBook.

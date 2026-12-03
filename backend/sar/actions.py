@@ -1,13 +1,18 @@
 """Opens cases and handles A2UI actions from the browser. Every payload is untrusted."""
 
 import difflib
+import json
+import logging
 import re
 import sqlite3
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from sar import drafter, store, tools, ui, validator
+
+logger = logging.getLogger(__name__)
 
 
 class ActionContext(BaseModel):
@@ -101,10 +106,14 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         if action.surfaceId != ui.surface_id(case_id):
             raise ValueError(f"surfaceId {action.surfaceId} does not match caseId {case_id}")
         sections = store.get_sections(conn, case_id)
-        index = next((i for i, s in enumerate(sections) if s["key"] == key), None)
-        if index is None:
-            raise ValueError(f"unknown section {key!r} for {case_id}")
-        section = sections[index]
+        if action.name == "assemble":
+            if key is not None or not sections:
+                raise ValueError(f"assemble takes no section and an opened case ({case_id})")
+        else:
+            index = next((i for i, s in enumerate(sections) if s["key"] == key), None)
+            if index is None:
+                raise ValueError(f"unknown section {key!r} for {case_id}")
+            section = sections[index]
         eid = action.context.evidenceId
         if action.name == "show_evidence" and eid not in {c["id"] for c in section["citations"]}:
             raise ValueError(f"evidence {eid!r} is not cited in section {key!r}")
@@ -121,6 +130,8 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
     except (ValidationError, ValueError) as e:
         return reject(conn, raw, e)
 
+    if action.name == "assemble":
+        return assemble(conn, case_id, sections)
     if action.name == "show_evidence":
         section["selectedEvidence"] = evidence(record, eid)
         row = store.log_action(conn, case_id=case_id, section=key, action="show_evidence", note=eid)
@@ -151,20 +162,25 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         )  # fmt: skip
     elif action.name == "regenerate":
         before = section["text"]
-        section, model = new_section(key, case_id, ctx.instruction)
+        try:
+            section, model = new_section(key, case_id, ctx.instruction)
+        except Exception as e:  # noqa: BLE001 - a failing model/endpoint must not break the surface
+            logger.warning("regenerate %s/%s failed: %s", case_id, key, e)
+            row = store.log_action(
+                conn, case_id=case_id, section=key, action="regenerate_failed", note=str(e)[:500]
+            )
+            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
         row = store.log_action(
             conn, case_id=case_id, section=key, action="regenerate", before=before,
             after=section["text"], diff=text_diff(before, section["text"]), note=ctx.instruction,
             model=model, prompt_version=drafter.PROMPT_VERSION,
         )  # fmt: skip
-    elif action.name == "reject":
+    else:  # reject
         before, section["status"] = section["status"], "rejected"
         row = store.log_action(
             conn, case_id=case_id, section=key, action="reject", before=before, after="rejected",
             note=ctx.reason,
         )  # fmt: skip
-    else:
-        return []  # shortcut: assemble lands in Task 5.
     store.save_section(conn, case_id, section)
     sections[index] = section  # edit/regenerate replace the item
     n = audit_index(conn, case_id)
@@ -172,6 +188,57 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
 
 
 NL = chr(10)
+
+
+def assemble(conn: sqlite3.Connection, case_id: str, sections: list[dict]) -> list[dict]:
+    """Joins the 7 approved sections into the SAR narrative; refused while any is not approved."""
+    pending = [s["key"] for s in sections if s["status"] != "approved"]
+    if pending:
+        row = store.log_action(
+            conn, case_id=case_id, section=None, action="assemble_blocked",
+            note="not approved: " + ", ".join(pending),
+        )  # fmt: skip
+        return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+    markdown = (NL + NL).join(
+        [f"# SAR narrative – {case_id}", "_SYNTHETIC DATA – POC_"]
+        + [f"## {s['title']}{NL}{NL}{s['text']}" for s in sections]
+    )
+    doc = {
+        "case_id": case_id,
+        "assembled_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "assembled_by": store.DEMO_USER,
+        "prompt_version": drafter.PROMPT_VERSION,
+        "sections": [
+            {
+                "key": s["key"],
+                "title": s["title"],
+                "text": s["text"],
+                "citations": [c["id"] for c in s["citations"]],
+            }
+            for s in sections
+        ],
+        "markdown": markdown,
+    }
+    # The audit row keeps the assembled document: it is what export serves.
+    row = store.log_action(
+        conn, case_id=case_id, section=None, action="assemble", after=json.dumps(doc)
+    )
+    return [
+        ui.update(case_id, "/assembled", {"markdown": markdown}),
+        ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row),
+    ]
+
+
+def assembled(conn: sqlite3.Connection, case_id: str) -> dict | None:
+    """The latest assembled document of the case, or None."""
+    rows = [r for r in store.audit_rows(conn, case_id) if r["action"] == "assemble"]
+    return json.loads(rows[-1]["after"]) if rows else None
+
+
+def renderer_error(conn: sqlite3.Connection, error: dict) -> list[dict]:
+    """A renderer error reported by the browser (untrusted): log, audit, show in the audit panel."""
+    logger.warning("A2UI renderer error: %s", error)
+    return reject(conn, error, f"{error.get('code')}: {error.get('message')}", "renderer_error")
 
 
 def text_diff(before: str, after: str) -> str:
@@ -188,7 +255,7 @@ def audit_index(conn: sqlite3.Connection, case_id: str) -> int:
     return len(store.audit_rows(conn, case_id)) - 1
 
 
-def reject(conn: sqlite3.Connection, raw, error: Exception) -> list[dict]:
+def reject(conn: sqlite3.Connection, raw, error, action: str = "rejected_payload") -> list[dict]:
     # Log against the surface's case only if that case exists, so forged ids can't add case rows.
     surface = raw.get("surfaceId") if isinstance(raw, dict) else None
     case_id = surface.removeprefix("sar-") if isinstance(surface, str) else None
@@ -197,7 +264,7 @@ def reject(conn: sqlite3.Connection, raw, error: Exception) -> list[dict]:
     except KeyError:
         case_id = None
     row = store.log_action(
-        conn, case_id=case_id, section=None, action="rejected_payload", note=str(error)[:500]
+        conn, case_id=case_id, section=None, action=action, note=str(error)[:500]
     )
     if not case_id or not store.get_sections(conn, case_id):
         return []
