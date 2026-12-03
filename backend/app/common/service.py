@@ -1,4 +1,5 @@
-"""One AML A2A service: agent card with the A2UI extension, JSON-RPC routes, uvicorn.
+"""One A2A service: agent card with the A2UI extension, JSON-RPC routes and REST routes on a
+FastAPI app, served by uvicorn (one process per service).
 
 `handler(text, action, capabilities)` is async and returns A2UI messages (sent as one A2UI
 DataPart after validation against the catalogs active for the renderer), a str (sent as text), or
@@ -29,9 +30,8 @@ from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.core.schema import ProtocolVersion
 from a2ui.processor.catalog_config import CatalogConfig
 from a2ui.utils.catalog_resolver import resolve_catalogs
-from starlette.applications import Starlette
-from starlette.middleware import Middleware
-from starlette.middleware.cors import CORSMiddleware
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.common.a2ui import a2ui_part, messages_from, validate
 
@@ -111,6 +111,34 @@ class Executor(AgentExecutor):
         raise NotImplementedError
 
 
+def create_app(
+    *, card: AgentCard, request_handler, rest_router: APIRouter | None = None, title: str
+) -> FastAPI:
+    app = FastAPI(title=title)
+    # a2a-sdk builds plain Starlette routes; appended as-is, the card and JSON-RPC paths are unchanged.
+    app.router.routes.extend(
+        create_agent_card_routes(card) + create_jsonrpc_routes(request_handler, rpc_url="/")
+    )
+    if rest_router:
+        app.include_router(rest_router)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^http://localhost:\d+$",
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    return app
+
+
+def run(app: FastAPI, default_port: int) -> None:
+    logging.basicConfig(level=logging.INFO)
+    uvicorn.run(
+        app,
+        host=os.environ.get("HOST", "localhost"),
+        port=int(os.environ.get("PORT", default_port)),
+    )
+
+
 def build(
     name: str,
     port: int,
@@ -118,9 +146,9 @@ def build(
     handler: Handler,
     *,
     catalogs=(BASIC,),
-    routes: list = (),
+    router: APIRouter | None = None,
     streaming: bool = False,
-) -> Starlette:
+) -> FastAPI:
     port = int(os.environ.get("PORT", port))
     agent_card = card(name, port, skills, catalogs, streaming)
     request_handler = DefaultRequestHandler(
@@ -128,24 +156,10 @@ def build(
         task_store=InMemoryTaskStore(),
         agent_card=agent_card,
     )
-    return Starlette(
-        routes=create_agent_card_routes(agent_card)
-        + create_jsonrpc_routes(request_handler, rpc_url="/")
-        + list(routes),
-        middleware=[
-            Middleware(
-                CORSMiddleware,
-                allow_origin_regex=r"^http://localhost:\d+$",
-                allow_methods=["*"],
-                allow_headers=["*"],
-            )
-        ],
+    return create_app(
+        card=agent_card, request_handler=request_handler, rest_router=router, title=name
     )
 
 
 def serve(name: str, port: int, skills: list[AgentSkill], handler: Handler, **kw) -> None:
-    logging.basicConfig(level=logging.INFO)
-    app = build(name, port, skills, handler, **kw)
-    uvicorn.run(
-        app, host=os.environ.get("HOST", "localhost"), port=int(os.environ.get("PORT", port))
-    )
+    run(build(name, port, skills, handler, **kw), port)

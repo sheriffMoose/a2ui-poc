@@ -6,11 +6,10 @@ import logging
 import os
 import re
 
-from a2a.helpers.proto_helpers import get_data_parts, new_data_part, new_message, new_text_message
+from a2a.helpers.proto_helpers import get_data_parts, new_message, new_text_message
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.request_handlers import DefaultRequestHandler
-from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore
 from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from a2ui.a2a import (
@@ -22,13 +21,11 @@ from a2ui.a2a import (
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.core.schema import ProtocolVersion
 from a2ui.utils import validate_payload
-from starlette.applications import Starlette
-from starlette.middleware import Middleware
-from starlette.middleware.cors import CORSMiddleware
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
+from fastapi import APIRouter, Query
+from fastapi.responses import JSONResponse, Response
 
+from app.common.a2ui import a2ui_part
+from app.common.service import create_app
 from app.sar import actions, store, tools, ui
 
 logger = logging.getLogger(__name__)
@@ -57,13 +54,6 @@ AGENT_CARD = AgentCard(
         )
     ],
 )
-
-
-def a2ui_part(messages: list[dict]):
-    # create_a2ui_part takes one message; the v1.0 A2A extension spec wants `data` to be an array.
-    part = new_data_part(messages, media_type=A2UI_MIME_TYPE)
-    part.metadata.update({"mimeType": A2UI_MIME_TYPE})
-    return part
 
 
 def valid(messages: list[dict]) -> bool:
@@ -161,16 +151,19 @@ def known_case(case_id: str) -> bool:
         return False
 
 
-async def audit(request: Request) -> Response:
-    case_id = request.path_params["case_id"]
+router = APIRouter()
+
+
+@router.get("/audit/{case_id}")
+async def audit(case_id: str) -> Response:
     if not known_case(case_id):
         return JSONResponse({"error": "unknown case"}, status_code=404)
     rows = store.audit_rows(tools.db(), case_id)
     return JSONResponse(rows, headers=attachment(f"audit-{case_id}.json"))
 
 
-async def export(request: Request) -> Response:
-    case_id, fmt = request.path_params["case_id"], request.query_params.get("format", "md")
+@router.get("/export/{case_id}")
+async def export(case_id: str, fmt: str = Query("md", alias="format")) -> Response:
     if not known_case(case_id):
         return JSONResponse({"error": "unknown case"}, status_code=404)
     conn = tools.db()
@@ -190,16 +183,6 @@ async def export(request: Request) -> Response:
 handler = DefaultRequestHandler(
     agent_executor=SarExecutor(), task_store=InMemoryTaskStore(), agent_card=AGENT_CARD
 )
-app = Starlette(
-    routes=create_agent_card_routes(AGENT_CARD)
-    + create_jsonrpc_routes(handler, rpc_url="/")
-    + [Route("/audit/{case_id}", audit), Route("/export/{case_id}", export)],
-    middleware=[
-        Middleware(
-            CORSMiddleware,
-            allow_origin_regex=r"^http://localhost:\d+$",
-            allow_methods=["*"],
-            allow_headers=["*"],
-        )
-    ],
+app = create_app(
+    card=AGENT_CARD, request_handler=handler, rest_router=router, title="SAR Narrative Review"
 )

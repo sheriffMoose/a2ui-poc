@@ -30,7 +30,7 @@ Researched 2026-12-03 against github.com/google/A2UI @ `9c3b32b`, the A2A spec 1
 | `adverse_media_agent` | `backend/app/aml/adverse_media` | 10103 | `adverse_media-<case>` |
 | web | `frontend/` (same Vite app as prompt-4, new "Workspace" view) | 5180 | — |
 
-One uv project (`backend/pyproject.toml`), four entry points (`python -m app.aml.<service>`), one Docker image run four ways. Prompt-4 (`sar`, port 10002) is untouched.
+One uv project (`backend/pyproject.toml`), four entry points (`python -m app.aml.<service>`), one Docker image run four ways. Each service is a FastAPI app (`app.common.service.create_app`) in its own process. Prompt-4 (`app.sar`, port 10002) shares `app.common`.
 
 ## 3. Message types
 

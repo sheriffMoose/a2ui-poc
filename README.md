@@ -31,6 +31,15 @@ cd backend && uv run python -m app.sar
 cd frontend && npm run dev
 ```
 
+Prompt-5 AML workspace: one process per agent (FastAPI each), then the **Workspace** view in the app:
+
+```bash
+cd backend && uv run python -m app.aml.orchestrator    # :10100
+cd backend && uv run python -m app.aml.screening       # :10101
+cd backend && uv run python -m app.aml.kyc             # :10102
+cd backend && uv run python -m app.aml.adverse_media   # :10103
+```
+
 With Docker:
 
 ```bash

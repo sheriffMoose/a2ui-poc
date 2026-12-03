@@ -7,6 +7,6 @@ service.serve(
     agent.SKILLS,
     agent.handle,
     catalogs=agent.CATALOGS,
-    routes=agent.ROUTES,
+    router=agent.ROUTER,
     streaming=True,
 )

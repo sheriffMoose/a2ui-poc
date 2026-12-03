@@ -10,9 +10,8 @@ import re
 import httpx
 from a2a.types import AgentSkill
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
-from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.aml.catalog.builder import AML_CATALOG, AML_ID
 from app.aml.orchestrator import audit, client, guard, network, ui
@@ -41,9 +40,12 @@ CASE_ID = re.compile(r"CASE-\d{3}")
 ownership = guard.Ownership()
 
 
-async def export_audit(request: Request) -> JSONResponse:
-    """GET /audit/{case_id}: the case's audit trail as a JSON download."""
-    case_id = request.path_params["case_id"]
+ROUTER = APIRouter()
+
+
+@ROUTER.get("/audit/{case_id}")
+async def export_audit(case_id: str) -> JSONResponse:
+    """The case's audit trail as a JSON download."""
     if not CASE_ID.fullmatch(case_id):
         return JSONResponse({"error": "unknown case"}, status_code=404)
     return JSONResponse(
@@ -52,12 +54,9 @@ async def export_audit(request: Request) -> JSONResponse:
     )
 
 
-ROUTES = [Route("/audit/{case_id}", export_audit)]
-
-
 def app():
     return service.build(
-        "orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, routes=ROUTES, streaming=True
+        "orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, router=ROUTER, streaming=True
     )
 
 

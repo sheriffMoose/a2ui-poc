@@ -5,7 +5,7 @@ import time
 import httpx
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
-from starlette.testclient import TestClient
+from fastapi.testclient import TestClient
 
 from app.aml.adverse_media import agent as media
 from app.aml.adverse_media import tools

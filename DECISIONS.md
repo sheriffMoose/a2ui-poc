@@ -52,8 +52,9 @@ Button click → MessageProcessor actionHandler → {version:"1.0", action}
   → A2A response DataPart: [ updateDataModel, ... ] → MessageProcessor.processMessages → React re-renders bound nodes
 ```
 
-- Transport: **A2A** (the official samples' transport) via `a2a-sdk` 1.x (`create_agent_card_routes` + `create_jsonrpc_routes` on a Starlette app) + uvicorn, with the A2UI extension URI `https://a2ui.org/a2a-extension/a2ui/v1.0`. The client sends `a2uiRendererCapabilities = {"1.0": {"supportedCatalogIds": [basic v1]}}` in message metadata.
-- Extra REST routes on the same Starlette app: `GET /audit/{case_id}`, `GET /export/{case_id}` (Markdown + JSON).
+- Transport: **A2A** (the official samples' transport) via `a2a-sdk` 1.x (`create_agent_card_routes` + `create_jsonrpc_routes`, appended to a FastAPI app by `app.common.service.create_app`) + uvicorn, with the A2UI extension URI `https://a2ui.org/a2a-extension/a2ui/v1.0`. The client sends `a2uiRendererCapabilities = {"1.0": {"supportedCatalogIds": [basic v1]}}` in message metadata.
+- Extra REST routes on the same app, as a FastAPI `APIRouter`: `GET /audit/{case_id}`, `GET /export/{case_id}?format=md|json` (Markdown + JSON).
+- **One package `backend/app`, FastAPI per service, separate processes** (restructure, Dec 3): `app.common` (shared A2A/A2UI/db/LLM helpers and the app factory), `app.sar` (`python -m app.sar`, :10002) and `app.aml.<agent>` (`python -m app.aml.<agent>`, :10100–10103). Why: one import root instead of two top-level packages that copied the server boilerplate, and FastAPI gives typed REST routes; each service stays its own process so an agent can still be stopped on its own (prompt-5's error-card demo).
 
 ## 5. Where this differs from the prompt (docs win)
 

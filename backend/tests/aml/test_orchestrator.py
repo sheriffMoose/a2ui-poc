@@ -1,5 +1,5 @@
 import httpx
-from starlette.testclient import TestClient
+from fastapi.testclient import TestClient
 
 from app.aml.kyc import agent as kyc
 from app.aml.orchestrator import agent, audit, client, guard
