@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from '@a2ui/react';
+import { renderMarkdown } from '@a2ui/markdown-it';
+import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
+import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { sendToAgent } from './a2a';
+
+const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
+
+export default function App() {
+  const [activeId, setActiveId] = useState<string>();
+  const [error, setError] = useState<string>();
+
+  const [processor] = useState(() => {
+    const p = new MessageProcessor<ReactCatalogComponent>(
+      [basicCatalog],
+      async (action) => apply(await sendToAgent({ a2ui: [{ version: '1.0', action }] })),
+      { version: '1.0', errorHandler: (e) => console.error('A2UI renderer error', e) },
+    );
+    // A repeated createSurface for an existing id is an error, so drop it and keep the live surface.
+    const apply = (messages: object[]) => {
+      const fresh = messages.filter((m) => {
+        const id = (m as { createSurface?: { surfaceId: string } }).createSurface?.surfaceId;
+        if (id) setActiveId(id);
+        return !(id && p.model.getSurface(id));
+      });
+      p.processMessages(fresh as ProcessableMessage[]);
+    };
+    return { p, apply };
+  });
+
+  const open = async (caseId: string) => {
+    setError(undefined);
+    try {
+      processor.apply(await sendToAgent({ text: `open ${caseId}` }));
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const surface = activeId ? processor.p.model.getSurface(activeId) : undefined;
+  return (
+    <main
+      style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 960, margin: '0 auto', padding: 16 }}
+    >
+      <div style={{ background: '#b00020', color: 'white', padding: '6px 12px', fontWeight: 600 }}>
+        SYNTHETIC DATA – POC
+      </div>
+      <p>
+        Signed in as <code>demo.investigator</code>
+      </p>
+      <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        {CASES.map((id) => (
+          <button key={id} onClick={() => open(id)} aria-pressed={activeId === `sar-${id}`}>
+            {id}
+          </button>
+        ))}
+      </nav>
+      {error && <p role="alert">{error}</p>}
+      <MarkdownContext.Provider value={renderMarkdown}>
+        {surface && <A2uiSurface key={surface.id} surface={surface} />}
+      </MarkdownContext.Provider>
+    </main>
+  );
+}

@@ -1,0 +1,1503 @@
+{
+  "cases": [
+    {
+      "case_id": "CASE-001",
+      "typology": "structuring",
+      "subjects": [
+        {
+          "subject_id": "S001",
+          "name": "Dana Whitfield",
+          "occupation": "Import/export consultant",
+          "expected_activity": "Monthly turnover under USD 20,000",
+          "kyc_id": "KYC-S001"
+        }
+      ],
+      "accounts": [
+        {
+          "account_id": "ACCT-001-2824",
+          "subject_id": "S001",
+          "branch": "Downtown"
+        }
+      ],
+      "alerts": [
+        {
+          "alert_id": "ALR-001-1",
+          "rule": "STRUCTURING-1",
+          "date": "2026-08-31"
+        },
+        {
+          "alert_id": "ALR-001-2",
+          "rule": "STRUCTURING-2",
+          "date": "2026-09-01"
+        }
+      ],
+      "transactions": [
+        {
+          "txn_id": "TXN-000001",
+          "date": "2026-06-01",
+          "amount": 9569.0,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Riverside"
+        },
+        {
+          "txn_id": "TXN-000002",
+          "date": "2026-06-03",
+          "amount": 9106.27,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000003",
+          "date": "2026-06-05",
+          "amount": 264.72,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000004",
+          "date": "2026-06-06",
+          "amount": 2959.47,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000005",
+          "date": "2026-06-06",
+          "amount": 2695.86,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000006",
+          "date": "2026-06-07",
+          "amount": 3465.25,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000007",
+          "date": "2026-06-09",
+          "amount": 962.28,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000008",
+          "date": "2026-06-12",
+          "amount": 1612.72,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000009",
+          "date": "2026-06-13",
+          "amount": 1613.49,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000010",
+          "date": "2026-06-16",
+          "amount": 9235.51,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000011",
+          "date": "2026-06-17",
+          "amount": 9121.97,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Riverside"
+        },
+        {
+          "txn_id": "TXN-000012",
+          "date": "2026-06-18",
+          "amount": 1099.52,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000013",
+          "date": "2026-06-21",
+          "amount": 9512.41,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Westfield"
+        },
+        {
+          "txn_id": "TXN-000014",
+          "date": "2026-06-29",
+          "amount": 687.22,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000015",
+          "date": "2026-06-30",
+          "amount": 3313.94,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000016",
+          "date": "2026-07-05",
+          "amount": 3959.66,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000017",
+          "date": "2026-07-10",
+          "amount": 9227.48,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Harbor"
+        },
+        {
+          "txn_id": "TXN-000018",
+          "date": "2026-07-10",
+          "amount": 9379.04,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000019",
+          "date": "2026-07-14",
+          "amount": 1219.8,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000020",
+          "date": "2026-07-14",
+          "amount": 9019.98,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Westfield"
+        },
+        {
+          "txn_id": "TXN-000021",
+          "date": "2026-07-17",
+          "amount": 994.38,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000022",
+          "date": "2026-07-18",
+          "amount": 1517.79,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000023",
+          "date": "2026-07-21",
+          "amount": 3556.03,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000024",
+          "date": "2026-07-27",
+          "amount": 9854.63,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Riverside"
+        },
+        {
+          "txn_id": "TXN-000025",
+          "date": "2026-07-29",
+          "amount": 162.49,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000026",
+          "date": "2026-08-02",
+          "amount": 9775.22,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Westfield"
+        },
+        {
+          "txn_id": "TXN-000027",
+          "date": "2026-08-08",
+          "amount": 2957.14,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000028",
+          "date": "2026-08-09",
+          "amount": 9717.5,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Harbor"
+        },
+        {
+          "txn_id": "TXN-000029",
+          "date": "2026-08-10",
+          "amount": 1278.74,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000030",
+          "date": "2026-08-10",
+          "amount": 3464.0,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000031",
+          "date": "2026-08-10",
+          "amount": 9156.87,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Westfield"
+        },
+        {
+          "txn_id": "TXN-000032",
+          "date": "2026-08-11",
+          "amount": 915.52,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000033",
+          "date": "2026-08-12",
+          "amount": 9899.6,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000034",
+          "date": "2026-08-15",
+          "amount": 1221.03,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000035",
+          "date": "2026-08-16",
+          "amount": 394.58,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000036",
+          "date": "2026-08-17",
+          "amount": 9401.98,
+          "currency": "USD",
+          "direction": "in",
+          "type": "cash_deposit",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cash",
+          "branch": "Harbor"
+        },
+        {
+          "txn_id": "TXN-000037",
+          "date": "2026-08-20",
+          "amount": 1299.01,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000038",
+          "date": "2026-08-22",
+          "amount": 1459.68,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-001-2824",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-002",
+      "typology": "rapid_movement",
+      "subjects": [
+        {
+          "subject_id": "S002",
+          "name": "Marco Ilves",
+          "occupation": "Import/export consultant",
+          "expected_activity": "Monthly turnover under USD 20,000",
+          "kyc_id": "KYC-S002"
+        }
+      ],
+      "accounts": [
+        {
+          "account_id": "ACCT-002-4608",
+          "subject_id": "S002",
+          "branch": "Downtown"
+        }
+      ],
+      "alerts": [
+        {
+          "alert_id": "ALR-002-1",
+          "rule": "RAPID_MOVEMENT-1",
+          "date": "2026-08-31"
+        },
+        {
+          "alert_id": "ALR-002-2",
+          "rule": "RAPID_MOVEMENT-2",
+          "date": "2026-09-01"
+        }
+      ],
+      "transactions": [
+        {
+          "txn_id": "TXN-000039",
+          "date": "2026-06-06",
+          "amount": 40283.66,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000040",
+          "date": "2026-06-07",
+          "amount": 2660.76,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000041",
+          "date": "2026-06-08",
+          "amount": 783.85,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000042",
+          "date": "2026-06-08",
+          "amount": 343.05,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000043",
+          "date": "2026-06-08",
+          "amount": 39848.27,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000044",
+          "date": "2026-06-10",
+          "amount": 185.86,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000045",
+          "date": "2026-06-17",
+          "amount": 43346.31,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000046",
+          "date": "2026-06-17",
+          "amount": 42737.6,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000047",
+          "date": "2026-06-20",
+          "amount": 83647.22,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000048",
+          "date": "2026-06-22",
+          "amount": 1714.69,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000049",
+          "date": "2026-06-22",
+          "amount": 81313.55,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000050",
+          "date": "2026-06-25",
+          "amount": 513.15,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000051",
+          "date": "2026-06-25",
+          "amount": 2214.7,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000052",
+          "date": "2026-06-30",
+          "amount": 409.49,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000053",
+          "date": "2026-07-04",
+          "amount": 936.4,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000054",
+          "date": "2026-07-04",
+          "amount": 49234.29,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000055",
+          "date": "2026-07-06",
+          "amount": 1931.12,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000056",
+          "date": "2026-07-06",
+          "amount": 47862.08,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Evergreen Imports",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000057",
+          "date": "2026-07-07",
+          "amount": 88386.39,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000058",
+          "date": "2026-07-07",
+          "amount": 86397.68,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Evergreen Imports",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000059",
+          "date": "2026-07-08",
+          "amount": 988.15,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000060",
+          "date": "2026-07-18",
+          "amount": 62798.99,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000061",
+          "date": "2026-07-20",
+          "amount": 61426.31,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000062",
+          "date": "2026-07-21",
+          "amount": 653.88,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000063",
+          "date": "2026-07-22",
+          "amount": 2953.62,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000064",
+          "date": "2026-07-23",
+          "amount": 1948.04,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000065",
+          "date": "2026-07-27",
+          "amount": 84134.43,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000066",
+          "date": "2026-07-29",
+          "amount": 1248.21,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000067",
+          "date": "2026-07-29",
+          "amount": 79960.25,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000068",
+          "date": "2026-08-04",
+          "amount": 1171.02,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000069",
+          "date": "2026-08-04",
+          "amount": 79082.55,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000070",
+          "date": "2026-08-04",
+          "amount": 77134.85,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Evergreen Imports",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000071",
+          "date": "2026-08-05",
+          "amount": 1066.32,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Delta Freight Co",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000072",
+          "date": "2026-08-05",
+          "amount": 458.43,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000073",
+          "date": "2026-08-13",
+          "amount": 2368.41,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000074",
+          "date": "2026-08-14",
+          "amount": 2438.9,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Granite Logistics",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000075",
+          "date": "2026-08-25",
+          "amount": 105368.33,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Evergreen Imports",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000076",
+          "date": "2026-08-26",
+          "amount": 3468.0,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Downtown"
+        },
+        {
+          "txn_id": "TXN-000077",
+          "date": "2026-08-27",
+          "amount": 100536.5,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-002-4608",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Downtown"
+        }
+      ]
+    },
+    {
+      "case_id": "CASE-003",
+      "typology": "funnel",
+      "subjects": [
+        {
+          "subject_id": "S003",
+          "name": "Priya Ramaswamy",
+          "occupation": "Used car dealer",
+          "expected_activity": "Monthly turnover under USD 15,000",
+          "kyc_id": "KYC-S003"
+        }
+      ],
+      "accounts": [
+        {
+          "account_id": "ACCT-003-2684",
+          "subject_id": "S003",
+          "branch": "Northgate"
+        }
+      ],
+      "alerts": [
+        {
+          "alert_id": "ALR-003-1",
+          "rule": "FUNNEL-1",
+          "date": "2026-08-31"
+        },
+        {
+          "alert_id": "ALR-003-2",
+          "rule": "FUNNEL-2",
+          "date": "2026-09-01"
+        }
+      ],
+      "transactions": [
+        {
+          "txn_id": "TXN-000078",
+          "date": "2026-06-03",
+          "amount": 7140.39,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 883",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000079",
+          "date": "2026-06-06",
+          "amount": 1092.64,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000080",
+          "date": "2026-06-08",
+          "amount": 3241.01,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 530",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000081",
+          "date": "2026-06-09",
+          "amount": 3803.17,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000082",
+          "date": "2026-06-11",
+          "amount": 5856.5,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 238",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000083",
+          "date": "2026-06-16",
+          "amount": 1907.38,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000084",
+          "date": "2026-06-28",
+          "amount": 2385.37,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 517",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000085",
+          "date": "2026-06-29",
+          "amount": 827.16,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000086",
+          "date": "2026-06-30",
+          "amount": 1008.26,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000087",
+          "date": "2026-06-30",
+          "amount": 4298.21,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 256",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000088",
+          "date": "2026-07-01",
+          "amount": 3630.29,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 427",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000089",
+          "date": "2026-07-01",
+          "amount": 84674.05,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000090",
+          "date": "2026-07-04",
+          "amount": 837.49,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000091",
+          "date": "2026-07-05",
+          "amount": 762.91,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000092",
+          "date": "2026-07-06",
+          "amount": 3477.76,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000093",
+          "date": "2026-07-07",
+          "amount": 2134.49,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000094",
+          "date": "2026-07-09",
+          "amount": 2102.42,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000095",
+          "date": "2026-07-13",
+          "amount": 5255.67,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 525",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000096",
+          "date": "2026-07-16",
+          "amount": 3791.68,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 499",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000097",
+          "date": "2026-07-20",
+          "amount": 3613.09,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Evergreen Imports",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000098",
+          "date": "2026-07-20",
+          "amount": 7429.03,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 698",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000099",
+          "date": "2026-07-22",
+          "amount": 1089.34,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000100",
+          "date": "2026-07-22",
+          "amount": 6345.09,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 960",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000101",
+          "date": "2026-07-23",
+          "amount": 245.43,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000102",
+          "date": "2026-07-24",
+          "amount": 3561.63,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000103",
+          "date": "2026-07-24",
+          "amount": 5229.32,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 852",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000104",
+          "date": "2026-07-26",
+          "amount": 156.51,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000105",
+          "date": "2026-07-26",
+          "amount": 3175.17,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000106",
+          "date": "2026-07-27",
+          "amount": 2751.16,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000107",
+          "date": "2026-07-30",
+          "amount": 7517.25,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 737",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000108",
+          "date": "2026-07-31",
+          "amount": 1006.37,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Falcon Ventures FZE",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000109",
+          "date": "2026-07-31",
+          "amount": 1882.77,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Evergreen Imports",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000110",
+          "date": "2026-07-31",
+          "amount": 52011.39,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000111",
+          "date": "2026-08-02",
+          "amount": 3316.53,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 546",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000112",
+          "date": "2026-08-02",
+          "amount": 2174.15,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 444",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000113",
+          "date": "2026-08-08",
+          "amount": 2161.8,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 503",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000114",
+          "date": "2026-08-09",
+          "amount": 2483.47,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 254",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000115",
+          "date": "2026-08-09",
+          "amount": 6799.21,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 325",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000116",
+          "date": "2026-08-10",
+          "amount": 3359.84,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Evergreen Imports",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000117",
+          "date": "2026-08-13",
+          "amount": 4282.29,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 106",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000118",
+          "date": "2026-08-15",
+          "amount": 5386.35,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Individual 127",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000119",
+          "date": "2026-08-16",
+          "amount": 1823.07,
+          "currency": "USD",
+          "direction": "in",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Granite Logistics",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000120",
+          "date": "2026-08-18",
+          "amount": 3287.78,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000121",
+          "date": "2026-08-19",
+          "amount": 3035.49,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000122",
+          "date": "2026-08-20",
+          "amount": 1071.1,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Blue Fin Trading Ltd",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000123",
+          "date": "2026-08-25",
+          "amount": 3770.4,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Evergreen Imports",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000124",
+          "date": "2026-08-26",
+          "amount": 3927.43,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Acme Supplies LLC",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000125",
+          "date": "2026-08-26",
+          "amount": 1345.11,
+          "currency": "USD",
+          "direction": "in",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Cobalt Holdings SA",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000126",
+          "date": "2026-08-29",
+          "amount": 1288.27,
+          "currency": "USD",
+          "direction": "out",
+          "type": "transfer",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Delta Freight Co",
+          "branch": "Northgate"
+        },
+        {
+          "txn_id": "TXN-000127",
+          "date": "2026-08-29",
+          "amount": 63094.11,
+          "currency": "USD",
+          "direction": "out",
+          "type": "wire",
+          "account_id": "ACCT-003-2684",
+          "counterparty": "Harbor Light Realty",
+          "branch": "Northgate"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[project]
+name = "sar"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "a2ui-agent-sdk==0.13.0",
+    "a2ui-core==0.8.0",
+    "a2ui-a2a==0.5.0",
+    "google-adk==2.15.1",
+    "a2a-sdk[http-server]",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
