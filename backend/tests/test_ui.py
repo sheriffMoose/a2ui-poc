@@ -20,7 +20,7 @@ def test_create_surface_valid_v1(db):
     cs = msg["createSurface"]
     assert cs["surfaceId"] == ui.surface_id("CASE-001") == "sar-CASE-001"
     assert any(c["id"] == "root" for c in cs["components"])
-    assert cs["dataModel"]["progress"]["label"] == "0 / 7 sections approved"
+    assert cs["dataModel"]["progress"] == {"approved": 0, "total": 7}
     assert [s["key"] for s in cs["dataModel"]["sections"]] == store.SECTION_KEYS
     comps = {c["id"]: c for c in cs["components"]}
     approve = next(c for i, c in comps.items() if i.endswith("approve_btn"))
@@ -95,7 +95,11 @@ def test_sticky_header_accordion_and_footer(db):
     )
     editor = comps["root__narrative_field"]
     assert editor["component"] == "TextField" and editor["value"] == {"@path": "draftText"}
-    assert ext["root__narrative_field"] == {"editedFlag": "edited", "savedPath": "text"}
+    assert ext["root__narrative_field"] == {
+        "editedFlag": "edited",
+        "savedPath": "text",
+        "hideLabel": True,
+    }
     names = {
         c["action"]["event"]["name"]
         for c in comps.values()
@@ -160,8 +164,8 @@ def test_audit_labels():
         ui.audit_item({"ts": ts, "action": "approve", "section": "why"})["label"] == "Approve · Why"
     )
     assert (
-        ui.audit_item({"ts": ts, "action": "edit_save", "section": "who"})["actionLabel"]
-        == "Edit save"
+        ui.audit_item({"ts": ts, "action": "approve_blocked", "section": "who"})["actionLabel"]
+        == "Approve blocked"
     )
     assert ui.audit_item({"ts": ts, "action": "rejected_payload", "section": None})["label"] == (
         "Rejected payload"
@@ -195,3 +199,17 @@ def test_ai_marker_is_a_toned_icon_after_the_title(db):
     assert star["@metadata"] == {"extensions": {"tone": "ai"}}
     row = next(c for c in comps.values() if star["id"] in (c.get("children") or []))
     assert row["children"][-1] == star["id"] and row["justify"] == "spaceBetween"
+
+
+def test_section_header_and_narrative_row(db):
+    cs = surface(db)["createSurface"]
+    comps = {c["id"]: c for c in cs["components"]}
+    ext = {i: c.get("@metadata", {}).get("extensions", {}) for i, c in comps.items()}
+    header = next(i for i, e in ext.items() if "accordionHeader" in e)
+    assert ext[header]["accordionHeader"] == "title"
+    assert "## ${title}" not in str(comps)  # plain title: Accordion.Heading is the heading
+    assert ext["root__narrative_field"]["hideLabel"] is True
+    evidence = next(i for i, e in ext.items() if e.get("showIf") == "hasCitations")
+    assert "#### Evidence" in str([comps[k] for k in comps[evidence]["children"]])
+    assert {s["hasCitations"] for s in cs["dataModel"]["sections"]} == {True}
+    assert ext["root__assemble_btn"] == {"quietChecks": True}

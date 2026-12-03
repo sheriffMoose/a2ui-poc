@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 MAX_TEXT = 20_000
+HTML_TAG = re.compile(r"<[a-zA-Z/!]")  # a plain "<" (less-than) is fine
 REJECT_REASONS = store.REJECT_REASONS
 
 
@@ -35,7 +36,6 @@ class Action(BaseModel):
     name: Literal[
         "approve",
         "approve_with_changes",
-        "edit_save",
         "regenerate",
         "reject",
         "show_evidence",
@@ -138,12 +138,18 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         if action.name == "show_evidence" and record is None:
             raise ValueError(f"evidence {eid!r} is not in case {case_id}")
         ctx = action.context
-        finishing = ("approve", "approve_with_changes", "reject")  # edit_save (API only) unapproves
+        finishing = ("approve", "approve_with_changes", "reject")
         if action.name in finishing and section["status"] != "draft":
             # Approved or rejected: only regenerate (back to draft) is allowed.
             raise ValueError(f"section {key!r} is {section['status']}: regenerate it first")
-        if action.name in ("edit_save", "approve_with_changes") and ctx.text is None:
-            raise ValueError(f"{action.name} needs text")
+        if action.name == "approve_with_changes" and ctx.text is None:
+            raise ValueError("approve_with_changes needs text")
+        if action.name == "approve_with_changes" and ctx.text == section["text"]:
+            raise ValueError("approve_with_changes with no changes: use approve")
+        # Text and notes are Markdown, never HTML: a tag is refused at the boundary.
+        for field in ("text", "notes"):
+            if HTML_TAG.search(getattr(ctx, field) or ""):
+                raise ValueError(f"{field} contains an HTML tag")
         if action.name == "regenerate" and not (ctx.instruction or "").strip():
             raise ValueError("regenerate needs a non-empty instruction")
         if action.name == "reject" and ctx.reasonCode not in REJECT_REASONS:
@@ -191,14 +197,6 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         row = store.log_action(
             conn, case_id=case_id, section=key, action="approve", before=before, after="approved"
         )
-    elif action.name == "edit_save":
-        before = section["text"]
-        claims = validator.validate(ctx.text, store.get_case(conn, case_id))
-        section = build_section(key, case_id, ctx.text, claims)
-        row = store.log_action(
-            conn, case_id=case_id, section=key, action="edit", before=before, after=ctx.text,
-            diff=text_diff(before, ctx.text),
-        )  # fmt: skip
     elif action.name == "regenerate":
         before = section["text"]
         try:

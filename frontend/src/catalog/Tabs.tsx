@@ -3,7 +3,7 @@ import { createComponentImplementation } from '@a2ui/react';
 import { TabsApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { type ChildRef, renderChild, weightStyle } from './hints';
 
-/** HeroUI Tabs; each tab's panel is its child. Panels sit in a container query (catalog.css). */
+/** HeroUI Tabs; each tab's panel is its child. */
 export const Tabs = createComponentImplementation(TabsApi, ({ props, buildChild }) => (
   <HeroTabs style={weightStyle(props.weight)} className="w-full">
     <HeroTabs.ListContainer>
@@ -17,7 +17,7 @@ export const Tabs = createComponentImplementation(TabsApi, ({ props, buildChild 
       </HeroTabs.List>
     </HeroTabs.ListContainer>
     {props.tabs.map((t, i) => (
-      <HeroTabs.Panel key={i} id={String(i)} className="a2-tab-panel pt-3">
+      <HeroTabs.Panel key={i} id={String(i)} className="pt-3">
         {renderChild(buildChild, t.child as ChildRef)}
       </HeroTabs.Panel>
     ))}

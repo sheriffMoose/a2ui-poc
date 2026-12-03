@@ -7,6 +7,8 @@ import { ModalContext } from './Modal';
 
 const VARIANT = { primary: 'primary', default: 'secondary', borderless: 'ghost' } as const;
 const CHIP = 'h-6 min-w-0 gap-1 rounded-full px-2 text-xs tabular-nums [&_svg]:size-3.5';
+// Compact: section actions, header and dialog buttons alike.
+const COMPACT = 'h-7 gap-1.5 px-3 text-[0.8125rem] [&_svg]:size-4';
 
 export const Button = createComponentImplementation(ButtonApi, (p) => {
   const { props, buildChild, validationErrorsRef } = p;
@@ -15,30 +17,44 @@ export const Button = createComponentImplementation(ButtonApi, (p) => {
   const disabled = props.isValid === false;
   if (disabled && hideWhenDisabled) return null;
   const errors = disabled ? props.validationErrors : undefined;
+  const reason = errors?.length ? errors.join(' ') : undefined;
+  const button = (
+    <HeroButton
+      size="sm"
+      // Buttons that open a modal (in a Modal's trigger) are outlined, chips included.
+      variant={open ? 'outline' : chip ? 'tertiary' : VARIANT[props.variant ?? 'default']}
+      isDisabled={disabled}
+      onPress={() => {
+        props.action();
+        open?.();
+        if (modalAction === 'save' || modalAction === 'cancel') close?.(modalAction === 'cancel');
+      }}
+      className={`[&_p]:m-0 [&_p]:leading-none ${chip ? CHIP : COMPACT}`}
+    >
+      {props.child && renderChild(buildChild, props.child)}
+    </HeroButton>
+  );
   return (
     <span className="inline-flex flex-col items-start gap-1" style={weightStyle(props.weight)}>
-      <HeroButton
-        size="sm"
-        // Buttons that open a modal (in a Modal's trigger) are outlined, chips included.
-        variant={open ? 'outline' : chip ? 'tertiary' : VARIANT[props.variant ?? 'default']}
-        isDisabled={disabled}
-        onPress={() => {
-          props.action();
-          open?.();
-          if (modalAction === 'save' || modalAction === 'cancel') close?.(modalAction === 'cancel');
-        }}
-        className={`[&_p]:m-0 [&_p]:leading-none ${chip ? CHIP : ''}`}
-      >
-        {props.child && renderChild(buildChild, props.child)}
-      </HeroButton>
-      {/* `quietChecks`: the reason stays available to assistive tech and as a tooltip only. */}
-      {errors?.length && !hideWhenDisabled ? (
+      {quietChecks && reason ? (
+        // `quietChecks`: the reason is a tooltip (native, on a wrapper: a disabled button gets no
+        // hover) and screen-reader text, not text under the button.
+        <span title={reason} className="inline-flex [&_button:disabled]:pointer-events-none">
+          {button}
+          <span ref={validationErrorsRef} className="sr-only">
+            {reason}
+          </span>
+        </span>
+      ) : (
+        button
+      )}
+      {reason && !hideWhenDisabled && !quietChecks ? (
         <span
           ref={validationErrorsRef}
           data-validation
-          className={quietChecks ? 'sr-only' : 'w-0 text-xs whitespace-nowrap text-muted'}
+          className="w-0 text-xs whitespace-nowrap text-muted"
         >
-          {errors.join(' ')}
+          {reason}
         </span>
       ) : null}
     </span>

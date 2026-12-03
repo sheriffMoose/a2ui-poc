@@ -46,7 +46,6 @@ def progress(sections: list[dict]) -> dict:
     return {
         "approved": approved,
         "total": TOTAL_SECTIONS,
-        "label": f"{approved} / {TOTAL_SECTIONS} sections approved",
     }
 
 
@@ -80,11 +79,13 @@ SECTION_DESCRIPTIONS = {
 
 def status_fields(section: dict) -> dict:
     """Display fields of a section item: `statusIcon`, `actionable` (draft: Approve, Approve with
-    changes and Reject show; approved or rejected: only Regenerate) and its `description`."""
+    changes and Reject show; approved or rejected: only Regenerate), its `description` and
+    `hasCitations` (the Evidence block shows only then)."""
     return {
         "statusIcon": status_icon(section),
         "actionable": section.get("status") == "draft",
         "description": SECTION_DESCRIPTIONS.get(section.get("key"), ""),
+        "hasCitations": bool(section.get("citations")),
     }
 
 
@@ -272,6 +273,7 @@ def create_surface(
                 message=f"Approve all {TOTAL_SECTIONS} sections first.",
             )
         ],
+        extensions={"quietChecks": True},  # its reason shows as a tooltip, not under it
         action=Action(event=ActionEvent(name="assemble", context={"caseId": case_id})),
     )
     # Sticks under the top bar; past its full height it shows only the condensed line.
@@ -462,12 +464,13 @@ def create_surface(
         children=[
                 # Always visible; a click toggles the body. Closes itself once approved or
                 # rejected, opens again when regenerated.
+                # `accordionHeader: "title"`: the trigger's accessible name is the title only.
                 Row(
                     align="center",
-                    extensions={"accordionHeader": True},
+                    extensions={"accordionHeader": "title"},
                     children=[
                         Column(weight=1, children=[
-                            Text(text=FormatString(value="## ${title}")),
+                            Text(text=FormatString(value="**${title}**")),
                             Text(text=DataBinding(path="description"), variant="caption"),
                         ]),
                         Text(text=DataBinding(path="validationLabel"), variant="caption",
@@ -479,22 +482,34 @@ def create_surface(
                 Column(
                     extensions={"accordionBody": True},
                     children=[
+                        # "Narrative" with the actions on the same line (right, small; they wrap
+                        # under the label when narrow). Approved or rejected (not `actionable`):
+                        # only Regenerate shows.
+                        Row(align="start", justify="spaceBetween", children=[
+                            Text(text="#### Narrative"),
+                            Row(align="start", children=[
+                                Row(align="start", extensions={"showIf": "actionable"},
+                                    children=[approve, approve_changes, reject]),
+                                regenerate,
+                            ]),
+                        ]),
                         # Always editable; typing sets `edited` (draftText != text) on the client.
+                        # Its label is for assistive tech only (the sub-header above shows it).
                         TextField(id="narrative_field", label="Narrative",
                                   value=DataBinding(path="draftText"), variant="longText",
-                                  extensions={"editedFlag": "edited", "savedPath": "text"}),
-                        # Top-aligned: a disabled button's reason shows under it.
-                        # Approved or rejected (not `actionable`): only Regenerate shows.
-                        Row(align="start", children=[
-                            Row(align="start", extensions={"showIf": "actionable"},
-                                children=[approve, approve_changes, reject]),
-                            regenerate,
-                        ]),
+                                  extensions={"editedFlag": "edited", "savedPath": "text",
+                                              "hideLabel": True}),
                         # A chip click opens the modal and sends show_evidence.
-                        Text(text="#### Evidence"),
-                        Modal(
-                            trigger=Row(children=DynamicChildList(path="citations", template=chip)),
-                            content=Text(text=DataBinding(path="selectedEvidence/details")),
+                        Column(
+                            extensions={"showIf": "hasCitations"},
+                            children=[
+                                Text(text="#### Evidence"),
+                                Modal(
+                                    trigger=Row(children=DynamicChildList(path="citations",
+                                                                          template=chip)),
+                                    content=Text(text=DataBinding(path="selectedEvidence/details")),
+                                ),
+                            ],
                         ),
                     ],
                 ),

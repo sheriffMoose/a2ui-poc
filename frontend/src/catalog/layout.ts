@@ -22,6 +22,12 @@ export const hiddenByStickyPart = (part: unknown, condensed: boolean | undefined
  * (relative to the component's data context) is truthy. True when the hint is absent.
  */
 export function useShowIf(context: ComponentContext, path: unknown): boolean {
+  const value = useDataValue(context, path); // always called: hook order
+  return path === undefined || Boolean(value);
+}
+
+/** The live value at `path` (relative to the component's data context); undefined without one. */
+export function useDataValue(context: ComponentContext, path: unknown): unknown {
   const { dataContext } = context;
   const abs = typeof path === 'string' ? dataContext.resolvePath(path) : undefined;
   const value = useSyncExternalStore(
@@ -32,5 +38,5 @@ export function useShowIf(context: ComponentContext, path: unknown): boolean {
     },
     () => (abs ? dataContext.dataModel.get(abs) : undefined),
   );
-  return abs === undefined || Boolean(value);
+  return value;
 }

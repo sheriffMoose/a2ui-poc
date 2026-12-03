@@ -42,7 +42,10 @@ export const TextField = createComponentImplementation(
         style={weightStyle(props.weight)}
         className="w-full"
       >
-        <Label>{props.label}</Label>
+        {/* `hideLabel`: the label is for assistive tech only (a sub-header shows it). */}
+        <Label className={extensionsOf({ metadata }).hideLabel ? 'sr-only' : undefined}>
+          {props.label}
+        </Label>
         {props.variant === 'longText' ? (
           <TextArea
             ref={accessibilityRef}

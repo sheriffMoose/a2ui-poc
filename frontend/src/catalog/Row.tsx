@@ -3,17 +3,23 @@ import { Accordion } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
 import { RowApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { ALIGN, type ChildRef, extensionsOf, JUSTIFY, renderChildren, weightStyle } from './hints';
-import { AccordionContext, useShowIf } from './layout';
+import { AccordionContext, useDataValue, useShowIf } from './layout';
 
 /**
- * Hints: `accordionHeader: true` inside an accordion List item (its trigger: the whole row plus
- * the HeroUI indicator); `showIf: "<data path>"` (rendered only while that value is truthy).
+ * Hints: `accordionHeader: true | "<data path>"` inside an accordion List item (its trigger: the
+ * whole row plus the HeroUI indicator; a path names the trigger with that value only, e.g. the
+ * section title, so description and badges stay out of its accessible name); `showIf: "<data path>"` (rendered only while that value is truthy).
  */
 export const Row = createComponentImplementation(RowApi, (p) => {
   const { props, buildChild, context } = p;
   const accordion = useContext(AccordionContext);
   const { accordionHeader, showIf, inline } = extensionsOf(p);
-  if (!useShowIf(context, showIf)) return null;
+  const shown = useShowIf(context, showIf);
+  const name = useDataValue(
+    context,
+    typeof accordionHeader === 'string' ? accordionHeader : undefined,
+  );
+  if (!shown) return null;
   if (inline) return <span>{renderChildren(buildChild, props.children as ChildRef[])}</span>;
   const row = (
     <div
@@ -25,7 +31,7 @@ export const Row = createComponentImplementation(RowApi, (p) => {
   );
   return accordionHeader && accordion ? (
     <Accordion.Heading>
-      <Accordion.Trigger className="gap-3">
+      <Accordion.Trigger className="gap-3" aria-label={typeof name === 'string' ? name : undefined}>
         {row}
         <Accordion.Indicator />
       </Accordion.Trigger>

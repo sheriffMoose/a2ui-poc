@@ -55,3 +55,11 @@ it('takes Markdown in, including lists', async () => {
   await waitFor(() => expect(container.querySelectorAll('.ProseMirror li')).toHaveLength(2));
   expect(container.querySelector('.ProseMirror strong')?.textContent).toBe('two');
 });
+
+it('a literal <tag> typed as text is escaped, so the server never sees a tag', async () => {
+  const { values, editor } = setup();
+  await waitFor(() => expect(editor()).toBeTruthy());
+  editor().commands.insertContent({ type: 'text', text: 'see <b>x</b> and 3 < 4' });
+  await waitFor(() => expect(values.at(-1)).toContain('3'));
+  expect(values.at(-1)).not.toMatch(/<[a-zA-Z/!]/); // the server's HTML-tag rule
+});

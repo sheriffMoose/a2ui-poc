@@ -324,7 +324,10 @@ it('sections are one accordion; approved items close and lose all but Regenerate
   const { container, findByRole, findAllByRole } = renderApp();
   await waitFor(() => expect(approveButtons(container)).toHaveLength(7));
   expect(container.querySelectorAll('main .accordion')).toHaveLength(1);
-  const who = await findByRole('button', { name: /^Who/, expanded: true }); // all start open
+  // The trigger is named by the title only; the heading is HeroUI's, no <h2> inside the button.
+  const who = await findByRole('button', { name: 'Who', expanded: true }); // all start open
+  expect(who.querySelector('h1, h2, h3, h4')).toBeNull();
+  expect(who.closest('[role=heading], h1, h2, h3, h4')).not.toBeNull();
   expect(await findAllByRole('button', { expanded: true })).toHaveLength(7);
   fireEvent.click(approveButtons(container)[0]);
   await waitFor(() => expect(who.getAttribute('aria-expanded')).toBe('false'));

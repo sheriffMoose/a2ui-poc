@@ -98,7 +98,8 @@ def test_edit_after_assemble_clears_preview_and_blocks_export():
     approve_all(conn)
     assemble(conn)
     assert client.get("/export/CASE-001?format=md").status_code == 200
-    msgs = actions.handle(conn, act(name="edit_save", section="why", text="Changed [KYC-S001]."))
+    # Regenerate is the only way back from approved; it invalidates the assembled SAR.
+    msgs = actions.handle(conn, act(name="regenerate", section="why", instruction="again"))
     updates = {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in msgs}
     assert updates["/assembled"] == {
         "markdown": "",
@@ -126,8 +127,28 @@ def test_reassemble_after_edit_exports_new_text():
     conn = tools.db()
     approve_all(conn)
     assemble(conn)
-    actions.handle(conn, act(name="edit_save", section="why", text="Changed [KYC-S001]."))
-    actions.handle(conn, act(section="why"))
+    actions.handle(conn, act(name="regenerate", section="why", instruction="again"))
+    actions.handle(
+        conn, act(name="approve_with_changes", section="why", text="Changed [KYC-S001].")
+    )
     assemble(conn)
     md = client.get("/export/CASE-001?format=md")
     assert md.status_code == 200 and "Changed [KYC-S001]." in md.text
+
+
+def test_concurrent_first_opens_all_succeed():
+    from concurrent.futures import ThreadPoolExecutor
+
+    def open_case(case_id):
+        reply = send(TestClient(server.app), {"text": f"open {case_id}"})
+        return reply[0]["createSurface"]["surfaceId"]
+
+    def audit(case_id):
+        return TestClient(server.app).get(f"/audit/{case_id}").status_code
+
+    # Opens overlap each other and /audit reads of the same connection.
+    with ThreadPoolExecutor(6) as pool:
+        opens = pool.map(open_case, ["CASE-001", "CASE-002", "CASE-003"])
+        audits = pool.map(audit, ["CASE-001", "CASE-002", "CASE-003"] * 3)
+        assert list(opens) == ["sar-CASE-001", "sar-CASE-002", "sar-CASE-003"]
+        assert set(audits) == {200}

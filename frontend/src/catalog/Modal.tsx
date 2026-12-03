@@ -94,7 +94,7 @@ export const Modal = createComponentImplementation(ModalApi, (p) => {
           size="sm"
           variant="outline"
           onPress={open}
-          className="[&_p]:m-0 [&_p]:leading-none"
+          className="h-7 gap-1.5 px-3 text-[0.8125rem] [&_p]:m-0 [&_p]:leading-none [&_svg]:size-4"
         >
           {trigger}
         </HeroButton>

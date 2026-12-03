@@ -22,6 +22,16 @@ test('demo script', async ({ page }) => {
   await progress(0);
   await expect(page.getByLabel('Narrative')).toHaveCount(7);
   await expect(button('Generate SAR narrative')).toBeDisabled();
+  // Its reason is a tooltip, not text under it.
+  await expect(page.locator('.a2-sticky [data-validation]')).toHaveCount(0);
+  await expect(page.locator('[title="Approve all 7 sections first."]')).toBeVisible();
+  // Primary buttons: the label takes the button's (white) colour.
+  const approve = approveIn('Who');
+  const [buttonColor, labelColor] = await approve.evaluate((b) => [
+    getComputedStyle(b).color,
+    getComputedStyle(b.querySelector('.a2-md')!).color,
+  ]);
+  expect(labelColor).toBe(buttonColor);
   // Scrolled past its height, the case header sticks as one condensed line with the badge.
   await page.mouse.wheel(0, 1500);
   await expect(page.getByText('CASE-001 · Dana Whitfield · structuring')).toBeInViewport();
@@ -153,14 +163,14 @@ test('reject needs a reason, and notes for Other (rich text)', async ({ page }) 
 });
 
 test('a case URL survives a reload', async ({ page }) => {
-  await page.goto('/sar/CASE-002');
-  await expect(page.getByRole('link', { name: 'CASE-002' })).toHaveAttribute(
+  await page.goto('/sar/CASE-003');
+  await expect(page.getByRole('link', { name: 'CASE-003' })).toHaveAttribute(
     'aria-current',
     'page',
   );
   await expect(page.getByText('Approved 0/7', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page).toHaveURL(/\/sar\/CASE-002$/);
+  await expect(page).toHaveURL(/\/sar\/CASE-003$/);
   await expect(page.getByText('Approved 0/7', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Narrative')).toHaveCount(7);
   await page.goto('/sar/NOPE');
