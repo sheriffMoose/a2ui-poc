@@ -10,6 +10,8 @@ from a2ui.utils import validate_payload
 from google.protobuf.json_format import MessageToDict
 
 logger = logging.getLogger(__name__)
+# Markdown from the browser is never HTML: refuse tag-like text; a plain "<" (less-than) is fine.
+HTML_TAG = r"<[a-zA-Z/!]"
 
 
 def a2ui_part(messages: list[dict]) -> Part:

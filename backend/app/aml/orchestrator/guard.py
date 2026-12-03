@@ -1,11 +1,19 @@
 """Guardrails: surface ownership for agent UI, and server-side validation of host actions."""
 
 import logging
+import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+)
 
-from app.common.a2ui import invalid
+from app.common.a2ui import HTML_TAG, invalid
 
 logger = logging.getLogger(__name__)
 
@@ -84,12 +92,19 @@ class AdjudicationContext(CaseContext):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+def no_html(text: str) -> str:
+    """Markdown from the richText field: tag-like text is refused, a plain "<" is fine."""
+    if re.search(HTML_TAG, text):
+        raise ValueError("HTML tags are not allowed")
+    return text
+
+
 class DispositionContext(CaseContext):
     decision: Literal["escalate_to_sar", "close_no_concern", "request_more_info"]
-    # Markdown from the richText field: no "<", so no HTML tags (the host never renders HTML).
     reason: Annotated[
         str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^<]*$"),
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+        AfterValidator(no_html),
     ]
 
 

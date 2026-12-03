@@ -12,6 +12,8 @@ from a2ui.builder.v1_0 import (
     CheckRule,
     Column,
     DataBinding,
+    Not,
+    Regex,
     Required,
     Row,
     Text,
@@ -22,7 +24,7 @@ from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
 from app.aml.orchestrator.audit import DEMO_USER
 from app.common import db
-from app.common.a2ui import update
+from app.common.a2ui import HTML_TAG, update
 
 DECISIONS = {
     "escalate_to_sar": "Escalate to SAR",
@@ -102,6 +104,10 @@ def surface(case_id: str, g: dict, row: dict | None) -> dict:
             ),
             checks=[
                 CheckRule(condition=Required(value=reason), message="Reason required."),
+                CheckRule(  # the server's rule too: no HTML tags (a plain "<" is fine)
+                    condition=Not(value=Regex(value=reason, pattern=HTML_TAG)),
+                    message="No HTML tags in the reason.",
+                ),
                 CheckRule(
                     condition=DataBinding(path=f"/gate/{NEEDS[decision]}"),
                     message=BLOCKED[NEEDS[decision]],

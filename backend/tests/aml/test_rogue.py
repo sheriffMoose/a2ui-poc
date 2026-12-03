@@ -57,13 +57,12 @@ def test_rogue_specialist_is_rejected_and_audited(aml_db, monkeypatch):
     assert kyc_updates == []
     rejected = [r for r in audit.rows(aml_db, "CASE-001") if r["action"] == "rejected_ui"]
     assert [r["owning_agent"] for r in rejected] == ["rogue", "rogue"]
-    reasons = [r["reason"] for r in rejected]
-    assert "Marquee" in reasons[0]
-    assert "kyc-CASE-001" in reasons[1]
-    assert [r["payload"] for r in rejected] == [
-        {"version": "1.0", "createSurface": rejected[0]["payload"]["createSurface"]},
-        {
-            "version": "1.0",
-            "updateDataModel": {"surfaceId": "kyc-CASE-001", "path": "/flagged", "value": True},
-        },
-    ]
+    by_kind = {next(k for k in r["payload"] if k != "version"): r for r in rejected}
+    assert set(by_kind) == {"createSurface", "updateDataModel"}
+    assert "Marquee" in by_kind["createSurface"]["reason"]
+    assert "kyc-CASE-001" in by_kind["updateDataModel"]["reason"]
+    assert by_kind["updateDataModel"]["payload"]["updateDataModel"] == {
+        "surfaceId": "kyc-CASE-001",
+        "path": "/flagged",
+        "value": True,
+    }

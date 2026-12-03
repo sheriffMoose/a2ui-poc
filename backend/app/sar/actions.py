@@ -10,13 +10,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.common.a2ui import HTML_TAG
 from app.sar import drafter, store, tools, ui, validator
 
 logger = logging.getLogger(__name__)
 
 
 MAX_TEXT = 20_000
-HTML_TAG = re.compile(r"<[a-zA-Z/!]")  # a plain "<" (less-than) is fine
 REJECT_REASONS = store.REJECT_REASONS
 
 
@@ -148,7 +148,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
             raise ValueError("approve_with_changes with no changes: use approve")
         # Text and notes are Markdown, never HTML: a tag is refused at the boundary.
         for field in ("text", "notes"):
-            if HTML_TAG.search(getattr(ctx, field) or ""):
+            if re.search(HTML_TAG, getattr(ctx, field) or ""):
                 raise ValueError(f"{field} contains an HTML tag")
         if action.name == "regenerate" and not (ctx.instruction or "").strip():
             raise ValueError("regenerate needs a non-empty instruction")

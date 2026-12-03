@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import sqlite3
 
 import httpx
 from a2a.types import AgentSkill
@@ -149,14 +150,27 @@ async def refresh_gate(case_id: str, capabilities: dict) -> list[dict]:
     return relay("orchestrator", case_id, [update(sid, "/gate", g)], CATALOGS)
 
 
-async def dispose(case_id: str, action: dict, capabilities: dict) -> str | None:
-    """Why this disposition is refused (already disposed, or the screening gate), else None."""
-    if disposition.get(case_id):
-        return f"{case_id} is already disposed"
+async def dispose(case_id: str, action: dict, capabilities: dict) -> list[dict]:
+    """Stores the disposition, then audits it; a refusal (screening gate, already decided) is
+    audited `disposition_blocked` and the surface is brought up to date so it isn't silent."""
+    c, sid = action["context"], disposition.surface_id(case_id)
     g = disposition.gate(await screening_status(case_id, capabilities))
-    if not disposition.allowed(decision := action["context"]["decision"], g):
-        return f"{decision} blocked: {g['status']}"
-    return None
+    out = [update(sid, "/gate", g)]
+    try:
+        if not disposition.allowed(c["decision"], g):
+            raise PermissionError(f"{c['decision']} blocked: {g['status']}")
+        row = disposition.save(case_id, c["decision"], c["reason"])
+    except (PermissionError, sqlite3.IntegrityError) as e:
+        why = str(e) if isinstance(e, PermissionError) else f"{case_id} is already decided"
+        logger.warning("Disposition blocked: %s", why)
+        audit.log(db.get(), case_id=case_id, owning_agent="orchestrator",
+                  action="disposition_blocked", payload=action, reason=why)  # fmt: skip
+        if decided := disposition.get(case_id):
+            out += disposition.decided(case_id, decided)
+        return relay("orchestrator", case_id, out, CATALOGS)
+    audit.log(db.get(), case_id=case_id, owning_agent="orchestrator", action="disposition",
+              payload=action, reason=c["reason"])  # fmt: skip
+    return relay("orchestrator", case_id, out + disposition.decided(case_id, row), CATALOGS)
 
 
 async def get_counterparties(case_id: str, capabilities: dict) -> list[dict]:
@@ -231,21 +245,14 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         drill = network.drilldown(case_id, action["context"]["nodeId"])
         if drill is None:
             return reject(f"node {action['context']['nodeId']} is not in case {case_id}")
-    if action["name"] == "disposition" and (why := await dispose(case_id, action, capabilities)):
-        logger.warning("Disposition blocked: %s", why)
-        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="disposition_blocked",
-                  payload=action, reason=why)  # fmt: skip
-        return []
+    if action["name"] == "disposition":  # audited after the save (or its refusal)
+        return await dispose(case_id, action, capabilities)
     audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action,
               reason=action["context"].get("reason"))  # fmt: skip
     if action["name"] == "retry_agent":
         return await specialist(retried, case_id, capabilities, retry=True)
     if action["name"] == "open_counterparty":
         return relay("orchestrator", case_id, drill, CATALOGS)
-    if action["name"] == "disposition":
-        c = action["context"]
-        row = disposition.save(case_id, c["decision"], c["reason"])
-        return relay("orchestrator", case_id, disposition.decided(case_id, row), CATALOGS)
     try:
         reply = await client.call_agent(
             owner, action=action, capabilities=capabilities, timeout=TIMEOUT

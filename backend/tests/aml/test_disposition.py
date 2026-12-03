@@ -1,10 +1,12 @@
+import asyncio
+
 import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 from fastapi.testclient import TestClient
 from test_media import act, agents_up, ids, send
 
-from app.aml.orchestrator import agent, audit, disposition
+from app.aml.orchestrator import agent, audit, disposition, guard
 
 ESCALATE, CLOSE, INFO = "escalate_to_sar", "close_no_concern", "request_more_info"
 
@@ -24,6 +26,10 @@ def submit(app, case_id, decision, reason="Reviewed all panels", surface_id=None
 def adjudicate(app, case_id, hit_id, decision, reason="Checked"):
     context = {"caseId": case_id, "hitId": hit_id, "decision": decision, "reason": reason}
     return send(app, act("adjudicate_hit", f"screening-{case_id}", context))
+
+
+def paths(reply):
+    return [m["updateDataModel"]["path"] for m in reply]
 
 
 def actions(aml_db, case_id):
@@ -57,14 +63,16 @@ def test_open_renders_a_valid_gated_disposition_surface():
     buttons = [c for c in s["components"] if c["component"] == "Button"]
     assert [b["action"]["event"]["context"]["decision"] for b in buttons] == [ESCALATE, CLOSE, INFO]
     gates = [[r["condition"].get("@path") for r in b["@checks"]] for b in buttons]
-    assert gates == [[None, "/gate/clearOk"], [None, "/gate/clearOk"], [None, "/gate/infoOk"]]
+    # required(reason), not(regex(reason, HTML_TAG)), then the gate flag
+    assert [g[2] for g in gates] == ["/gate/clearOk", "/gate/clearOk", "/gate/infoOk"]
 
 
 def test_case_1_close_is_blocked_until_the_hit_is_adjudicated(aml_db):
     agents_up("kyc", "screening", "adverse_media")
     app = agent.app()
     send(app, {"text": "open CASE-001"})
-    assert submit(app, "CASE-001", CLOSE) == []  # forged: the button is disabled in the UI
+    # Forged (the button is disabled in the UI): refused, the reply only refreshes the gate.
+    assert paths(submit(app, "CASE-001", CLOSE)) == ["/gate"]
     assert actions(aml_db, "CASE-001")[-1][0] == "disposition_blocked"
 
     reply = adjudicate(app, "CASE-001", "C-001:WL-001", "false_match", "Different DOB")
@@ -74,15 +82,14 @@ def test_case_1_close_is_blocked_until_the_hit_is_adjudicated(aml_db):
     )
 
     done = submit(app, "CASE-001", CLOSE, "Common name, **different DOB**")
-    assert {m["updateDataModel"]["path"] for m in done} == {"/open", "/final"}
+    assert paths(done) == ["/gate", "/open", "/final"]
     assert disposition.get("CASE-001")["decision"] == CLOSE
     assert actions(aml_db, "CASE-001")[-1] == ("disposition", "Common name, **different DOB**")
 
-    assert submit(app, "CASE-001", ESCALATE) == []  # one disposition per case
-    assert actions(aml_db, "CASE-001")[-1] == (
-        "disposition_blocked",
-        "CASE-001 is already disposed",
-    )
+    # One disposition per case: refused, the reply shows the stored decision.
+    assert paths(submit(app, "CASE-001", ESCALATE)) == ["/gate", "/open", "/final"]
+    assert actions(aml_db, "CASE-001")[-1] == ("disposition_blocked", "CASE-001 is already decided")
+    assert [a for a, _ in actions(aml_db, "CASE-001")].count("disposition") == 1
     assert disposition.get("CASE-001")["decision"] == CLOSE
 
     exported = [r["action"] for r in TestClient(app).get("/audit/CASE-001").json()]
@@ -109,8 +116,8 @@ def test_needs_info_allows_only_request_more_info(aml_db):
     app = agent.app()
     send(app, {"text": "open CASE-001"})
     adjudicate(app, "CASE-001", "C-001:WL-001", "needs_info", "Ask for passport")
-    assert submit(app, "CASE-001", ESCALATE) == []
-    assert submit(app, "CASE-001", INFO) != []
+    assert paths(submit(app, "CASE-001", ESCALATE)) == ["/gate"]
+    assert "/final" in paths(submit(app, "CASE-001", INFO))
     assert [a for a, _ in actions(aml_db, "CASE-001")][-2:] == [
         "disposition_blocked",
         "disposition",
@@ -136,14 +143,21 @@ def test_screening_down_blocks_disposition(aml_db):
     app = agent.app()
     send(app, {"text": "open CASE-003"})
     agents_up("kyc", "adverse_media")
-    assert submit(app, "CASE-003", INFO) == []
+    [gate] = submit(app, "CASE-003", INFO)
+    assert gate["updateDataModel"]["value"]["infoOk"] is False
     assert actions(aml_db, "CASE-003")[-1][0] == "disposition_blocked"
     assert disposition.get("CASE-003") is None
 
 
 @pytest.mark.parametrize(
     "decision, reason",
-    [(CLOSE, "  "), (CLOSE, "<b>fine</b>"), ("approve", "x")],  # reason required, no HTML
+    [
+        (CLOSE, "  "),
+        (CLOSE, "<b>fine</b>"),
+        (CLOSE, "ok</p>"),
+        (CLOSE, "<img src=x>"),
+        ("approve", "x"),
+    ],  # reason required, no HTML tags
 )
 def test_bad_disposition_payloads_are_rejected(aml_db, decision, reason):
     agents_up("kyc", "screening", "adverse_media")
@@ -160,3 +174,45 @@ def test_disposition_from_a_specialist_surface_is_rejected(aml_db):
     assert "kyc-CASE-003" in ids(send(app, {"text": "open CASE-003"}))
     assert submit(app, "CASE-003", INFO, surface_id="kyc-CASE-003") == []
     assert actions(aml_db, "CASE-003")[-1][0] == "rejected_action"
+
+
+def test_a_plain_less_than_is_fine(aml_db):
+    agents_up("kyc", "screening", "adverse_media")
+    app = agent.app()
+    send(app, {"text": "open CASE-003"})
+    assert "/final" in paths(submit(app, "CASE-003", INFO, "amount < 10k, ask for invoices"))
+    assert disposition.get("CASE-003")["reason"] == "amount < 10k, ask for invoices"
+
+
+def test_the_ui_blocks_tag_like_reasons_with_the_server_rule():
+    s = disposition.surface("CASE-003", disposition.gate(None), None)["createSurface"]
+    for b in (c for c in s["components"] if c["component"] == "Button"):
+        [tags] = [r for r in b["@checks"] if r["condition"].get("@call") == "not"]
+        regex = tags["condition"]["args"]["value"]
+        assert regex["args"] == {"value": {"@path": "/reason"}, "pattern": guard.HTML_TAG}
+
+
+def test_a_concurrent_double_submit_stores_and_audits_one_disposition(aml_db):
+    agents_up("kyc", "screening", "adverse_media")
+    send(agent.app(), {"text": "open CASE-003"})
+
+    def action(decision):
+        return {
+            "name": "disposition",
+            "surfaceId": disposition.surface_id("CASE-003"),
+            "sourceComponentId": decision,
+            "timestamp": "2026-12-03T10:00:00Z",
+            "context": {"caseId": "CASE-003", "decision": decision, "reason": "Twice"},
+        }
+
+    async def both():
+        caps = {"1.0": {"supportedCatalogIds": [BasicCatalog().catalog_id]}}
+        return await asyncio.gather(
+            agent.route(action(INFO), caps), agent.route(action(CLOSE), caps)
+        )
+
+    replies = asyncio.run(both())  # both pass the gate, then race to the insert
+    assert all("/final" in paths(r) for r in replies)
+    rows = [a for a, _ in actions(aml_db, "CASE-003")]
+    assert sorted(rows) == ["disposition", "disposition_blocked"]
+    assert actions(aml_db, "CASE-003")[-1] == ("disposition_blocked", "CASE-003 is already decided")

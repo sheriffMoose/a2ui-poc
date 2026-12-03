@@ -51,88 +51,88 @@
         "components": [
           {
             "component": "Text",
-            "text": "## KYC profile",
+            "variant": "body",
             "id": "root__text_1",
-            "variant": "body"
+            "text": "## KYC profile"
           },
           {
             "component": "Text",
+            "variant": "body",
+            "id": "root__text_2",
             "text": {
               "@call": "formatString",
               "args": {
                 "value": "**${/profile/name}**, born ${/profile/dob}, ${/profile/nationality}"
               }
-            },
-            "id": "root__text_2",
-            "variant": "body"
+            }
           },
           {
             "component": "Text",
+            "variant": "caption",
+            "id": "root__text_3",
             "text": {
               "@path": "/profile/address"
-            },
-            "id": "root__text_3",
-            "variant": "caption"
+            }
           },
           {
             "component": "Text",
+            "variant": "body",
+            "id": "root__text_4",
             "text": {
               "@call": "formatString",
               "args": {
                 "value": "Occupation: ${/profile/occupation}"
               }
-            },
-            "id": "root__text_4",
-            "variant": "body"
+            }
           },
           {
             "component": "Text",
-            "text": {
-              "@call": "formatString",
-              "args": {
-                "value": "Risk rating: ${/profile/riskRating}"
-              }
-            },
+            "variant": "body",
             "@metadata": {
               "extensions": {
                 "badge": true
               }
             },
             "id": "root__text_5",
-            "variant": "body"
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Risk rating: ${/profile/riskRating}"
+              }
+            }
           },
           {
             "component": "Text",
+            "variant": "body",
+            "id": "root__text_6",
             "text": {
               "@call": "formatString",
               "args": {
                 "value": "KYC refresh date: ${/profile/kycRefreshDate}"
               }
-            },
-            "id": "root__text_6",
-            "variant": "body"
+            }
           },
           {
             "component": "Text",
+            "variant": "body",
+            "id": "root__text_7",
             "text": {
               "@path": "/activity/label"
-            },
-            "id": "root__text_7",
-            "variant": "body"
+            }
           },
           {
             "component": "Text",
+            "variant": "caption",
+            "id": "root__text_8",
             "text": {
               "@path": "/refresh/label"
-            },
-            "id": "root__text_8",
-            "variant": "caption"
+            }
           },
           {
             "component": "Text",
-            "text": "Flag KYC refresh needed",
+            "variant": "body",
             "id": "root__text_9",
-            "variant": "body"
+            "text": "Flag KYC refresh needed"
           },
           {
             "component": "Button",
@@ -144,9 +144,9 @@
                 }
               }
             },
-            "child": "root__text_9",
+            "variant": "primary",
             "id": "root__flag_btn",
-            "variant": "primary"
+            "child": "root__text_9"
           },
           {
             "component": "Column",
@@ -175,12 +175,12 @@
         "dataModel": {
           "profile": {
             "name": "Marek Halloran",
-            "occupation": "Director, import/export trading company",
-            "nationality": "Northland",
-            "dob": "1972-02-09",
-            "kycRefreshDate": "2026-11-15",
             "riskRating": "medium",
-            "address": "Unit 3, Quay Park, Port Wexley"
+            "nationality": "Northland",
+            "address": "Unit 3, Quay Park, Port Wexley",
+            "kycRefreshDate": "2026-11-15",
+            "occupation": "Director, import/export trading company",
+            "dob": "1972-02-09"
           },
           "refresh": {
             "flagged": false,
@@ -575,11 +575,11 @@
         "dataModel": {
           "hits": [
             {
-              "decision": "",
-              "adjudication": "Not adjudicated yet",
               "hitId": "CP-201:WL-002",
+              "reason": "",
+              "decision": "",
               "open": true,
-              "reason": ""
+              "adjudication": "Not adjudicated yet"
             }
           ],
           "status": "1 of 1 hits unadjudicated, 0 needs info"
@@ -591,37 +591,37 @@
         "components": [
           {
             "component": "Text",
-            "text": "## Disposition",
+            "variant": "body",
             "id": "root__text_1",
-            "variant": "body"
+            "text": "## Disposition"
           },
           {
             "component": "Text",
+            "variant": "caption",
+            "id": "root__text_2",
             "text": {
               "@path": "/gate/status"
-            },
-            "id": "root__text_2",
-            "variant": "caption"
+            }
           },
           {
             "value": {
               "@path": "/reason"
             },
-            "id": "root__textfield_1",
+            "label": "Disposition reason (required)",
             "component": "TextField",
             "@metadata": {
               "extensions": {
                 "richText": true
               }
             },
-            "label": "Disposition reason (required)",
+            "id": "root__textfield_1",
             "variant": "shortText"
           },
           {
             "component": "Text",
-            "text": "Escalate to SAR",
+            "variant": "body",
             "id": "root__text_3",
-            "variant": "body"
+            "text": "Escalate to SAR"
           },
           {
             "@checks": [
@@ -635,6 +635,23 @@
                   }
                 },
                 "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@call": "not",
+                  "args": {
+                    "value": {
+                      "@call": "regex",
+                      "args": {
+                        "value": {
+                          "@path": "/reason"
+                        },
+                        "pattern": "<[a-zA-Z/!]"
+                      }
+                    }
+                  }
+                },
+                "message": "No HTML tags in the reason."
               },
               {
                 "condition": {
@@ -655,7 +672,7 @@
                 }
               }
             },
-            "child": "root__text_3",
+            "variant": "primary",
             "@metadata": {
               "extensions": {
                 "quietChecks": true
@@ -663,13 +680,13 @@
             },
             "component": "Button",
             "id": "root__escalate_to_sar",
-            "variant": "primary"
+            "child": "root__text_3"
           },
           {
             "component": "Text",
-            "text": "Close – no concern",
+            "variant": "body",
             "id": "root__text_4",
-            "variant": "body"
+            "text": "Close – no concern"
           },
           {
             "@checks": [
@@ -683,6 +700,23 @@
                   }
                 },
                 "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@call": "not",
+                  "args": {
+                    "value": {
+                      "@call": "regex",
+                      "args": {
+                        "value": {
+                          "@path": "/reason"
+                        },
+                        "pattern": "<[a-zA-Z/!]"
+                      }
+                    }
+                  }
+                },
+                "message": "No HTML tags in the reason."
               },
               {
                 "condition": {
@@ -703,7 +737,7 @@
                 }
               }
             },
-            "child": "root__text_4",
+            "variant": "default",
             "@metadata": {
               "extensions": {
                 "quietChecks": true
@@ -711,13 +745,13 @@
             },
             "component": "Button",
             "id": "root__close_no_concern",
-            "variant": "default"
+            "child": "root__text_4"
           },
           {
             "component": "Text",
-            "text": "Request more info",
+            "variant": "body",
             "id": "root__text_5",
-            "variant": "body"
+            "text": "Request more info"
           },
           {
             "@checks": [
@@ -731,6 +765,23 @@
                   }
                 },
                 "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@call": "not",
+                  "args": {
+                    "value": {
+                      "@call": "regex",
+                      "args": {
+                        "value": {
+                          "@path": "/reason"
+                        },
+                        "pattern": "<[a-zA-Z/!]"
+                      }
+                    }
+                  }
+                },
+                "message": "No HTML tags in the reason."
               },
               {
                 "condition": {
@@ -751,7 +802,7 @@
                 }
               }
             },
-            "child": "root__text_5",
+            "variant": "default",
             "@metadata": {
               "extensions": {
                 "quietChecks": true
@@ -759,7 +810,7 @@
             },
             "component": "Button",
             "id": "root__request_more_info",
-            "variant": "default"
+            "child": "root__text_5"
           },
           {
             "align": "stretch",
@@ -786,9 +837,7 @@
           },
           {
             "component": "Text",
-            "text": {
-              "@path": "/final/label"
-            },
+            "variant": "body",
             "@metadata": {
               "extensions": {
                 "hideWhenEmpty": true,
@@ -796,33 +845,35 @@
               }
             },
             "id": "root__text_6",
-            "variant": "body"
+            "text": {
+              "@path": "/final/label"
+            }
           },
           {
             "component": "Text",
-            "text": {
-              "@path": "/final/reason"
-            },
+            "variant": "body",
             "@metadata": {
               "extensions": {
                 "hideWhenEmpty": true
               }
             },
             "id": "root__text_7",
-            "variant": "body"
+            "text": {
+              "@path": "/final/reason"
+            }
           },
           {
             "component": "Text",
-            "text": {
-              "@path": "/final/by"
-            },
+            "variant": "caption",
             "@metadata": {
               "extensions": {
                 "hideWhenEmpty": true
               }
             },
             "id": "root__text_8",
-            "variant": "caption"
+            "text": {
+              "@path": "/final/by"
+            }
           },
           {
             "align": "stretch",
@@ -870,7 +921,7 @@
       "updateDataModel": {
         "value": {
           "decision": "True match",
-          "adjudication": "Same registry number (2026-12-03T15:10:39+00:00)",
+          "adjudication": "Same registry number (2026-12-03T15:19:29+00:00)",
           "hitId": "CP-201:WL-002",
           "open": false,
           "reason": ""
@@ -904,6 +955,18 @@
     {
       "version": "1.0",
       "updateDataModel": {
+        "value": {
+          "infoOk": true,
+          "status": "Screening: 0 unadjudicated, 0 needs info.",
+          "clearOk": true
+        },
+        "surfaceId": "orchestrator-disposition-CASE-002",
+        "path": "/gate"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateDataModel": {
         "value": false,
         "surfaceId": "orchestrator-disposition-CASE-002",
         "path": "/open"
@@ -913,7 +976,7 @@
       "version": "1.0",
       "updateDataModel": {
         "value": {
-          "by": "demo.investigator · 2026-12-03T15:10:39+00:00",
+          "by": "demo.investigator · 2026-12-03T15:19:29+00:00",
           "reason": "Sanctioned owner, **2 relevant articles**",
           "label": "Escalate to SAR"
         },
