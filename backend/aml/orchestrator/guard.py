@@ -43,8 +43,10 @@ class Ownership:
             return "no surfaceId"
         if not surface_id.startswith(f"{agent}-"):
             return f"surface {surface_id} lacks the {agent}- prefix"
-        if (owner := self.owners.get(surface_id, agent)) != agent:
-            return f"surface {surface_id} is owned by {owner}"
+        # Only createSurface may claim a new id; everything else needs the sender to own it.
+        owner = self.owners.get(surface_id)
+        if owner != agent and not (owner is None and "createSurface" in message):
+            return "not owner"
         return invalid(message, allowed_catalogs)
 
 
@@ -66,8 +68,10 @@ class CaseContext(BaseModel):
     caseId: str = Field(pattern=r"^CASE-\d{3}$")
 
 
-# Every action the workspace accepts, by name, with the schema of its context.
-ACTION_CONTEXTS: dict[str, type[BaseModel]] = {"flag_kyc_refresh": CaseContext}
+# Every action the workspace accepts: name -> (agent that handles it, schema of its context).
+ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
+    "flag_kyc_refresh": ("kyc", CaseContext),
+}
 
 
 def parse_action(action: dict) -> dict:
@@ -76,7 +80,7 @@ def parse_action(action: dict) -> dict:
         envelope = ActionEnvelope.model_validate(action, strict=True)
         if envelope.name not in ACTION_CONTEXTS:
             raise ValueError(f"unknown action {envelope.name!r}")
-        context = ACTION_CONTEXTS[envelope.name].model_validate(envelope.context, strict=True)
+        context = ACTION_CONTEXTS[envelope.name][1].model_validate(envelope.context, strict=True)
     except ValidationError as e:
         raise ValueError(str(e)) from e
     if not envelope.surfaceId.endswith(f"-{context.caseId}"):

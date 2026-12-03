@@ -102,6 +102,8 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         action = guard.parse_action(action)
     except ValueError as e:
         return reject(str(e))
+    if (handler := guard.ACTION_CONTEXTS[action["name"]][0]) != owner:
+        return reject(f"action {action['name']} belongs to {handler}, surface owner is {owner}")
     audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action)
     if owner == "orchestrator":
         return []  # orchestrator-owned actions (Retry, node click, disposition) come in later slices
@@ -111,5 +113,7 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         )
     except Exception:
         logger.exception("Forwarding %s to %s failed", action["name"], owner)
+        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_failed",
+                  payload=action, reason="agent unreachable or timed out")  # fmt: skip
         return []
     return relay(owner, case_id, reply, SPECIALIST_CATALOGS)

@@ -5,6 +5,7 @@ import sqlite3
 from datetime import UTC, datetime
 
 DEMO_USER = "demo.investigator"
+MAX_PAYLOAD = 10_240  # bytes of JSON kept per row; a rogue agent must not bloat the audit table
 FIELDS = ["ts", "user", "case_id", "owning_agent", "action", "payload", "reason"]
 
 
@@ -15,6 +16,13 @@ def _table(conn: sqlite3.Connection) -> sqlite3.Connection:
         + ")"
     )
     return conn
+
+
+def capped(payload) -> str:
+    text = json.dumps(payload)
+    if len(text) <= MAX_PAYLOAD:
+        return text
+    return json.dumps({"truncated": True, "preview": text[:MAX_PAYLOAD]})
 
 
 def log(conn, *, case_id, owning_agent, action, payload, reason=None, user=DEMO_USER) -> dict:
@@ -29,7 +37,7 @@ def log(conn, *, case_id, owning_agent, action, payload, reason=None, user=DEMO_
     }
     _table(conn).execute(
         f"INSERT INTO audit ({', '.join(FIELDS)}) VALUES ({', '.join('?' * len(FIELDS))})",
-        [json.dumps(v) if k == "payload" else v for k, v in row.items()],
+        [capped(v) if k == "payload" else v for k, v in row.items()],
     )
     conn.commit()
     return row
