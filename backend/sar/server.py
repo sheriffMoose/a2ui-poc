@@ -1,6 +1,7 @@
 """A2A server: answers `open CASE-xxx` with the case's A2UI v1.0 surface, and A2UI actions with
 data-model updates."""
 
+import asyncio
 import logging
 import os
 import re
@@ -19,7 +20,9 @@ from a2ui.a2a import (
     renderer_capabilities_from_message,
     try_activate_a2ui_extension,
 )
+from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.core.schema import ProtocolVersion
+from a2ui.utils import validate_payload
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
@@ -64,6 +67,16 @@ def a2ui_part(messages: list[dict]):
     return part
 
 
+def valid(messages: list[dict]) -> bool:
+    """Outbound messages are checked against the v1.0 basic catalog; invalid ones are not sent."""
+    try:
+        validate_payload([BasicCatalog()], messages)
+        return True
+    except Exception:
+        logger.exception("Dropping an invalid A2UI payload")
+        return False
+
+
 class SarExecutor(AgentExecutor):
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         version = try_activate_a2ui_extension(context, AGENT_CARD)
@@ -91,8 +104,16 @@ class SarExecutor(AgentExecutor):
         errors = [m["error"] for m in messages if isinstance(m.get("error"), dict)]
         if clicked or errors:
             conn = tools.db()
-            updates = [u for raw in clicked for u in actions.handle(conn, raw)]
+            # Live drafting blocks: run it off the event loop (one action at a time per request).
+            updates = [
+                u for raw in clicked for u in await asyncio.to_thread(actions.handle, conn, raw)
+            ]
             updates += [u for e in errors for u in actions.renderer_error(conn, e)]
+            if not valid(updates):
+                await event_queue.enqueue_event(
+                    new_text_message("Internal error: invalid UI update.")
+                )
+                return
             await event_queue.enqueue_event(
                 new_message(
                     [a2ui_part(updates)], context_id=context.context_id, task_id=context.task_id
@@ -110,13 +131,17 @@ class SarExecutor(AgentExecutor):
             await event_queue.enqueue_event(new_text_message(f"Unknown case {case_id}."))
             return
         conn = tools.db()
+        sections = await asyncio.to_thread(actions.open_case, conn, case_id)
         msg = ui.create_surface(
             case,
             tools.summarize_activity(case_id),
-            actions.open_case(conn, case_id),
+            sections,
             store.audit_rows(conn, case_id),
             (actions.assembled(conn, case_id) or {}).get("markdown", ""),
         )
+        if not valid([msg]):
+            await event_queue.enqueue_event(new_text_message("Internal error: invalid UI."))
+            return
         await event_queue.enqueue_event(
             new_message([a2ui_part([msg])], context_id=context.context_id, task_id=context.task_id)
         )

@@ -5,6 +5,15 @@ import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { AGENT_URL, sendToAgent } from './a2a';
 
+// Model- or investigator-written text must not make the browser fetch URLs or offer links:
+// drop images, keep a link's text. (DOMParser does not load images; renderMarkdown already sanitizes.)
+const renderPlainMarkdown: typeof renderMarkdown = async (value, options) => {
+  const doc = new DOMParser().parseFromString(await renderMarkdown(value, options), 'text/html');
+  doc.querySelectorAll('img').forEach((img) => img.remove());
+  doc.querySelectorAll('a').forEach((a) => a.replaceWith(...a.childNodes));
+  return doc.body.innerHTML;
+};
+
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 
 export default function App() {
@@ -15,7 +24,13 @@ export default function App() {
   const [processor] = useState(() => {
     const p = new MessageProcessor<ReactCatalogComponent>(
       [basicCatalog],
-      async (action) => apply(await sendToAgent({ a2ui: [{ version: '1.0', action }] })),
+      async (action) => {
+        try {
+          apply(await sendToAgent({ a2ui: [{ version: '1.0', action }] }));
+        } catch (e) {
+          setError(String(e)); // e.g. backend down: the click must not fail silently
+        }
+      },
       { version: '1.0' },
     );
     // Renderer errors go to the console and to the agent (which logs and audits them). The model's
@@ -71,7 +86,7 @@ export default function App() {
       </nav>
       {agentText && <p>{agentText}</p>}
       {error && <p role="alert">{error}</p>}
-      <MarkdownContext.Provider value={renderMarkdown}>
+      <MarkdownContext.Provider value={renderPlainMarkdown}>
         {surface && <A2uiSurface key={surface.id} surface={surface} />}
       </MarkdownContext.Provider>
       {caseId && (

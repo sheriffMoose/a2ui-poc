@@ -17,13 +17,13 @@ test('demo script', async ({ page }) => {
   await expect(button('Approve')).toHaveCount(7);
 
   // 2. What has an unsupported claim, so its Approve button is blocked.
-  await expect(page.getByText('1 unsupported claims')).toBeVisible();
+  await expect(page.getByText('1 unsupported claim')).toBeVisible();
   await expect(button('Approve').nth(WHAT)).toBeDisabled();
 
   // 3. Regenerate it with "only use cited deposits": fully supported, so approve it.
   await page.getByLabel('Instruction').nth(WHAT).fill('only use cited deposits');
   await button('Regenerate').nth(WHAT).click();
-  await expect(page.getByText('1 unsupported claims')).toHaveCount(0);
+  await expect(page.getByText('1 unsupported claim')).toHaveCount(0);
   await button('Approve').nth(WHAT).click();
   await progress(1);
 

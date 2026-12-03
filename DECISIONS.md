@@ -12,7 +12,6 @@ Researched against github.com/google/A2UI at commit `9c3b32b` (2026-12-03) and t
 | `@a2ui/web_core` | `0.17.0` | `MessageProcessor` + `catalogs/basic/v1` export |
 | `a2ui-agent-sdk` | `0.13.0` | has `ProtocolVersion.V1_0` and `a2ui.builder.v1_0` |
 | `a2ui-core` | `0.8.0` | required by agent-sdk (`>=0.8,<0.9`) |
-| `a2ui-adk[a2a]` | `0.4.0` | ADK glue + A2A converters |
 | `a2ui-a2a` | `0.5.0` | A2A extension helpers (`create_a2ui_parts`, `try_activate_a2ui_extension`) |
 | `google-adk` | `2.15.1` | latest; `a2ui-a2a` with `a2a-sdk` 1.x needs `>=2.14.0` |
 | `litellm` | resolved by `google-adk[extensions]` (`>=1.84,<1.106.3`) | ADK's `LiteLlm` wrapper |
@@ -25,7 +24,7 @@ All `@a2ui/*` and `a2ui-*` are pinned with `==` / exact versions: every 0.x mino
 **Agent → renderer** (`specification/v1_0/json/agent_to_renderer.json`)
 
 - `createSurface` — once per case: `surfaceId`, `catalogId`, `components` (flat list, one `id: "root"`) and the initial `dataModel` in the same message (v1.0 allows this).
-- `updateDataModel` — every change after that, scoped by JSON Pointer `path`, e.g. `/sections/2/status`, `/sections/2/text`, `/progress`, `/audit/-`… This is how "only that card + the progress indicator" updates: the component tree never changes, only the bound data.
+- `updateDataModel` — every change after that, scoped by JSON Pointer `path`: the whole `/sections/{i}` item for content changes (edit, regenerate, reject), only `/sections/{i}/status` for approve and only `/sections/{i}/selectedEvidence` for evidence (so the section's unsaved inputs are never reset), plus `/progress` and `/audit/{n}` (the new row's index). This is how "only that card + the progress indicator" updates: the component tree never changes, only the bound data.
 - `updateComponents` — only if a structure change is unavoidable (not expected).
 
 Not used: `deleteSurface`, `callRendererFunction`, `agentFunctionResponse`.
@@ -37,8 +36,8 @@ Not used: `deleteSurface`, `callRendererFunction`, `agentFunctionResponse`.
 
 ## 3. UI shape on the basic catalog
 
-- 7 section cards and the audit log are **templates over arrays**: `List.children = {"componentId": "section_tpl", "path": "/sections"}`; inside the template, relative paths (`{"@path": "text"}`) bind to the item.
-- Per-section actions are Buttons with `action.event.name` = `approve | edit_save | regenerate | reject | show_evidence` and `context` = `{caseId, sectionId, text/instruction/reason via @path}`.
+- 7 section cards (`section_card`) and the audit log are **templates over arrays**: `List.children = DynamicChildList(path="/sections", template=section_card)`; inside the template, relative paths (`{"@path": "text"}`) bind to the item.
+- Per-section actions are Buttons with `action.event.name` = `approve | edit_save | regenerate | reject | show_evidence` and `context` = `{caseId, sectionKey, text/draftText/instruction/reason via @path}`.
 - Inline edit / instruction / reason inputs are `TextField`s bound to `/sections/N/draftText`, `/sections/N/instruction`, `/sections/N/reason`. They write locally; nothing is sent until a Button fires.
 - Approval blocking: the Approve button uses `@checks` bound to `/sections/N/unsupportedCount == 0`, and the server rejects `approve` regardless (UI is never trusted).
 - Transaction details on chip click: a `Modal` per section bound to `/sections/N/selectedEvidence`, filled by an `updateDataModel` after `show_evidence`.
@@ -53,7 +52,7 @@ Button click → MessageProcessor actionHandler → {version:"1.0", action}
   → A2A response DataPart: [ updateDataModel, ... ] → MessageProcessor.processMessages → React re-renders bound nodes
 ```
 
-- Transport: **A2A** (the official samples' transport) via `a2a-sdk` `A2AStarletteApplication` + uvicorn, with the A2UI extension URI `https://a2ui.org/a2a-extension/a2ui/v1.0`. The client sends `a2uiRendererCapabilities = {"1.0": {"supportedCatalogIds": [basic v1]}}` in message metadata.
+- Transport: **A2A** (the official samples' transport) via `a2a-sdk` 1.x (`create_agent_card_routes` + `create_jsonrpc_routes` on a Starlette app) + uvicorn, with the A2UI extension URI `https://a2ui.org/a2a-extension/a2ui/v1.0`. The client sends `a2uiRendererCapabilities = {"1.0": {"supportedCatalogIds": [basic v1]}}` in message metadata.
 - Extra REST routes on the same Starlette app: `GET /audit/{case_id}`, `GET /export/{case_id}` (Markdown + JSON).
 
 ## 5. Where this differs from the prompt (docs win)
@@ -61,13 +60,13 @@ Button click → MessageProcessor actionHandler → {version:"1.0", action}
 1. **Folders:** `backend/` and `frontend/` instead of `agent/` and `web/` — Mostafa's instruction. Seed data stays in `backend/data/seed/`.
 2. **No v1.0 ADK + React sample exists.** `restaurant_finder` + `samples/client/react/shell` are v0.8/v0.9 only; `decision_playground` is v1.0 but Lit + experimental. We port the shell pattern to v1.0 (extension URI, `a2uiRendererCapabilities`, DataPart `data` as an array, client-side dedupe of repeated `createSurface`).
 3. **No Badge / Chip component in v1.0.** Evidence chips = borderless `Button`s around `Text` in a `Row`; status = `Text variant:"caption"`. We do not add a custom catalog (security story = basic catalog only).
-4. **Text has no h1–h5 in v1.0** (only `caption` | `body`; simple Markdown, no HTML/links/images). Headings use Markdown `#`. This also gives us "no raw HTML" for free.
+4. **Text has no h1–h5 in v1.0** (only `caption` | `body`; simple Markdown; links and images are dropped by us). Headings use Markdown `#`. Raw HTML is escaped/sanitized by `@a2ui/markdown-it`. Links and images are removed by `renderPlainMarkdown` in `App.tsx` (`<img>` deleted, `<a>` unwrapped to its text) after sanitizing, so model text cannot make the browser fetch a URL; a Vitest case covers it.
 5. **Card takes one child** → each card wraps a `Column`.
 6. **Unknown components are dropped silently by React** (no placeholder since 0.15.0). The `UNKNOWN_COMPONENT_TYPE` error is raised at render time and dispatched on the surface, so `MessageProcessor`'s `errorHandler` (message-processing errors only) never sees it. We subscribe to `processor.model.onError` instead, which receives both kinds once: the error is logged in the browser and sent to the backend as `{"version":"1.0","error":{...}}`, where it is logged and audited as `renderer_error`. The test asserts both.
 7. **`A2uiSchemaManager` is gone** (removed in agent-sdk); older tutorials using it are stale.
-8. **The UI is built deterministically in Python** with `a2ui.builder.v1_0`, not generated by the LLM. The LLM only writes section text + citations. This is stronger for the security audience (the model cannot choose components at all) and makes mock mode trivial. The payload is still validated against the v1.0 catalog before sending.
+8. **The UI is built deterministically in Python** with `a2ui.builder.v1_0`, not generated by the LLM. The LLM only writes section text + citations. This is stronger for the security audience (the model cannot choose components at all) and makes mock mode trivial. Every outbound payload is validated against the v1.0 basic catalog (`validate_payload` in `server.py`); an invalid one is logged and not sent.
 
-9. **`a2ui-adk` is pinned but not used.** Its toolset/instruction exist to let the LLM emit A2UI; here the LLM never emits UI (point 8). `a2ui-a2a` + `a2ui-agent-sdk` cover parts, extension activation and validation.
+9. **`a2ui-adk` is not installed.** Its toolset/instruction exist to let the LLM emit A2UI; here the LLM never emits UI (point 8). `a2ui-a2a` + `a2ui-agent-sdk` cover parts, extension activation and validation.
 10. **Orchestration is deterministic.** The A2A executor calls `draft_section()` directly per section; in live mode that runs the ADK `LlmAgent` `sar_drafter` (with the data tools) to write the text. The LLM never decides which action happens next.
 
 ## 6. Model config

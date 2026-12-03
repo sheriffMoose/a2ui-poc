@@ -107,5 +107,8 @@ logs and audits them as `renderer_error`.
   canned draft (the audit log still records the regeneration).
 - The SQLite file keeps drafts between runs. After changing the seed data or the mock drafts, stop
   the backend and delete `backend/sar.db`.
+- Sentence splitting (validator and diff) happens only on a period followed by whitespace.
+- CORS allows `http://localhost:*` only: open the UI at `localhost`, not `127.0.0.1`.
+- A rejected section can be approved directly, without changes (a deliberate POC choice).
 - Docker was not verified on the Windows study machine (no Docker there). Verify `docker compose up`
   on the MacBook.

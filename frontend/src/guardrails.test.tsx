@@ -74,3 +74,38 @@ it('reopening a case does not recreate the surface', async () => {
     a2ui: [expect.objectContaining({ error: expect.anything() })],
   });
 });
+
+it('renders no images or links from Markdown text', async () => {
+  send.mockResolvedValueOnce({
+    a2ui: [
+      surface([
+        {
+          id: 'root',
+          component: 'Text',
+          text: 'hello ![x](http://x/a.png) and [y](http://y/) end',
+        },
+      ]),
+    ],
+    text: '',
+  });
+  const { container, getByText } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  await waitFor(() => expect(container.textContent).toContain('hello'));
+  await waitFor(() => expect(container.textContent).toContain('y'));
+  expect(container.querySelector('main img')).toBeNull();
+  expect(container.querySelector('main a[href="http://y/"]')).toBeNull();
+});
+
+it('shows an error when an action cannot reach the agent', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  send.mockRejectedValueOnce(new Error('backend down'));
+  const { container, getByText } = render(<App />);
+  fireEvent.click(getByText('CASE-001'));
+  await waitFor(() => expect(container.textContent).toContain('0 / 7 sections approved'));
+  fireEvent.click(
+    [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Approve')!,
+  );
+  await waitFor(() =>
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('backend down'),
+  );
+});

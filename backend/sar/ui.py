@@ -165,6 +165,8 @@ def create_surface(
                                     context={
                                         "caseId": case["case_id"],
                                         "sectionKey": DataBinding(path="key"),
+                                        # The server refuses an approve over unsaved edits.
+                                        "draftText": DataBinding(path="draftText"),
                                     },
                                 )
                             ),

@@ -30,7 +30,7 @@ it('approve updates progress', async () => {
           version: '1.0',
           action: expect.objectContaining({
             name: 'approve',
-            context: { caseId: 'CASE-001', sectionKey: 'who' },
+            context: { caseId: 'CASE-001', sectionKey: 'who', draftText: expect.any(String) },
           }),
         },
       ],

@@ -8,20 +8,24 @@ import sqlite3
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from sar import drafter, store, tools, ui, validator
 
 logger = logging.getLogger(__name__)
 
 
+MAX_TEXT = 20_000
+
+
 class ActionContext(BaseModel):
     model_config = ConfigDict(extra="forbid")
     caseId: str
     sectionKey: str | None = None
-    text: str | None = None
-    instruction: str | None = None
-    reason: str | None = None
+    text: str | None = Field(None, max_length=MAX_TEXT)
+    draftText: str | None = Field(None, max_length=MAX_TEXT)  # approve: the unsaved editor text
+    instruction: str | None = Field(None, max_length=MAX_TEXT)
+    reason: str | None = Field(None, max_length=MAX_TEXT)
     evidenceId: str | None = None
 
 
@@ -57,7 +61,7 @@ def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict
         "citations": citations,
         "claims": d["claims"],
         "unsupportedCount": bad,
-        "validationLabel": "Supported" if bad == 0 else f"{bad} unsupported claims",
+        "validationLabel": "Supported" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}",
         "instruction": "",
         "reason": "",
         "selectedEvidence": None,
@@ -133,11 +137,26 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
     if action.name == "assemble":
         return assemble(conn, case_id, sections)
     if action.name == "show_evidence":
-        section["selectedEvidence"] = evidence(record, eid)
+        # Only the modal's data: sending the whole item would reset the unsaved inputs.
         row = store.log_action(conn, case_id=case_id, section=key, action="show_evidence", note=eid)
+        section["selectedEvidence"] = evidence(record, eid)
+        store.save_section(conn, case_id, section)
+        return [
+            ui.update(case_id, f"/sections/{index}/selectedEvidence", section["selectedEvidence"]),
+            ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row),
+        ]
     elif action.name == "approve":
         if section["status"] == "approved":
             return []
+        if ctx.draftText is not None and ctx.draftText != section["text"]:
+            row = store.log_action(
+                conn,
+                case_id=case_id,
+                section=key,
+                action="approve_blocked_unsaved_edit",
+                note="save the edit before approving",
+            )
+            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
         if section["unsupportedCount"] > 0:
             # The UI disables Approve via @checks, but the UI is never trusted.
             row = store.log_action(
@@ -185,7 +204,10 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
     sections[index] = section  # edit/regenerate replace the item
     n = audit_index(conn, case_id)
     updates = ui.section_updates(case_id, index, section, ui.progress(sections), row, n)
-    if action.name != "show_evidence" and latest_assembly(conn, case_id):
+    if action.name == "approve":
+        # Status only: the whole item would reset the section's unsaved inputs.
+        updates[0] = ui.update(case_id, f"/sections/{index}/status", section["status"])
+    if latest_assembly(conn, case_id):
         updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
     return updates
 

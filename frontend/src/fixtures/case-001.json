@@ -282,6 +282,9 @@
                   "caseId": "CASE-001",
                   "sectionKey": {
                     "@path": "key"
+                  },
+                  "draftText": {
+                    "@path": "draftText"
                   }
                 }
               }
@@ -592,7 +595,7 @@
                 }
               ],
               "unsupportedCount": 1,
-              "validationLabel": "1 unsupported claims",
+              "validationLabel": "1 unsupported claim",
               "instruction": "",
               "reason": "",
               "selectedEvidence": null
@@ -1020,7 +1023,7 @@
           ],
           "audit": [
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "who",
@@ -1033,7 +1036,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "what",
@@ -1046,7 +1049,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "when",
@@ -1059,7 +1062,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "where",
@@ -1072,7 +1075,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "why",
@@ -1085,7 +1088,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "how",
@@ -1098,7 +1101,7 @@
               "prompt_version": "sar-v1"
             },
             {
-              "ts": "2026-12-03T12:10:26+00:00",
+              "ts": "2026-12-03T12:19:35+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "summary",
@@ -1123,41 +1126,8 @@
       "version": "1.0",
       "updateDataModel": {
         "surfaceId": "sar-CASE-001",
-        "path": "/sections/0",
-        "value": {
-          "key": "who",
-          "title": "Who",
-          "text": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
-          "draftText": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
-          "status": "approved",
-          "citations": [
-            {
-              "id": "KYC-S001",
-              "section": "who"
-            },
-            {
-              "id": "TXN-000001",
-              "section": "who"
-            }
-          ],
-          "claims": [
-            {
-              "sentence": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001].",
-              "supported": true,
-              "reason": ""
-            },
-            {
-              "sentence": "The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
-              "supported": true,
-              "reason": ""
-            }
-          ],
-          "unsupportedCount": 0,
-          "validationLabel": "Supported",
-          "instruction": "",
-          "reason": "",
-          "selectedEvidence": null
-        }
+        "path": "/sections/0/status",
+        "value": "approved"
       }
     },
     {
@@ -1178,7 +1148,7 @@
         "surfaceId": "sar-CASE-001",
         "path": "/audit/7",
         "value": {
-          "ts": "2026-12-03T12:10:26+00:00",
+          "ts": "2026-12-03T12:19:35+00:00",
           "user": "demo.investigator",
           "case_id": "CASE-001",
           "section": "who",

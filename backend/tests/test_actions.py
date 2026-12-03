@@ -47,8 +47,8 @@ def test_approve_updates_section_progress_audit(db):
     validate_payload([BasicCatalog()], msgs)
     assert all(list(m) == ["version", "updateDataModel"] for m in msgs)
     updates = paths(msgs)
-    assert set(updates) == {"/sections/0", "/progress", n}
-    assert updates["/sections/0"]["status"] == "approved"
+    assert set(updates) == {"/sections/0/status", "/progress", n}
+    assert updates["/sections/0/status"] == "approved"
     assert updates["/progress"]["label"] == "1 / 7 sections approved"
     assert updates[n]["action"] == "approve"
 
@@ -96,7 +96,7 @@ def test_unknown_case_rejected_without_case_audit(db):
 def test_approve_blocked_when_unsupported(db):
     what = store.get_sections(db, "CASE-001")[1]
     assert (what["key"], what["unsupportedCount"]) == ("what", 1)
-    assert what["validationLabel"] == "1 unsupported claims"
+    assert what["validationLabel"] == "1 unsupported claim"
     n = next_audit(db)
     msgs = actions.handle(db, act(section="what"))
     assert list(paths(msgs)) == [n]
@@ -110,13 +110,41 @@ def test_show_evidence_sets_selected(db):
     msgs = actions.handle(db, act(name="show_evidence", evidenceId="TXN-000001"))
     validate_payload([BasicCatalog()], msgs)
     updates = paths(msgs)
-    assert set(updates) == {"/sections/0", "/progress", n}
-    selected = updates["/sections/0"]["selectedEvidence"]
+    assert set(updates) == {"/sections/0/selectedEvidence", n}
+    selected = updates["/sections/0/selectedEvidence"]
     assert (selected["txn_id"], selected["amount"]) == ("TXN-000001", 9569.0)
     assert "TXN-000001" in selected["details"]
     assert updates[n]["action"] == "show_evidence"
     kyc = actions.handle(db, act(name="show_evidence", evidenceId="KYC-S001"))
-    assert paths(kyc)["/sections/0"]["selectedEvidence"]["name"] == "Dana Whitfield"
+    assert paths(kyc)["/sections/0/selectedEvidence"]["name"] == "Dana Whitfield"
+
+
+def test_show_evidence_keeps_inputs(db):
+    s = section(db, "who")
+    s["draftText"], s["instruction"] = "unsaved", "typed"
+    store.save_section(db, "CASE-001", s)
+    msgs = actions.handle(db, act(name="show_evidence", evidenceId="TXN-000001"))
+    assert not any(p in ("/sections/0", "/progress") for p in paths(msgs))
+    assert (section(db, "who")["draftText"], section(db, "who")["instruction"]) == (
+        "unsaved",
+        "typed",
+    )
+
+
+def test_approve_with_unsaved_edit_is_blocked(db):
+    text = section(db, "who")["text"]
+    n = next_audit(db)
+    msgs = actions.handle(db, act(draftText=text + " unsaved"))
+    assert list(paths(msgs)) == [n]
+    assert paths(msgs)[n]["action"] == "approve_blocked_unsaved_edit"
+    assert section(db, "who")["status"] == "draft"
+    assert paths(actions.handle(db, act(draftText=text)))["/sections/0/status"] == "approved"
+
+
+def test_oversized_edit_rejected(db):
+    assert_rejected(db, act(name="edit_save", text="x" * 20_001))
+    assert_rejected(db, act(name="regenerate", instruction="x" * 20_001))
+    assert_rejected(db, act(name="reject", reason="x" * 20_001))
 
 
 def test_show_evidence_not_cited_in_section_rejected(db):

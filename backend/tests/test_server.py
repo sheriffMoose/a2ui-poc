@@ -44,7 +44,7 @@ def test_open_then_approve_over_a2a():
         client, {"data": [{"version": "1.0", "action": action}], "metadata": {"mimeType": MIME}}
     )
     assert {u["updateDataModel"]["path"] for u in updates} == {
-        "/sections/0",
+        "/sections/0/status",
         "/progress",
         "/audit/7",  # after the 7 draft rows written on open
     }
