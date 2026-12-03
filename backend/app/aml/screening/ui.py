@@ -33,10 +33,15 @@ def status(hits: list[dict], done: dict) -> str:
     return f"{t['unadjudicated']} of {len(hits)} hits unadjudicated, {t['needs_info']} needs info"
 
 
-def adjudication(a: dict | None) -> str:
-    if not a:
-        return "Not adjudicated yet"
-    return f"Adjudicated: {DECISIONS[a['decision']]}, {a['reason']} ({a['ts']})"
+def item(h: dict, a: dict | None) -> dict:
+    """A hit's data: `open` until adjudicated, then the decision label (a badge) and reason."""
+    return {
+        "hitId": h["hit_id"],
+        "reason": "",
+        "open": a is None,
+        "decision": DECISIONS[a["decision"]] if a else "",
+        "adjudication": f"{a['reason']} ({a['ts']})" if a else "Not adjudicated yet",
+    }
 
 
 def field_row(label: str, ours, theirs, differs: bool) -> Row:
@@ -87,8 +92,18 @@ def hit_card(case_id: str, i: int, h: dict) -> Card:
                 field_row(
                     "Nationality", p["nationality"], e["nationality"], "nationality" in h["differs"]
                 ),
-                TextField(label="Reason (required)", value=reason),
-                Row(children=buttons),
+                # Re-adjudication isn't offered in the UI (the server still accepts it).
+                Column(
+                    children=[
+                        TextField(label="Reason (required)", value=reason),
+                        Row(children=buttons),
+                    ],
+                    extensions={"showIf": f"/hits/{i}/open"},
+                ),
+                Text(
+                    text=DataBinding(path=f"/hits/{i}/decision"),
+                    extensions={"badge": True, "hideWhenEmpty": True},
+                ),
                 Text(text=DataBinding(path=f"/hits/{i}/adjudication"), variant="caption"),
             ]
         )
@@ -113,14 +128,7 @@ def panel(case_id: str, hits: list[dict], done: dict) -> dict:
             components=root.flatten(),
             data_model={
                 "status": status(hits, done),
-                "hits": [
-                    {
-                        "hitId": h["hit_id"],
-                        "reason": "",
-                        "adjudication": adjudication(done.get(h["hit_id"])),
-                    }
-                    for h in hits
-                ],
+                "hits": [item(h, done.get(h["hit_id"])) for h in hits],
             },
         )
     )
@@ -129,6 +137,6 @@ def panel(case_id: str, hits: list[dict], done: dict) -> dict:
 
 def adjudicated(case_id: str, i: int, a: dict, hits: list[dict], done: dict) -> list[dict]:
     return [
-        update(surface_id(case_id), f"/hits/{i}/adjudication", adjudication(a)),
+        update(surface_id(case_id), f"/hits/{i}", item(hits[i], a)),
         update(surface_id(case_id), "/status", status(hits, done)),
     ]

@@ -93,8 +93,12 @@ def test_rogue_ui_from_a_specialist_is_dropped_and_audited(aml_db, monkeypatch):
         ]
 
     monkeypatch.setattr(client, "call_agent", rogue)
+    client.transport = httpx.MockTransport(lambda r: httpx.Response(503))  # no real network
     msgs = send(agent.app(), {"text": "open CASE-001"})
-    assert [m["createSurface"]["surfaceId"] for m in msgs] == ["orchestrator-summary-CASE-001"]
+    assert {m["createSurface"]["surfaceId"] for m in msgs} == {
+        "orchestrator-summary-CASE-001",
+        "orchestrator-disposition-CASE-001",
+    }
     rows = audit.rows(aml_db, "CASE-001")
     # the fake returns the same rogue update for every specialist
     assert {(r["owning_agent"], r["action"]) for r in rows} == {

@@ -478,3 +478,12 @@ it('badge tones cover screening levels and risk ratings', () => {
   expect(badgeColor('Approved 3/7')).toBe('default');
   expect(badgeColor('draft')).toBe('default');
 });
+
+it('badge tones cover screening decisions and dispositions', () => {
+  expect(badgeColor('True match')).toBe('danger');
+  expect(badgeColor('False match')).toBe('success');
+  expect(badgeColor('Needs info')).toBe('warning');
+  expect(badgeColor('Escalate to SAR')).toBe('danger');
+  expect(badgeColor('Close – no concern')).toBe('success');
+  expect(badgeColor('Request more info')).toBe('warning');
+});

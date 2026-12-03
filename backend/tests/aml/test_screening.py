@@ -67,6 +67,25 @@ def test_open_builds_a_valid_side_by_side_panel():
     event = buttons[0]["action"]["event"]
     assert event["context"]["reason"] == {"@path": "/hits/0/reason"}
     assert all(b["@checks"] for b in buttons)  # disabled until a reason is typed
+    # Reason and buttons only while the hit is open; then the decision as a badge.
+    by_id = {c["id"]: c for c in surface["components"]}
+    gated = [
+        c
+        for c in surface["components"]
+        if c.get("@metadata", {}).get("extensions", {}).get("showIf") == "/hits/0/open"
+    ]
+    assert len(gated) == 1 and {"TextField", "Row"} == {
+        by_id[i]["component"] for i in gated[0]["children"]
+    }
+    [badge] = [c for c in surface["components"] if c.get("text") == {"@path": "/hits/0/decision"}]
+    assert badge["@metadata"]["extensions"] == {"badge": True, "hideWhenEmpty": True}
+    assert surface["dataModel"]["hits"][0] | {"hitId": None} == {
+        "hitId": None,
+        "reason": "",
+        "open": True,
+        "decision": "",
+        "adjudication": "Not adjudicated yet",
+    }
 
 
 def test_open_case_without_hits_says_so():
@@ -92,8 +111,10 @@ def test_adjudication_is_stored_and_status_counts_down():
         "hit_names": [],
     }
     hit, status = run(action=adjudicate("CASE-001", "C-001:WL-001"))
-    assert hit["updateDataModel"]["path"] == "/hits/0/adjudication"
-    assert "False match" in hit["updateDataModel"]["value"]
+    assert hit["updateDataModel"]["path"] == "/hits/0"
+    value = hit["updateDataModel"]["value"]
+    assert (value["open"], value["decision"]) == (False, "False match")
+    assert value["adjudication"].startswith("Different DOB and nationality")
     assert status["updateDataModel"]["path"] == "/status"
     assert json.loads(run("status CASE-001")) == {
         "unadjudicated": 0,
@@ -101,7 +122,7 @@ def test_adjudication_is_stored_and_status_counts_down():
         "hit_names": [],
     }
     [reopened] = run("open CASE-001")
-    assert "False match" in reopened["createSurface"]["dataModel"]["hits"][0]["adjudication"]
+    assert reopened["createSurface"]["dataModel"]["hits"][0]["decision"] == "False match"
 
 
 @pytest.mark.parametrize(
@@ -186,7 +207,9 @@ def test_adjudication_routes_to_screening_only_and_is_audited(aml_db, monkeypatc
         app, {"data": [{"version": "1.0", "action": action}], "metadata": {"mimeType": MIME}}
     )
     assert called == ["screening"]
-    assert [m["updateDataModel"]["surfaceId"] for m in reply] == ["screening-CASE-002"] * 2
+    assert [m["updateDataModel"]["surfaceId"] for m in reply] == ["screening-CASE-002"] * 2 + [
+        "orchestrator-disposition-CASE-002"  # the gate, refreshed after the adjudication
+    ]
     [row] = audit.rows(aml_db, "CASE-002")
     assert (row["owning_agent"], row["action"]) == ("screening", "adjudicate_hit")
     assert row["payload"]["context"]["reason"] == "Same registry number"

@@ -7,7 +7,8 @@ import { heroCatalog } from '../catalog';
 import { ORCHESTRATOR_URL, streamToOrchestrator, type Reply } from './a2a';
 import { amlCatalog } from './aml-catalog';
 
-// One panel per surface-ID prefix (the summary, the orchestrator's SPECIALISTS, the network); a skeleton
+// One panel per surface-ID prefix (the summary, the orchestrator's SPECIALISTS, the network, the
+// disposition); a skeleton
 // holds its place until its createSurface, or the orchestrator's error card for it, arrives.
 export const PANELS = [
   'orchestrator-summary',
@@ -15,10 +16,11 @@ export const PANELS = [
   'kyc',
   'adverse_media',
   'orchestrator-network',
+  'orchestrator-disposition',
 ];
 
 // Full-width panels; the others pair up (screening + KYC, adverse media + network).
-const WIDE = new Set(['orchestrator-summary']);
+const WIDE = new Set(['orchestrator-summary', 'orchestrator-disposition']);
 
 /** The case's panels; App's router supplies `caseId` (a tab click or a reload reopens it). */
 export default function WorkspaceView({ caseId }: { caseId: string }) {

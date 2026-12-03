@@ -14,7 +14,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from app.aml.catalog.builder import AML_CATALOG, AML_ID
-from app.aml.orchestrator import audit, client, guard, network, ui
+from app.aml.orchestrator import audit, client, disposition, guard, network, ui
 from app.common import db, llm, service
 from app.common.a2ui import update
 
@@ -113,17 +113,50 @@ async def specialist(name: str, case_id: str, capabilities: dict, retry=False) -
     return out
 
 
-async def hit_names(case_id: str, capabilities: dict) -> list[str] | None:
-    """Counterparty names with an open screening hit (screening `status`), None if unavailable."""
+async def screening_status(case_id: str, capabilities: dict) -> dict | None:
+    """Screening's `status` reply {unadjudicated, needs_info, hit_names}, None if unavailable."""
     try:
         parts = await client.call_parts(
             "screening", text=f"status {case_id}", capabilities=capabilities, timeout=TIMEOUT
         )
-        names = json.loads(next(p.text for p in parts if p.text))["hit_names"]
-    except Exception as e:  # noqa: BLE001 - the graph still renders, without the red nodes
+        status = json.loads(next(p.text for p in parts if p.text))
+    except Exception as e:  # noqa: BLE001 - callers degrade (no red nodes, disposition blocked)
         logger.warning("screening status failed: %r", e)
         return None
+    return status if isinstance(status, dict) else None
+
+
+async def hit_names(case_id: str, capabilities: dict) -> list[str] | None:
+    """Counterparty names with an open screening hit, None if unavailable."""
+    names = (await screening_status(case_id, capabilities) or {}).get("hit_names")
+    if not isinstance(names, list):
+        return None
     return [n for n in names if isinstance(n, str)]
+
+
+async def get_disposition(case_id: str, capabilities: dict) -> list[dict]:
+    g = disposition.gate(await screening_status(case_id, capabilities))
+    return relay("orchestrator", case_id, [disposition.surface(case_id, g, disposition.get(case_id))],
+                 CATALOGS)  # fmt: skip
+
+
+async def refresh_gate(case_id: str, capabilities: dict) -> list[dict]:
+    """After an adjudication: the disposition surface's gate, if this page has one open."""
+    sid = disposition.surface_id(case_id)
+    if ownership.owner(sid) != "orchestrator":
+        return []
+    g = disposition.gate(await screening_status(case_id, capabilities))
+    return relay("orchestrator", case_id, [update(sid, "/gate", g)], CATALOGS)
+
+
+async def dispose(case_id: str, action: dict, capabilities: dict) -> str | None:
+    """Why this disposition is refused (already disposed, or the screening gate), else None."""
+    if disposition.get(case_id):
+        return f"{case_id} is already disposed"
+    g = disposition.gate(await screening_status(case_id, capabilities))
+    if not disposition.allowed(decision := action["context"]["decision"], g):
+        return f"{decision} blocked: {g['status']}"
+    return None
 
 
 async def get_counterparties(case_id: str, capabilities: dict) -> list[dict]:
@@ -148,7 +181,8 @@ async def open_case(case: dict, capabilities: dict):
         return relay("orchestrator", case_id, [ui.summary(case, text)], CATALOGS)
 
     # specialist() turns each failure into an error card, so no branch can sink the others.
-    jobs = [summary()] + [specialist(n, case_id, capabilities) for n in SPECIALISTS]
+    jobs = [summary(), get_disposition(case_id, capabilities)]
+    jobs += [specialist(n, case_id, capabilities) for n in SPECIALISTS]
     if renders_aml(capabilities):  # a renderer without the AML catalog gets no network
         jobs.append(get_counterparties(case_id, capabilities))
     for job in asyncio.as_completed(jobs):
@@ -197,14 +231,21 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         drill = network.drilldown(case_id, action["context"]["nodeId"])
         if drill is None:
             return reject(f"node {action['context']['nodeId']} is not in case {case_id}")
+    if action["name"] == "disposition" and (why := await dispose(case_id, action, capabilities)):
+        logger.warning("Disposition blocked: %s", why)
+        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="disposition_blocked",
+                  payload=action, reason=why)  # fmt: skip
+        return []
     audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action,
               reason=action["context"].get("reason"))  # fmt: skip
     if action["name"] == "retry_agent":
         return await specialist(retried, case_id, capabilities, retry=True)
     if action["name"] == "open_counterparty":
         return relay("orchestrator", case_id, drill, CATALOGS)
-    if owner == "orchestrator":
-        return []  # orchestrator-owned actions (disposition) come in a later slice
+    if action["name"] == "disposition":
+        c = action["context"]
+        row = disposition.save(case_id, c["decision"], c["reason"])
+        return relay("orchestrator", case_id, disposition.decided(case_id, row), CATALOGS)
     try:
         reply = await client.call_agent(
             owner, action=action, capabilities=capabilities, timeout=TIMEOUT
@@ -217,4 +258,7 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
     if not reply:  # the owner refused the action (unknown hit, stale state, ...)
         audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_refused",
                   payload=action, reason="owner returned no UI")  # fmt: skip
-    return relay(owner, case_id, reply, SPECIALIST_CATALOGS)
+    out = relay(owner, case_id, reply, SPECIALIST_CATALOGS)
+    if owner == "screening" and reply:  # an adjudication may open (or close) the disposition gate
+        out += await refresh_gate(case_id, capabilities)
+    return out

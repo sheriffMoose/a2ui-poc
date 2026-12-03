@@ -84,6 +84,15 @@ class AdjudicationContext(CaseContext):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+class DispositionContext(CaseContext):
+    decision: Literal["escalate_to_sar", "close_no_concern", "request_more_info"]
+    # Markdown from the richText field: no "<", so no HTML tags (the host never renders HTML).
+    reason: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^<]*$"),
+    ]
+
+
 class NodeContext(CaseContext):
     nodeId: str = Field(pattern=r"^(C|CP)-\d{3}$")  # added by the renderer on a node click
 
@@ -95,6 +104,7 @@ ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
     "retry_agent": ("orchestrator", RetryContext),
     "adjudicate_hit": ("screening", AdjudicationContext),
     "open_counterparty": ("orchestrator", NodeContext),
+    "disposition": ("orchestrator", DispositionContext),
 }
 
 

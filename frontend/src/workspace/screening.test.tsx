@@ -18,7 +18,8 @@ const replyWith = (a2ui: object[]) => async (_: unknown, onReply: (r: Reply) => 
 it('adjudication needs a reason and round-trips through the orchestrator', async () => {
   stream.mockImplementationOnce(replyWith(fixture.open));
   stream.mockImplementationOnce(replyWith(fixture.adjudicate));
-  const { container, getByText, getByLabelText } = renderApp('/workspace/CASE-002');
+  const { container, getByText, getByLabelText, queryByLabelText } =
+    renderApp('/workspace/CASE-002');
   await waitFor(() => expect(container.textContent).toContain('1 of 1 hits unadjudicated'));
   expect(container.textContent).toContain('Korvane Shipping Ltd');
   const trueMatch = getByText('True match').closest('button')!;
@@ -52,6 +53,13 @@ it('adjudication needs a reason and round-trips through the orchestrator', async
     ),
   );
   await waitFor(() => expect(container.textContent).toContain('0 of 1 hits unadjudicated'));
+  // Adjudicated: no more buttons or reason field, the decision is a badge with its reason.
+  expect(trueMatch.isConnected).toBe(false);
+  expect(queryByLabelText('Reason (required)')).toBeNull();
+  const badge = getByText('True match');
+  expect(badge.closest('button')).toBeNull();
+  expect(badge.closest('.chip')).not.toBeNull();
+  expect(container.textContent).toContain('Same registry number (');
 });
 
 it('links the audit export for the open case', async () => {

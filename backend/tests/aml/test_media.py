@@ -160,6 +160,7 @@ def test_open_relays_all_panels_over_a2a():
         "screening-CASE-003",
         "kyc-CASE-003",
         "adverse_media-CASE-003",
+        "orchestrator-disposition-CASE-003",
     }
     assert agent.ownership.owner("adverse_media-CASE-003") == "adverse_media"
 
@@ -174,6 +175,7 @@ def test_agent_down_gives_an_error_card_quickly_and_the_others_render():
         "screening-CASE-003",
         "kyc-CASE-003",
         "orchestrator-error-adverse_media-CASE-003",
+        "orchestrator-disposition-CASE-003",
     }
     [card] = [m for m in msgs if "orchestrator-error" in json.dumps(m)]
     validate_payload([BasicCatalog()], [card])
@@ -198,7 +200,8 @@ def test_a_hanging_agent_times_out_and_streams_last(monkeypatch):
         return [ids(c) async for c in stream]
 
     got = asyncio.run(chunks())
-    assert len(got) == 1 + len(agent.SPECIALISTS)  # one chunk per panel, as each completes
+    # One chunk per panel (summary, disposition, specialists), as each completes.
+    assert len(got) == 2 + len(agent.SPECIALISTS)
     assert got[-1] == ["orchestrator-error-adverse_media-CASE-003"]
     assert ["kyc-CASE-003"] in got
 
@@ -211,7 +214,7 @@ def test_open_streams_over_send_streaming_message():
         )
     events = [json.loads(line[5:]) for line in r.text.splitlines() if line.startswith("data:")]
     updates = [e["result"]["artifactUpdate"] for e in events if "artifactUpdate" in e["result"]]
-    assert len(updates) == 4  # summary, screening, kyc, error card: each its own event
+    assert len(updates) == 5  # summary, disposition, screening, kyc, error card: one event each
 
 
 def error_card_up(app):

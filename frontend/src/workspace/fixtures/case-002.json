@@ -5,23 +5,23 @@
         "components": [
           {
             "component": "Text",
-            "variant": "body",
+            "text": "# Trade payments to a shipping counterparty",
             "id": "root__text_1",
-            "text": "# Trade payments to a shipping counterparty"
+            "variant": "body"
           },
           {
             "component": "Text",
-            "variant": "caption",
+            "text": "CASE-002 · subject Marek Halloran",
             "id": "root__text_2",
-            "text": "CASE-002 \u00b7 subject Marek Halloran"
+            "variant": "caption"
           },
           {
             "component": "Text",
-            "variant": "body",
-            "id": "root__text_3",
             "text": {
               "@path": "/summary"
-            }
+            },
+            "id": "root__text_3",
+            "variant": "body"
           },
           {
             "align": "stretch",
@@ -91,6 +91,11 @@
               "@call": "formatString",
               "args": {
                 "value": "Risk rating: ${/profile/riskRating}"
+              }
+            },
+            "@metadata": {
+              "extensions": {
+                "badge": true
               }
             },
             "id": "root__text_5",
@@ -218,7 +223,12 @@
           },
           {
             "component": "Text",
-            "text": "Score 95.0 \u00b7 hit (score \u2265 90)",
+            "text": "Score 95.0 · hit (score ≥ 90)",
+            "@metadata": {
+              "extensions": {
+                "badge": true
+              }
+            },
             "id": "root__text_4",
             "variant": "caption"
           },
@@ -301,14 +311,14 @@
           },
           {
             "component": "Text",
-            "text": "\u2014",
+            "text": "—",
             "weight": 1.0,
             "id": "root__text_14",
             "variant": "body"
           },
           {
             "component": "Text",
-            "text": "\u2014",
+            "text": "—",
             "weight": 1.0,
             "id": "root__text_15",
             "variant": "body"
@@ -493,11 +503,37 @@
             "children": ["root__true_match_0", "root__false_match_0", "root__needs_info_0"]
           },
           {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "@metadata": {
+              "extensions": {
+                "showIf": "/hits/0/open"
+              }
+            },
+            "id": "root__column_3",
+            "children": ["root__textfield_1", "root__row_5"]
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/hits/0/decision"
+            },
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true,
+                "badge": true
+              }
+            },
+            "id": "root__text_24",
+            "variant": "body"
+          },
+          {
             "component": "Text",
             "text": {
               "@path": "/hits/0/adjudication"
             },
-            "id": "root__text_24",
+            "id": "root__text_25",
             "variant": "caption"
           },
           {
@@ -512,9 +548,9 @@
               "root__row_2",
               "root__row_3",
               "root__row_4",
-              "root__textfield_1",
-              "root__row_5",
-              "root__text_24"
+              "root__column_3",
+              "root__text_24",
+              "root__text_25"
             ]
           },
           {
@@ -539,23 +575,308 @@
         "dataModel": {
           "hits": [
             {
-              "reason": "",
+              "decision": "",
+              "adjudication": "Not adjudicated yet",
               "hitId": "CP-201:WL-002",
-              "adjudication": "Not adjudicated yet"
+              "open": true,
+              "reason": ""
             }
           ],
           "status": "1 of 1 hits unadjudicated, 0 needs info"
         }
       }
+    },
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "text": "## Disposition",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/gate/status"
+            },
+            "id": "root__text_2",
+            "variant": "caption"
+          },
+          {
+            "value": {
+              "@path": "/reason"
+            },
+            "id": "root__textfield_1",
+            "component": "TextField",
+            "@metadata": {
+              "extensions": {
+                "richText": true
+              }
+            },
+            "label": "Disposition reason (required)",
+            "variant": "shortText"
+          },
+          {
+            "component": "Text",
+            "text": "Escalate to SAR",
+            "id": "root__text_3",
+            "variant": "body"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/reason"
+                    }
+                  }
+                },
+                "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@path": "/gate/clearOk"
+                },
+                "message": "Needs every screening hit adjudicated, none on Needs info."
+              }
+            ],
+            "action": {
+              "event": {
+                "name": "disposition",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/reason"
+                  },
+                  "decision": "escalate_to_sar"
+                }
+              }
+            },
+            "child": "root__text_3",
+            "@metadata": {
+              "extensions": {
+                "quietChecks": true
+              }
+            },
+            "component": "Button",
+            "id": "root__escalate_to_sar",
+            "variant": "primary"
+          },
+          {
+            "component": "Text",
+            "text": "Close – no concern",
+            "id": "root__text_4",
+            "variant": "body"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/reason"
+                    }
+                  }
+                },
+                "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@path": "/gate/clearOk"
+                },
+                "message": "Needs every screening hit adjudicated, none on Needs info."
+              }
+            ],
+            "action": {
+              "event": {
+                "name": "disposition",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/reason"
+                  },
+                  "decision": "close_no_concern"
+                }
+              }
+            },
+            "child": "root__text_4",
+            "@metadata": {
+              "extensions": {
+                "quietChecks": true
+              }
+            },
+            "component": "Button",
+            "id": "root__close_no_concern",
+            "variant": "default"
+          },
+          {
+            "component": "Text",
+            "text": "Request more info",
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/reason"
+                    }
+                  }
+                },
+                "message": "Reason required."
+              },
+              {
+                "condition": {
+                  "@path": "/gate/infoOk"
+                },
+                "message": "Needs every screening hit adjudicated."
+              }
+            ],
+            "action": {
+              "event": {
+                "name": "disposition",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/reason"
+                  },
+                  "decision": "request_more_info"
+                }
+              }
+            },
+            "child": "root__text_5",
+            "@metadata": {
+              "extensions": {
+                "quietChecks": true
+              }
+            },
+            "component": "Button",
+            "id": "root__request_more_info",
+            "variant": "default"
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Row",
+            "id": "root__row_1",
+            "children": [
+              "root__escalate_to_sar",
+              "root__close_no_concern",
+              "root__request_more_info"
+            ]
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "@metadata": {
+              "extensions": {
+                "showIf": "/open"
+              }
+            },
+            "id": "root__column_2",
+            "children": ["root__textfield_1", "root__row_1"]
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/final/label"
+            },
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true,
+                "badge": true
+              }
+            },
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/final/reason"
+            },
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true
+              }
+            },
+            "id": "root__text_7",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/final/by"
+            },
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true
+              }
+            },
+            "id": "root__text_8",
+            "variant": "caption"
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": [
+              "root__text_1",
+              "root__text_2",
+              "root__column_2",
+              "root__text_6",
+              "root__text_7",
+              "root__text_8"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-disposition-CASE-002",
+        "dataModel": {
+          "gate": {
+            "infoOk": false,
+            "status": "Screening: 1 unadjudicated, 0 needs info.",
+            "clearOk": false
+          },
+          "reason": "",
+          "final": {
+            "by": "",
+            "reason": "",
+            "label": ""
+          },
+          "open": true
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
     }
   ],
   "adjudicate": [
     {
       "version": "1.0",
       "updateDataModel": {
-        "value": "Adjudicated: True match, Same registry number (2026-12-03T13:40:06+00:00)",
+        "value": {
+          "decision": "True match",
+          "adjudication": "Same registry number (2026-12-03T15:10:39+00:00)",
+          "hitId": "CP-201:WL-002",
+          "open": false,
+          "reason": ""
+        },
         "surfaceId": "screening-CASE-002",
-        "path": "/hits/0/adjudication"
+        "path": "/hits/0"
       }
     },
     {
@@ -564,6 +885,40 @@
         "value": "0 of 1 hits unadjudicated, 0 needs info",
         "surfaceId": "screening-CASE-002",
         "path": "/status"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": {
+          "infoOk": true,
+          "status": "Screening: 0 unadjudicated, 0 needs info.",
+          "clearOk": true
+        },
+        "surfaceId": "orchestrator-disposition-CASE-002",
+        "path": "/gate"
+      }
+    }
+  ],
+  "dispose": [
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": false,
+        "surfaceId": "orchestrator-disposition-CASE-002",
+        "path": "/open"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": {
+          "by": "demo.investigator · 2026-12-03T15:10:39+00:00",
+          "reason": "Sanctioned owner, **2 relevant articles**",
+          "label": "Escalate to SAR"
+        },
+        "surfaceId": "orchestrator-disposition-CASE-002",
+        "path": "/final"
       }
     }
   ]

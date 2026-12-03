@@ -66,7 +66,55 @@ it('expects a panel from every specialist, screening included', () => {
     'kyc',
     'adverse_media',
     'orchestrator-network',
+    'orchestrator-disposition',
   ]);
+});
+
+it('rejects an unknown component in a workspace surface and reports it', async () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  stream.mockImplementation(async () => {});
+  stream.mockImplementationOnce(
+    replyWith([
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'kyc-CASE-003',
+          catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+          components: [
+            { id: 'root', component: 'Column', children: ['ok', 'x'] },
+            { id: 'ok', component: 'Text', text: 'catalog text' },
+            { id: 'x', component: 'Marquee', text: 'rogue text' },
+          ],
+        },
+      },
+    ]),
+  );
+  const { container } = renderApp('/workspace/CASE-003');
+  await waitFor(() => expect(container.textContent).toContain('catalog text'));
+  expect(container.textContent).not.toContain('rogue text');
+  expect(container.innerHTML.toLowerCase()).not.toContain('marquee');
+  // Reported to the orchestrator as an A2UI error (and to the console).
+  await waitFor(() =>
+    expect(stream).toHaveBeenCalledWith(
+      {
+        a2ui: [
+          {
+            version: '1.0',
+            error: expect.objectContaining({
+              code: 'UNKNOWN_COMPONENT_TYPE',
+              surfaceId: 'kyc-CASE-003',
+            }),
+          },
+        ],
+      },
+      expect.any(Function),
+    ),
+  );
+  expect(consoleError).toHaveBeenCalledWith(
+    'A2UI renderer error',
+    expect.objectContaining({ code: 'UNKNOWN_COMPONENT_TYPE' }),
+  );
+  consoleError.mockRestore();
 });
 
 it('streams panels in as they arrive and puts an error card in the failed slot', async () => {

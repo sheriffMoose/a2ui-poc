@@ -60,14 +60,19 @@ export const Text = createComponentImplementation(TextApi, (p) => {
 
 /**
  * `badge: true`: the text as a HeroUI Chip, coloured from the resolved text: danger for
- * unsupported/rejected, a screening hit or high risk; warning for a possible hit or medium risk;
- * success for verified/approved, low risk or a complete `N/N`; default otherwise;
+ * unsupported/rejected, a screening hit or high risk, a True match or Escalate; warning for a
+ * possible hit, medium risk, Needs info or Request more info; success for verified/approved, low
+ * risk, a False match, Close – no concern or a complete `N/N`; default otherwise;
  * statuses and validations get a start icon (`badgeIcon`).
  */
 export function badgeColor(text: string): 'danger' | 'warning' | 'success' | 'default' {
   const t = text.toLowerCase();
   const [, done, total] = t.match(/(\d+)\s*\/\s*(\d+)/) ?? [];
   if (/unsupported|rejected/.test(t)) return 'danger';
+  // AML workspace: screening decisions and dispositions.
+  if (/true match|escalate/.test(t)) return 'danger';
+  if (/needs info|more info/.test(t)) return 'warning';
+  if (/false match|no concern/.test(t)) return 'success';
   // AML workspace: screening levels and risk ratings ("possible hit" before "hit").
   if (/\b(possible|medium)\b/.test(t)) return 'warning';
   if (/\b(hit|high)\b/.test(t)) return 'danger';
