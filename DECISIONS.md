@@ -74,3 +74,19 @@ Button click → MessageProcessor actionHandler → {version:"1.0", action}
 - `LLM_MODE=mock|live` (default `mock`).
 - `LLM_MODEL` → ADK `LiteLlm(model=...)`, e.g. `openai/<name>` with `OPENAI_API_BASE` pointing at an on-prem OpenAI-compatible endpoint; `gemini/gemini-...` + `GEMINI_API_KEY` as a dev fallback. No Google Cloud dependency.
 - `PROMPT_VERSION` constant in code, logged with every generation.
+
+## 7. HeroUI presentation (same basic catalog)
+
+- **The frontend renders the basic catalog with HeroUI.** `frontend/src/catalog/` registers HeroUI implementations of `Text, Button, Card, Row, Column, List, Divider, Icon, TextField, Modal` under the basic catalog ID with the stock `*Api` schemas and `BASIC_FUNCTIONS`; the 8 types the SAR surface doesn't use keep the stock web components (the React renderer hosts both in one catalog). The agent's JSON is unchanged in kind: basic catalog only, validated on the way out.
+- **Presentation hints, not behaviour.** v1.0 `@metadata` only allows `extensions`, so hints are `"@metadata": {"extensions": {...}}`. Without them a component renders plainly. The full list:
+  - `layout: "rail"` (Column): sticky right rail.
+  - `progressBar: true` (Text): draws a progress bar from `N / M` in the text.
+  - `hideWhenDisabled: true` (Button): not rendered while its `@checks` fail (the audit Diff button on rows without a diff).
+  - `hideWhenEmpty: true` (Text): renders nothing while its text is empty.
+  - `card: true` (Text): renders the text inside a card (the assembled narrative, so no empty card shows before assembly; spec R5's "Text as its own card" option instead of a Card-level hint).
+  - `modalAction: "save" | "cancel"` (Button inside a Modal): Save closes the modal after its action; Cancel closes it and restores the modal's text fields to their values when it opened.
+  - `chip: true` (Button): chip styling (evidence chips).
+- **Icons use the basic catalog's closed `Icon.name` enum only** (spec R3), literal or bound (`statusIcon` ∈ `check | close | error | info`). The frontend maps enum names to Material Symbols (`refresh` → `autorenew`, `payment` → `receipt_long`, `check` → `check_circle`, others the same name), bundled offline from `@iconify-json/material-symbols`; an unknown name renders nothing.
+- **Modal trigger contract (no `<button>` in `<button>`).** A trigger that contains a Button (the evidence chip Row, the audit Diff button) renders as-is and each Button opens the modal after its own action; any other trigger (`Row[Icon, Text]` for Edit / Regenerate / Reject) is wrapped by the Modal in its own button.
+- **Buttons that only open or close a modal** (Diff, Cancel) carry a local `functionCall` action (`formatString("")`, side-effect free), because `Button.action` is required and an event would reach the server as an unknown action.
+- **Display fields built by the backend:** section `statusIcon`; audit row `time` (HH:MM:SS of the UTC `ts`) and `hasDiff`. Exports and the audit trail endpoint are unchanged.

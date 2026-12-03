@@ -52,7 +52,7 @@ def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict
     # carries its section key: inside the chip template `@path` can't reach the section.
     ids = dict.fromkeys(validator.ID.findall(d["text"]))
     citations = [{"id": c, "section": key} for c in ids if c in known]
-    return {
+    section = {
         "key": key,
         "title": key.title(),
         "text": d["text"],
@@ -66,6 +66,7 @@ def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict
         "reason": "",
         "selectedEvidence": None,
     }
+    return section | {"statusIcon": ui.status_icon(section)}
 
 
 def open_case(conn: sqlite3.Connection, case_id: str) -> list[dict]:
@@ -143,7 +144,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         store.save_section(conn, case_id, section)
         return [
             ui.update(case_id, f"/sections/{index}/selectedEvidence", section["selectedEvidence"]),
-            ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row),
+            audit_update(conn, case_id, row),
         ]
     elif action.name == "approve":
         if section["status"] == "approved":
@@ -156,7 +157,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
                 action="approve_blocked_unsaved_edit",
                 note="save the edit before approving",
             )
-            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+            return [audit_update(conn, case_id, row)]
         if section["unsupportedCount"] > 0:
             # The UI disables Approve via @checks, but the UI is never trusted.
             row = store.log_action(
@@ -166,8 +167,9 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
                 action="approve_blocked",
                 note=section["validationLabel"],
             )
-            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+            return [audit_update(conn, case_id, row)]
         before, section["status"] = section["status"], "approved"
+        section["statusIcon"] = ui.status_icon(section)
         row = store.log_action(
             conn, case_id=case_id, section=key, action="approve", before=before, after="approved"
         )
@@ -188,7 +190,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
             row = store.log_action(
                 conn, case_id=case_id, section=key, action="regenerate_failed", note=str(e)[:500]
             )
-            return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+            return [audit_update(conn, case_id, row)]
         row = store.log_action(
             conn, case_id=case_id, section=key, action="regenerate", before=before,
             after=section["text"], diff=text_diff(before, section["text"]), note=ctx.instruction,
@@ -196,6 +198,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         )  # fmt: skip
     else:  # reject
         before, section["status"] = section["status"], "rejected"
+        section["statusIcon"] = ui.status_icon(section)
         row = store.log_action(
             conn, case_id=case_id, section=key, action="reject", before=before, after="rejected",
             note=ctx.reason,
@@ -206,7 +209,10 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
     updates = ui.section_updates(case_id, index, section, ui.progress(sections), row, n)
     if action.name == "approve":
         # Status only: the whole item would reset the section's unsaved inputs.
-        updates[0] = ui.update(case_id, f"/sections/{index}/status", section["status"])
+        updates[0:1] = [
+            ui.update(case_id, f"/sections/{index}/{k}", section[k])
+            for k in ("status", "statusIcon")
+        ]
     if latest_assembly(conn, case_id):
         updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
     return updates
@@ -223,7 +229,7 @@ def assemble(conn: sqlite3.Connection, case_id: str, sections: list[dict]) -> li
             conn, case_id=case_id, section=None, action="assemble_blocked",
             note="not approved: " + ", ".join(pending),
         )  # fmt: skip
-        return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+        return [audit_update(conn, case_id, row)]
     markdown = (NL + NL).join(
         [f"# SAR narrative – {case_id}", "_SYNTHETIC DATA – POC_"]
         + [f"## {s['title']}{NL}{NL}{s['text']}" for s in sections]
@@ -250,7 +256,7 @@ def assemble(conn: sqlite3.Connection, case_id: str, sections: list[dict]) -> li
     )
     return [
         ui.update(case_id, "/assembled", {"markdown": markdown}),
-        ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row),
+        audit_update(conn, case_id, row),
     ]
 
 
@@ -285,6 +291,11 @@ def text_diff(before: str, after: str) -> str:
     return NL.join(difflib.unified_diff(split(before), split(after), "before", "after", ""))
 
 
+def audit_update(conn: sqlite3.Connection, case_id: str, row: dict) -> dict:
+    """The update appending `row` (the newest audit row) to the case's /audit array."""
+    return ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", ui.audit_item(row))
+
+
 def audit_index(conn: sqlite3.Connection, case_id: str) -> int:
     """Index of the newest audit row in the case's /audit array."""
     return len(store.audit_rows(conn, case_id)) - 1
@@ -303,4 +314,4 @@ def reject(conn: sqlite3.Connection, raw, error, action: str = "rejected_payload
     )
     if not case_id or not store.get_sections(conn, case_id):
         return []
-    return [ui.update(case_id, f"/audit/{audit_index(conn, case_id)}", row)]
+    return [audit_update(conn, case_id, row)]

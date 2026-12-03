@@ -15,26 +15,26 @@
           {
             "component": "Text",
             "id": "root__text_2",
-            "text": "Typology: structuring",
-            "variant": "body"
+            "text": "Typology: **structuring**",
+            "variant": "caption"
           },
           {
             "component": "Text",
             "id": "root__text_3",
             "text": "Alerts: ALR-001-1, ALR-001-2",
-            "variant": "body"
+            "variant": "caption"
           },
           {
             "component": "Text",
             "id": "root__text_4",
             "text": "Total suspicious: USD 131,977.46",
-            "variant": "body"
+            "variant": "caption"
           },
           {
             "component": "Text",
             "id": "root__text_5",
             "text": "Period: 2026-06-01 to 2026-08-22",
-            "variant": "body"
+            "variant": "caption"
           },
           {
             "component": "Row",
@@ -49,20 +49,11 @@
             "align": "stretch"
           },
           {
-            "component": "Text",
-            "id": "root__text_6",
-            "text": {
-              "@path": "/progress/label"
-            },
-            "variant": "caption"
-          },
-          {
             "component": "Column",
             "id": "root__column_1",
             "children": [
               "root__text_1",
-              "root__row_1",
-              "root__text_6"
+              "root__row_1"
             ],
             "justify": "start",
             "align": "stretch"
@@ -74,35 +65,91 @@
           },
           {
             "component": "Text",
-            "id": "root__text_7",
+            "id": "root__text_6",
             "text": {
               "@call": "formatString",
               "args": {
                 "value": "## ${title}"
               }
             },
-            "variant": "body"
+            "variant": "body",
+            "weight": 1.0
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_1",
+            "name": {
+              "@path": "statusIcon"
+            }
+          },
+          {
+            "component": "Text",
+            "id": "root__text_7",
+            "text": {
+              "@path": "validationLabel"
+            },
+            "variant": "caption"
           },
           {
             "component": "Text",
             "id": "root__text_8",
+            "text": {
+              "@path": "status"
+            },
+            "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_2",
+            "children": [
+              "root__text_6",
+              "root__icon_1",
+              "root__text_7",
+              "root__text_8"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_9",
             "text": {
               "@path": "text"
             },
             "variant": "body"
           },
           {
+            "component": "Icon",
+            "id": "root__icon_2",
+            "name": "payment"
+          },
+          {
             "component": "Text",
-            "id": "root__text_9",
+            "id": "root__text_10",
             "text": {
               "@path": "id"
             },
             "variant": "body"
           },
           {
+            "component": "Row",
+            "id": "root__row_4",
+            "children": [
+              "root__icon_2",
+              "root__text_10"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
             "component": "Button",
             "id": "root__evidence_chip",
-            "child": "root__text_9",
+            "@metadata": {
+              "extensions": {
+                "chip": true
+              }
+            },
+            "child": "root__row_4",
             "variant": "borderless",
             "action": {
               "event": {
@@ -121,7 +168,7 @@
           },
           {
             "component": "Row",
-            "id": "root__row_2",
+            "id": "root__row_3",
             "children": {
               "path": "citations",
               "componentId": "root__evidence_chip"
@@ -131,7 +178,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_10",
+            "id": "root__text_11",
             "text": {
               "@path": "selectedEvidence/details"
             },
@@ -140,140 +187,34 @@
           {
             "component": "Modal",
             "id": "root__modal_1",
-            "trigger": "root__row_2",
-            "content": "root__text_10"
+            "trigger": "root__row_3",
+            "content": "root__text_11"
           },
           {
-            "component": "Text",
-            "id": "root__text_11",
-            "text": {
-              "@path": "validationLabel"
-            },
-            "variant": "caption"
+            "component": "Icon",
+            "id": "root__icon_3",
+            "name": "check"
           },
           {
             "component": "Text",
             "id": "root__text_12",
-            "text": {
-              "@path": "status"
-            },
-            "variant": "caption"
-          },
-          {
-            "component": "TextField",
-            "id": "root__edit_field",
-            "label": "Edit",
-            "value": {
-              "@path": "draftText"
-            },
-            "variant": "longText"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_13",
-            "text": "Save edit",
-            "variant": "body"
-          },
-          {
-            "component": "Button",
-            "id": "root__edit_save_btn",
-            "child": "root__text_13",
-            "variant": "default",
-            "action": {
-              "event": {
-                "name": "edit_save",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "key"
-                  },
-                  "text": {
-                    "@path": "draftText"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "component": "TextField",
-            "id": "root__instruction_field",
-            "label": "Instruction",
-            "value": {
-              "@path": "instruction"
-            },
-            "variant": "shortText"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_14",
-            "text": "Regenerate",
-            "variant": "body"
-          },
-          {
-            "component": "Button",
-            "id": "root__regenerate_btn",
-            "child": "root__text_14",
-            "variant": "default",
-            "action": {
-              "event": {
-                "name": "regenerate",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "key"
-                  },
-                  "instruction": {
-                    "@path": "instruction"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "component": "TextField",
-            "id": "root__reason_field",
-            "label": "Reason",
-            "value": {
-              "@path": "reason"
-            },
-            "variant": "shortText"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_15",
-            "text": "Reject",
-            "variant": "body"
-          },
-          {
-            "component": "Button",
-            "id": "root__reject_btn",
-            "child": "root__text_15",
-            "variant": "default",
-            "action": {
-              "event": {
-                "name": "reject",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "key"
-                  },
-                  "reason": {
-                    "@path": "reason"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "component": "Text",
-            "id": "root__text_16",
             "text": "Approve",
             "variant": "body"
           },
           {
+            "component": "Row",
+            "id": "root__row_6",
+            "children": [
+              "root__icon_3",
+              "root__text_12"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
             "component": "Button",
             "id": "root__approve_btn",
-            "child": "root__text_16",
+            "child": "root__row_6",
             "variant": "primary",
             "action": {
               "event": {
@@ -305,10 +246,411 @@
             ]
           },
           {
+            "component": "Icon",
+            "id": "root__icon_4",
+            "name": "edit"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_13",
+            "text": "Edit",
+            "variant": "body"
+          },
+          {
             "component": "Row",
-            "id": "root__row_3",
+            "id": "root__row_7",
             "children": [
-              "root__approve_btn"
+              "root__icon_4",
+              "root__text_13"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_14",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "### Edit ${title}"
+              }
+            },
+            "variant": "body"
+          },
+          {
+            "component": "TextField",
+            "id": "root__edit_field",
+            "label": "Section text",
+            "value": {
+              "@path": "draftText"
+            },
+            "variant": "longText"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_15",
+            "text": "Cancel",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__edit_save_cancel",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "cancel"
+              }
+            },
+            "child": "root__text_15",
+            "variant": "borderless",
+            "action": {
+              "functionCall": {
+                "@call": "formatString",
+                "args": {
+                  "value": ""
+                }
+              }
+            }
+          },
+          {
+            "component": "Text",
+            "id": "root__text_16",
+            "text": "Save edit",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__edit_save_btn",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "save"
+              }
+            },
+            "child": "root__text_16",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "edit_save",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "text": {
+                    "@path": "draftText"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "component": "Row",
+            "id": "root__row_8",
+            "children": [
+              "root__edit_save_cancel",
+              "root__edit_save_btn"
+            ],
+            "justify": "end",
+            "align": "stretch"
+          },
+          {
+            "component": "Column",
+            "id": "root__column_3",
+            "children": [
+              "root__text_14",
+              "root__edit_field",
+              "root__row_8"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Modal",
+            "id": "root__modal_2",
+            "trigger": "root__row_7",
+            "content": "root__column_3"
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_5",
+            "name": "refresh"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_17",
+            "text": "Regenerate",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_9",
+            "children": [
+              "root__icon_5",
+              "root__text_17"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_18",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "### Regenerate ${title}"
+              }
+            },
+            "variant": "body"
+          },
+          {
+            "component": "TextField",
+            "id": "root__instruction_field",
+            "label": "Instruction",
+            "value": {
+              "@path": "instruction"
+            },
+            "variant": "shortText"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_19",
+            "text": "Cancel",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__regenerate_cancel",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "cancel"
+              }
+            },
+            "child": "root__text_19",
+            "variant": "borderless",
+            "action": {
+              "functionCall": {
+                "@call": "formatString",
+                "args": {
+                  "value": ""
+                }
+              }
+            }
+          },
+          {
+            "component": "Text",
+            "id": "root__text_20",
+            "text": "Regenerate section",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__regenerate_btn",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "save"
+              }
+            },
+            "child": "root__text_20",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "regenerate",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "instruction": {
+                    "@path": "instruction"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "instruction"
+                    }
+                  }
+                },
+                "message": "Required."
+              }
+            ]
+          },
+          {
+            "component": "Row",
+            "id": "root__row_10",
+            "children": [
+              "root__regenerate_cancel",
+              "root__regenerate_btn"
+            ],
+            "justify": "end",
+            "align": "stretch"
+          },
+          {
+            "component": "Column",
+            "id": "root__column_4",
+            "children": [
+              "root__text_18",
+              "root__instruction_field",
+              "root__row_10"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Modal",
+            "id": "root__modal_3",
+            "trigger": "root__row_9",
+            "content": "root__column_4"
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_6",
+            "name": "close"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_21",
+            "text": "Reject",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_11",
+            "children": [
+              "root__icon_6",
+              "root__text_21"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_22",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "### Reject ${title}"
+              }
+            },
+            "variant": "body"
+          },
+          {
+            "component": "TextField",
+            "id": "root__reason_field",
+            "label": "Reason",
+            "value": {
+              "@path": "reason"
+            },
+            "variant": "shortText"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_23",
+            "text": "Cancel",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__reject_cancel",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "cancel"
+              }
+            },
+            "child": "root__text_23",
+            "variant": "borderless",
+            "action": {
+              "functionCall": {
+                "@call": "formatString",
+                "args": {
+                  "value": ""
+                }
+              }
+            }
+          },
+          {
+            "component": "Text",
+            "id": "root__text_24",
+            "text": "Reject section",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "id": "root__reject_btn",
+            "@metadata": {
+              "extensions": {
+                "modalAction": "save"
+              }
+            },
+            "child": "root__text_24",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "reject",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "reason": {
+                    "@path": "reason"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "reason"
+                    }
+                  }
+                },
+                "message": "Required."
+              }
+            ]
+          },
+          {
+            "component": "Row",
+            "id": "root__row_12",
+            "children": [
+              "root__reject_cancel",
+              "root__reject_btn"
+            ],
+            "justify": "end",
+            "align": "stretch"
+          },
+          {
+            "component": "Column",
+            "id": "root__column_5",
+            "children": [
+              "root__text_22",
+              "root__reason_field",
+              "root__row_12"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Modal",
+            "id": "root__modal_4",
+            "trigger": "root__row_11",
+            "content": "root__column_5"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_5",
+            "children": [
+              "root__approve_btn",
+              "root__modal_2",
+              "root__modal_3",
+              "root__modal_4"
             ],
             "justify": "start",
             "align": "stretch"
@@ -317,18 +659,10 @@
             "component": "Column",
             "id": "root__column_2",
             "children": [
-              "root__text_7",
-              "root__text_8",
+              "root__row_2",
+              "root__text_9",
               "root__modal_1",
-              "root__text_11",
-              "root__text_12",
-              "root__edit_field",
-              "root__edit_save_btn",
-              "root__instruction_field",
-              "root__regenerate_btn",
-              "root__reason_field",
-              "root__reject_btn",
-              "root__row_3"
+              "root__row_5"
             ],
             "justify": "start",
             "align": "stretch"
@@ -350,20 +684,68 @@
           },
           {
             "component": "Text",
-            "id": "root__text_17",
-            "text": "## Assemble SAR",
+            "id": "root__assembled_text",
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true,
+                "card": true
+              }
+            },
+            "text": {
+              "@path": "/assembled/markdown"
+            },
             "variant": "body"
           },
           {
+            "component": "Column",
+            "id": "root__main",
+            "children": [
+              "root__header",
+              "root__list_1",
+              "root__assembled_text"
+            ],
+            "justify": "start",
+            "align": "stretch",
+            "weight": 3.0
+          },
+          {
             "component": "Text",
-            "id": "root__text_18",
+            "id": "root__progress_text",
+            "@metadata": {
+              "extensions": {
+                "progressBar": true
+              }
+            },
+            "text": {
+              "@path": "/progress/label"
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_7",
+            "name": "check"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_25",
             "text": "Assemble SAR",
             "variant": "body"
           },
           {
+            "component": "Row",
+            "id": "root__row_13",
+            "children": [
+              "root__icon_7",
+              "root__text_25"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
             "component": "Button",
             "id": "root__assemble_btn",
-            "child": "root__text_18",
+            "child": "root__row_13",
             "variant": "primary",
             "action": {
               "event": {
@@ -389,45 +771,135 @@
             ]
           },
           {
-            "component": "Text",
-            "id": "root__assembled_text",
-            "text": {
-              "@path": "/assembled/markdown"
-            },
-            "variant": "body"
-          },
-          {
             "component": "Column",
-            "id": "root__column_3",
+            "id": "root__column_6",
             "children": [
-              "root__text_17",
-              "root__assemble_btn",
-              "root__assembled_text"
+              "root__progress_text",
+              "root__assemble_btn"
             ],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Card",
-            "id": "root__assemble_card",
-            "child": "root__column_3"
+            "id": "root__progress_card",
+            "child": "root__column_6"
           },
           {
             "component": "Text",
-            "id": "root__text_19",
+            "id": "root__text_26",
             "text": "## Audit log",
             "variant": "body"
           },
           {
             "component": "Text",
-            "id": "root__audit_row",
+            "id": "root__text_27",
+            "text": {
+              "@path": "time"
+            },
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_28",
             "text": {
               "@call": "formatString",
               "args": {
-                "value": "${ts} ${user} ${action} ${section} ${note} ${diff}"
+                "value": "**${action}** ${section}"
               }
             },
+            "variant": "body",
+            "weight": 1.0
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_8",
+            "name": "visibility"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_29",
+            "text": "Diff",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_14",
+            "children": [
+              "root__icon_8",
+              "root__text_29"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Button",
+            "id": "root__diff_btn",
+            "@metadata": {
+              "extensions": {
+                "hideWhenDisabled": true
+              }
+            },
+            "child": "root__row_14",
+            "variant": "borderless",
+            "action": {
+              "functionCall": {
+                "@call": "formatString",
+                "args": {
+                  "value": ""
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@path": "hasDiff"
+                },
+                "message": "No diff."
+              }
+            ]
+          },
+          {
+            "component": "Text",
+            "id": "root__text_30",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "```diff\n${diff}\n```"
+              }
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Modal",
+            "id": "root__modal_5",
+            "trigger": "root__diff_btn",
+            "content": "root__text_30"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_31",
+            "@metadata": {
+              "extensions": {
+                "hideWhenEmpty": true
+              }
+            },
+            "text": {
+              "@path": "note"
+            },
             "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "id": "root__audit_row",
+            "children": [
+              "root__text_27",
+              "root__text_28",
+              "root__modal_5",
+              "root__text_31"
+            ],
+            "justify": "start",
+            "align": "stretch"
           },
           {
             "component": "List",
@@ -441,9 +913,9 @@
           },
           {
             "component": "Column",
-            "id": "root__column_4",
+            "id": "root__column_7",
             "children": [
-              "root__text_19",
+              "root__text_26",
               "root__list_2"
             ],
             "justify": "start",
@@ -452,19 +924,33 @@
           {
             "component": "Card",
             "id": "root__audit_panel",
-            "child": "root__column_4"
+            "child": "root__column_7"
           },
           {
             "component": "Column",
-            "id": "root",
+            "id": "root__rail",
+            "@metadata": {
+              "extensions": {
+                "layout": "rail"
+              }
+            },
             "children": [
-              "root__header",
-              "root__list_1",
-              "root__assemble_card",
+              "root__progress_card",
               "root__audit_panel"
             ],
             "justify": "start",
-            "align": "stretch"
+            "align": "stretch",
+            "weight": 1.0
+          },
+          {
+            "component": "Row",
+            "id": "root",
+            "children": [
+              "root__main",
+              "root__rail"
+            ],
+            "justify": "start",
+            "align": "start"
           }
         ],
         "dataModel": {
@@ -516,7 +1002,8 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             },
             {
               "key": "what",
@@ -598,7 +1085,8 @@
               "validationLabel": "1 unsupported claim",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "error"
             },
             {
               "key": "when",
@@ -695,7 +1183,8 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             },
             {
               "key": "where",
@@ -802,7 +1291,8 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             },
             {
               "key": "why",
@@ -893,7 +1383,8 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             },
             {
               "key": "how",
@@ -927,7 +1418,8 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             },
             {
               "key": "summary",
@@ -1018,12 +1510,13 @@
               "validationLabel": "Supported",
               "instruction": "",
               "reason": "",
-              "selectedEvidence": null
+              "selectedEvidence": null,
+              "statusIcon": "info"
             }
           ],
           "audit": [
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "who",
@@ -1033,10 +1526,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "what",
@@ -1046,10 +1541,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "when",
@@ -1059,10 +1556,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "where",
@@ -1072,10 +1571,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "why",
@@ -1085,10 +1586,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "how",
@@ -1098,10 +1601,12 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             },
             {
-              "ts": "2026-12-03T12:19:35+00:00",
+              "ts": "2026-12-03T13:24:53+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "summary",
@@ -1111,7 +1616,9 @@
               "diff": null,
               "note": null,
               "model": "mock",
-              "prompt_version": "sar-v1"
+              "prompt_version": "sar-v1",
+              "time": "13:24:53",
+              "hasDiff": false
             }
           ],
           "assembled": {
@@ -1134,6 +1641,14 @@
       "version": "1.0",
       "updateDataModel": {
         "surfaceId": "sar-CASE-001",
+        "path": "/sections/0/statusIcon",
+        "value": "check"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "surfaceId": "sar-CASE-001",
         "path": "/progress",
         "value": {
           "approved": 1,
@@ -1148,7 +1663,7 @@
         "surfaceId": "sar-CASE-001",
         "path": "/audit/7",
         "value": {
-          "ts": "2026-12-03T12:19:35+00:00",
+          "ts": "2026-12-03T13:24:53+00:00",
           "user": "demo.investigator",
           "case_id": "CASE-001",
           "section": "who",
@@ -1158,7 +1673,9 @@
           "diff": null,
           "note": null,
           "model": null,
-          "prompt_version": null
+          "prompt_version": null,
+          "time": "13:24:53",
+          "hasDiff": false
         }
       }
     }

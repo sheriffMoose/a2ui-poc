@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
@@ -47,7 +49,7 @@ def test_approve_updates_section_progress_audit(db):
     validate_payload([BasicCatalog()], msgs)
     assert all(list(m) == ["version", "updateDataModel"] for m in msgs)
     updates = paths(msgs)
-    assert set(updates) == {"/sections/0/status", "/progress", n}
+    assert set(updates) == {"/sections/0/status", "/sections/0/statusIcon", "/progress", n}
     assert updates["/sections/0/status"] == "approved"
     assert updates["/progress"]["label"] == "1 / 7 sections approved"
     assert updates[n]["action"] == "approve"
@@ -311,3 +313,22 @@ def test_renderer_error_is_audited(db):
     assert list(paths(actions.renderer_error(db, err))) == [n]
     row = store.audit_rows(db, "CASE-001")[-1]
     assert (row["action"], row["note"]) == ("renderer_error", "UNKNOWN_COMPONENT_TYPE: bad")
+
+
+def test_status_icon_values(db):
+    sections = {s["key"]: s for s in store.get_sections(db, "CASE-001")}
+    assert sections["who"]["statusIcon"] == "info"  # draft, supported
+    assert sections["what"]["statusIcon"] == "error"  # 1 unsupported claim
+    assert paths(actions.handle(db, act()))["/sections/0/statusIcon"] == "check"
+    msgs = actions.handle(db, act(name="reject", section="when", reason="Wrong dates"))
+    assert paths(msgs)["/sections/2"]["statusIcon"] == "close"
+
+
+def test_audit_rows_have_time_and_hasdiff(db):
+    n = next_audit(db)
+    row = paths(actions.handle(db, act()))[n]
+    assert re.fullmatch(r"\d\d:\d\d:\d\d", row["time"]) and row["hasDiff"] is False
+    text = store.get_sections(db, "CASE-001")[1]["text"] + " More."
+    n = next_audit(db)
+    row = paths(actions.handle(db, act(name="edit_save", section="what", text=text)))[n]
+    assert row["hasDiff"] is True and row["time"] == row["ts"][11:19]

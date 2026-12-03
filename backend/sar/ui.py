@@ -10,12 +10,13 @@ from a2ui.builder.v1_0 import (
     DataBinding,
     DynamicChildList,
     FormatString,
+    Icon,
     List,
     Modal,
     Row,
     Text,
 )
-from a2ui.builder.v1_0.catalogs.basic import Numeric, TextField
+from a2ui.builder.v1_0.catalogs.basic import Numeric, Required, TextField
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
 from sar.store import SECTION_KEYS
@@ -50,23 +51,80 @@ def section_updates(
     return [
         update(case_id, f"/sections/{index}", section),
         update(case_id, "/progress", progress),
-        update(case_id, f"/audit/{audit_index}", audit_row),
+        update(case_id, f"/audit/{audit_index}", audit_item(audit_row)),
     ]
 
 
-def action_button(case_id: str, name: str, label: str, **context) -> Button:
-    """A button sending `name` with the card's section key; context values may bind to the card."""
+def status_icon(section: dict) -> str:
+    """The section's status as a basic-catalog Icon name (the frontend picks symbol and colour)."""
+    if section.get("status") == "approved":
+        return "check"
+    if section.get("status") == "rejected":
+        return "close"
+    return "error" if section.get("unsupportedCount") else "info"
+
+
+def audit_item(row: dict) -> dict:
+    """An audit row plus its display fields: `time` (HH:MM:SS of the UTC ts) and `hasDiff`."""
+    return row | {"time": row["ts"][11:19], "hasDiff": bool(row.get("diff"))}
+
+
+def label(icon: str, text) -> Row:
+    """Icon + text, as a button's or modal trigger's child."""
+    return Row(children=[Icon(name=icon), Text(text=text)])
+
+
+# Opens or closes a modal only: a local, side-effect-free call, so nothing reaches the server.
+LOCAL_ONLY = Action(function_call=FormatString(value=""))
+
+
+def input_modal(
+    case_id: str, name: str, icon: str, trigger: str, field: TextField, save: str, **context
+) -> Modal:
+    """A trigger button opening `field` with Save (sends `name`) and Cancel (restores the field)."""
     ctx = {"caseId": case_id, "sectionKey": DataBinding(path="key")} | context
-    return Button(
-        id=f"{name}_btn",
-        child=Text(text=label),
-        action=Action(event=ActionEvent(name=name, context=ctx)),
+    path = field.value.path
+    # Regenerate and reject need input: Save stays disabled while it is empty.
+    checks = (
+        [CheckRule(condition=Required(value=DataBinding(path=path)), message="Required.")]
+        if name != "edit_save"
+        else None
+    )
+    return Modal(
+        trigger=label(icon, trigger),
+        content=Column(
+            children=[
+                Text(text=FormatString(value=f"### {trigger} ${{title}}")),
+                field,
+                Row(
+                    justify="end",
+                    children=[
+                        Button(
+                            id=f"{name}_cancel",
+                            child=Text(text="Cancel"),
+                            variant="borderless",
+                            action=LOCAL_ONLY,
+                            extensions={"modalAction": "cancel"},
+                        ),
+                        Button(
+                            id=f"{name}_btn",
+                            child=Text(text=save),
+                            variant="primary",
+                            checks=checks,
+                            action=Action(event=ActionEvent(name=name, context=ctx)),
+                            extensions={"modalAction": "save"},
+                        ),
+                    ],
+                ),
+            ]
+        ),
     )
 
 
 def create_surface(
     case: dict, summary: dict, sections: list[dict], audit: list[dict], assembled_md: str = ""
 ) -> dict:
+    case_id = case["case_id"]
     case_data = {
         "subject": case["subjects"][0]["name"],
         "typology": case["typology"],
@@ -81,28 +139,54 @@ def create_surface(
                 Text(text=f"# {case_data['subject']}"),
                 Row(
                     children=[
-                        Text(text=f"Typology: {case_data['typology']}"),
-                        Text(text=f"Alerts: {', '.join(case_data['alertIds'])}"),
-                        Text(text=f"Total suspicious: USD {case_data['totalSuspicious']:,.2f}"),
-                        Text(text=f"Period: {case_data['dateRange']}"),
+                        Text(text=f"Typology: **{case_data['typology']}**", variant="caption"),
+                        Text(text=f"Alerts: {', '.join(case_data['alertIds'])}", variant="caption"),
+                        Text(
+                            text=f"Total suspicious: USD {case_data['totalSuspicious']:,.2f}",
+                            variant="caption",
+                        ),
+                        Text(text=f"Period: {case_data['dateRange']}", variant="caption"),
                     ]
                 ),
-                Text(text=DataBinding(path="/progress/label"), variant="caption"),
             ]
         ),
     )
     # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
     chip = Button(
         id="evidence_chip",
-        child=Text(text=DataBinding(path="id")),
+        child=Row(children=[Icon(name="payment"), Text(text=DataBinding(path="id"))]),
         variant="borderless",
+        extensions={"chip": True},
         action=Action(
             event=ActionEvent(
                 name="show_evidence",
                 context={
-                    "caseId": case["case_id"],
+                    "caseId": case_id,
                     "sectionKey": DataBinding(path="section"),
                     "evidenceId": DataBinding(path="id"),
+                },
+            )
+        ),
+    )
+    approve = Button(
+        id="approve_btn",
+        child=label("check", "Approve"),
+        variant="primary",
+        # Disabled while any claim is unsupported; the server re-checks.
+        checks=[
+            CheckRule(
+                condition=Numeric(value=DataBinding(path="unsupportedCount"), max=0),
+                message="Fix the unsupported claims before approving.",
+            )
+        ],
+        action=Action(
+            event=ActionEvent(
+                name="approve",
+                context={
+                    "caseId": case_id,
+                    "sectionKey": DataBinding(path="key"),
+                    # The server refuses an approve over unsaved edits.
+                    "draftText": DataBinding(path="draftText"),
                 },
             )
         ),
@@ -111,79 +195,58 @@ def create_surface(
         id="section_card",
         child=Column(
             children=[
-                Text(text=FormatString(value="## ${title}")),
+                Row(
+                    children=[
+                        Text(text=FormatString(value="## ${title}"), weight=1),
+                        Icon(name=DataBinding(path="statusIcon")),
+                        Text(text=DataBinding(path="validationLabel"), variant="caption"),
+                        Text(text=DataBinding(path="status"), variant="caption"),
+                    ]
+                ),
                 Text(text=DataBinding(path="text")),
                 # A chip click opens the modal and sends show_evidence to fill selectedEvidence.
                 Modal(
                     trigger=Row(children=DynamicChildList(path="citations", template=chip)),
                     content=Text(text=DataBinding(path="selectedEvidence/details")),
                 ),
-                Text(text=DataBinding(path="validationLabel"), variant="caption"),
-                Text(text=DataBinding(path="status"), variant="caption"),
-                TextField(
-                    id="edit_field",
-                    label="Edit",
-                    value=DataBinding(path="draftText"),
-                    variant="longText",
-                ),
-                action_button(
-                    case["case_id"], "edit_save", "Save edit", text=DataBinding(path="draftText")
-                ),
-                TextField(
-                    id="instruction_field",
-                    label="Instruction",
-                    value=DataBinding(path="instruction"),
-                ),
-                action_button(
-                    case["case_id"],
-                    "regenerate",
-                    "Regenerate",
-                    instruction=DataBinding(path="instruction"),
-                ),
-                TextField(id="reason_field", label="Reason", value=DataBinding(path="reason")),
-                action_button(
-                    case["case_id"], "reject", "Reject", reason=DataBinding(path="reason")
-                ),
                 Row(
                     children=[
-                        Button(
-                            id="approve_btn",
-                            child=Text(text="Approve"),
-                            variant="primary",
-                            # Disabled while any claim is unsupported; the server re-checks.
-                            checks=[
-                                CheckRule(
-                                    condition=Numeric(
-                                        value=DataBinding(path="unsupportedCount"), max=0
-                                    ),
-                                    message="Fix the unsupported claims before approving.",
-                                )
-                            ],
-                            action=Action(
-                                event=ActionEvent(
-                                    name="approve",
-                                    context={
-                                        "caseId": case["case_id"],
-                                        "sectionKey": DataBinding(path="key"),
-                                        # The server refuses an approve over unsaved edits.
-                                        "draftText": DataBinding(path="draftText"),
-                                    },
-                                )
-                            ),
-                        )
+                        approve,
+                        input_modal(
+                            case_id, "edit_save", "edit", "Edit",
+                            TextField(id="edit_field", label="Section text",
+                                      value=DataBinding(path="draftText"), variant="longText"),
+                            "Save edit", text=DataBinding(path="draftText"),
+                        ),
+                        input_modal(
+                            case_id, "regenerate", "refresh", "Regenerate",
+                            TextField(id="instruction_field", label="Instruction",
+                                      value=DataBinding(path="instruction")),
+                            "Regenerate section", instruction=DataBinding(path="instruction"),
+                        ),
+                        input_modal(
+                            case_id, "reject", "close", "Reject",
+                            TextField(id="reason_field", label="Reason",
+                                      value=DataBinding(path="reason")),
+                            "Reject section", reason=DataBinding(path="reason"),
+                        ),
                     ]
                 ),
             ]
         ),
-    )
-    assemble_card = Card(
-        id="assemble_card",
+    )  # fmt: skip
+    progress_card = Card(
+        id="progress_card",
         child=Column(
             children=[
-                Text(text="## Assemble SAR"),
+                Text(
+                    id="progress_text",
+                    text=DataBinding(path="/progress/label"),
+                    extensions={"progressBar": True},
+                ),
                 Button(
                     id="assemble_btn",
-                    child=Text(text="Assemble SAR"),
+                    child=label("check", "Assemble SAR"),
                     variant="primary",
                     # Enabled only when every section is approved; the server re-checks.
                     checks=[
@@ -194,53 +257,79 @@ def create_surface(
                             message=f"Approve all {TOTAL_SECTIONS} sections first.",
                         )
                     ],
-                    action=Action(
-                        event=ActionEvent(name="assemble", context={"caseId": case["case_id"]})
-                    ),
+                    action=Action(event=ActionEvent(name="assemble", context={"caseId": case_id})),
                 ),
-                Text(id="assembled_text", text=DataBinding(path="/assembled/markdown")),
             ]
         ),
     )
-    audit_panel = Card(
+    audit_row = Row(
+        id="audit_row",
+        children=[
+            Text(text=DataBinding(path="time"), variant="caption"),
+            Text(text=FormatString(value="**${action}** ${section}"), weight=1),
+            Modal(
+                trigger=Button(
+                    id="diff_btn",
+                    child=label("visibility", "Diff"),
+                    variant="borderless",
+                    checks=[CheckRule(condition=DataBinding(path="hasDiff"), message="No diff.")],
+                    action=LOCAL_ONLY,
+                    extensions={"hideWhenDisabled": True},
+                ),
+                content=Text(text=FormatString(value="```diff\n${diff}\n```")),
+            ),
+            # Rejections and blocks carry the reason here.
+            Text(
+                text=DataBinding(path="note"), variant="caption", extensions={"hideWhenEmpty": True}
+            ),
+        ],
+    )
+    audit_card = Card(
         id="audit_panel",
         child=Column(
             children=[
                 Text(text="## Audit log"),
-                List(
-                    children=DynamicChildList(
-                        path="/audit",
-                        template=Text(
-                            id="audit_row",
-                            text=FormatString(
-                                value="${ts} ${user} ${action} ${section} ${note} ${diff}"
-                            ),
-                            variant="caption",
-                        ),
-                    )
-                ),
+                List(children=DynamicChildList(path="/audit", template=audit_row)),
             ]
         ),
     )
-    root = Column(
+    # Hidden until assembled: the Text renders as its own card (R5).
+    narrative = Text(
+        id="assembled_text",
+        text=DataBinding(path="/assembled/markdown"),
+        extensions={"hideWhenEmpty": True, "card": True},
+    )
+    root = Row(
         id="root",
+        align="start",
         children=[
-            header,
-            List(children=DynamicChildList(path="/sections", template=section_card)),
-            assemble_card,
-            audit_panel,
+            Column(
+                id="main",
+                weight=3,
+                children=[
+                    header,
+                    List(children=DynamicChildList(path="/sections", template=section_card)),
+                    narrative,
+                ],
+            ),
+            Column(
+                id="rail",
+                weight=1,
+                extensions={"layout": "rail"},
+                children=[progress_card, audit_card],
+            ),
         ],
     )
     message = CreateSurfaceMessage(
         create_surface=CreateSurface(
-            surface_id=surface_id(case["case_id"]),
+            surface_id=surface_id(case_id),
             catalog_id=CATALOG_ID,
             components=root.flatten(),
             data_model={
                 "case": case_data,
                 "progress": progress(sections),
-                "sections": sections,
-                "audit": audit,
+                "sections": [s | {"statusIcon": status_icon(s)} for s in sections],
+                "audit": [audit_item(r) for r in audit],
                 "assembled": {"markdown": assembled_md},
             },
         )

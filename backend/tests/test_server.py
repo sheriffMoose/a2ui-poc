@@ -45,6 +45,7 @@ def test_open_then_approve_over_a2a():
     )
     assert {u["updateDataModel"]["path"] for u in updates} == {
         "/sections/0/status",
+        "/sections/0/statusIcon",
         "/progress",
         "/audit/7",  # after the 7 draft rows written on open
     }
