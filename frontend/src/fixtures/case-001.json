@@ -8,6 +8,22 @@
         "components": [
           {
             "component": "Text",
+            "id": "root__header_condensed",
+            "@metadata": {
+              "extensions": {
+                "stickyPart": "condensed"
+              }
+            },
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "**CASE-001** · ${/case/subject} · ${/case/typology} · ${/progress/approved} / 7 approved"
+              }
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Text",
             "id": "root__text_1",
             "text": "# Dana Whitfield",
             "variant": "body"
@@ -15,7 +31,7 @@
           {
             "component": "Text",
             "id": "root__text_2",
-            "text": "Typology: **structuring**",
+            "text": "CASE-001 · Typology: **structuring**",
             "variant": "caption"
           },
           {
@@ -38,7 +54,7 @@
           },
           {
             "component": "Row",
-            "id": "root__row_1",
+            "id": "root__row_2",
             "children": [
               "root__text_2",
               "root__text_3",
@@ -50,22 +66,102 @@
           },
           {
             "component": "Column",
-            "id": "root__column_1",
+            "id": "root__column_2",
+            "@metadata": {
+              "extensions": {
+                "stickyPart": "full"
+              }
+            },
             "children": [
               "root__text_1",
-              "root__row_1"
+              "root__row_2"
             ],
             "justify": "start",
             "align": "stretch"
           },
           {
-            "component": "Card",
-            "id": "root__header",
-            "child": "root__column_1"
+            "component": "Column",
+            "id": "root__column_1",
+            "children": [
+              "root__header_condensed",
+              "root__column_2"
+            ],
+            "justify": "start",
+            "align": "stretch",
+            "weight": 1.0
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_1",
+            "name": "send"
           },
           {
             "component": "Text",
             "id": "root__text_6",
+            "text": "Generate SAR narrative",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_3",
+            "children": [
+              "root__icon_1",
+              "root__text_6"
+            ],
+            "justify": "start",
+            "align": "center"
+          },
+          {
+            "component": "Button",
+            "id": "root__assemble_btn",
+            "child": "root__row_3",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "assemble",
+                "context": {
+                  "caseId": "CASE-001"
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "numeric",
+                  "args": {
+                    "value": {
+                      "@path": "/progress/approved"
+                    },
+                    "min": 7
+                  }
+                },
+                "message": "Approve all 7 sections first."
+              }
+            ]
+          },
+          {
+            "component": "Row",
+            "id": "root__row_1",
+            "children": [
+              "root__column_1",
+              "root__assemble_btn"
+            ],
+            "justify": "start",
+            "align": "center"
+          },
+          {
+            "component": "Card",
+            "id": "root__header",
+            "@metadata": {
+              "extensions": {
+                "layout": "stickyHeader"
+              }
+            },
+            "child": "root__row_1"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_7",
             "text": {
               "@call": "formatString",
               "args": {
@@ -77,14 +173,14 @@
           },
           {
             "component": "Icon",
-            "id": "root__icon_1",
+            "id": "root__icon_2",
             "name": {
               "@path": "statusIcon"
             }
           },
           {
             "component": "Text",
-            "id": "root__text_7",
+            "id": "root__text_8",
             "text": {
               "@path": "validationLabel"
             },
@@ -92,7 +188,12 @@
           },
           {
             "component": "Text",
-            "id": "root__text_8",
+            "id": "root__text_9",
+            "@metadata": {
+              "extensions": {
+                "collapseWhen": "approved"
+              }
+            },
             "text": {
               "@path": "status"
             },
@@ -100,105 +201,45 @@
           },
           {
             "component": "Row",
-            "id": "root__row_2",
-            "children": [
-              "root__text_6",
-              "root__icon_1",
-              "root__text_7",
-              "root__text_8"
-            ],
-            "justify": "start",
-            "align": "center"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_9",
-            "text": {
-              "@path": "text"
-            },
-            "variant": "body"
-          },
-          {
-            "component": "Icon",
-            "id": "root__icon_2",
-            "name": "payment"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_10",
-            "text": {
-              "@path": "id"
-            },
-            "variant": "body"
-          },
-          {
-            "component": "Row",
             "id": "root__row_4",
-            "children": [
-              "root__icon_2",
-              "root__text_10"
-            ],
-            "justify": "start",
-            "align": "center"
-          },
-          {
-            "component": "Button",
-            "id": "root__evidence_chip",
             "@metadata": {
               "extensions": {
-                "chip": true
+                "accordionHeader": true
               }
             },
-            "child": "root__row_4",
-            "variant": "borderless",
-            "action": {
-              "event": {
-                "name": "show_evidence",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "section"
-                  },
-                  "evidenceId": {
-                    "@path": "id"
-                  }
-                }
-              }
-            }
-          },
-          {
-            "component": "Row",
-            "id": "root__row_3",
-            "children": {
-              "path": "citations",
-              "componentId": "root__evidence_chip"
-            },
+            "children": [
+              "root__text_7",
+              "root__icon_2",
+              "root__text_8",
+              "root__text_9"
+            ],
             "justify": "start",
-            "align": "stretch"
+            "align": "center"
           },
           {
-            "component": "Text",
-            "id": "root__text_11",
-            "text": {
-              "@path": "selectedEvidence/details"
+            "component": "TextField",
+            "id": "root__narrative_field",
+            "@metadata": {
+              "extensions": {
+                "editedFlag": "edited",
+                "savedPath": "text"
+              }
             },
-            "variant": "body"
-          },
-          {
-            "component": "Modal",
-            "id": "root__modal_1",
-            "trigger": "root__row_3",
-            "content": "root__text_11"
+            "label": "Narrative",
+            "value": {
+              "@path": "draftText"
+            },
+            "variant": "longText"
           },
           {
             "component": "Icon",
             "id": "root__icon_3",
-            "name": "edit"
+            "name": "check"
           },
           {
             "component": "Text",
-            "id": "root__text_12",
-            "text": "Edit",
+            "id": "root__text_10",
+            "text": "Approve",
             "variant": "body"
           },
           {
@@ -206,6 +247,126 @@
             "id": "root__row_6",
             "children": [
               "root__icon_3",
+              "root__text_10"
+            ],
+            "justify": "start",
+            "align": "center"
+          },
+          {
+            "component": "Button",
+            "id": "root__approve_btn",
+            "child": "root__row_6",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "approve",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "draftText": {
+                    "@path": "draftText"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "numeric",
+                  "args": {
+                    "value": {
+                      "@path": "unsupportedCount"
+                    },
+                    "max": 0
+                  }
+                },
+                "message": "Fix the unsupported claims before approving."
+              },
+              {
+                "condition": {
+                  "@call": "not",
+                  "args": {
+                    "value": {
+                      "@path": "edited"
+                    }
+                  }
+                },
+                "message": "The text has changes: use Approve with changes."
+              }
+            ]
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_4",
+            "name": "edit"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_11",
+            "text": "Approve with changes",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_7",
+            "children": [
+              "root__icon_4",
+              "root__text_11"
+            ],
+            "justify": "start",
+            "align": "center"
+          },
+          {
+            "component": "Button",
+            "id": "root__approve_with_changes_btn",
+            "@metadata": {
+              "extensions": {
+                "quietChecks": true
+              }
+            },
+            "child": "root__row_7",
+            "variant": "default",
+            "action": {
+              "event": {
+                "name": "approve_with_changes",
+                "context": {
+                  "caseId": "CASE-001",
+                  "sectionKey": {
+                    "@path": "key"
+                  },
+                  "text": {
+                    "@path": "draftText"
+                  }
+                }
+              }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@path": "edited"
+                },
+                "message": "No changes yet."
+              }
+            ]
+          },
+          {
+            "component": "Icon",
+            "id": "root__icon_5",
+            "name": "close"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_12",
+            "text": "Reject",
+            "variant": "body"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_8",
+            "children": [
+              "root__icon_5",
               "root__text_12"
             ],
             "justify": "start",
@@ -217,17 +378,50 @@
             "text": {
               "@call": "formatString",
               "args": {
-                "value": "### Edit ${title}"
+                "value": "### Reject ${title}"
               }
             },
             "variant": "body"
           },
           {
-            "component": "TextField",
-            "id": "root__edit_field",
-            "label": "Section text",
+            "component": "ChoicePicker",
+            "id": "root__reject_reason",
+            "label": "Reason",
+            "variant": "mutuallyExclusive",
+            "options": [
+              {
+                "label": "Unsupported by evidence",
+                "value": "unsupported"
+              },
+              {
+                "label": "Factually incorrect",
+                "value": "incorrect"
+              },
+              {
+                "label": "Missing information",
+                "value": "missing"
+              },
+              {
+                "label": "Wrong tone or wording",
+                "value": "tone"
+              },
+              {
+                "label": "Other",
+                "value": "other"
+              }
+            ],
             "value": {
-              "@path": "draftText"
+              "@path": "rejectReason"
+            },
+            "displayStyle": "checkbox",
+            "filterable": false
+          },
+          {
+            "component": "TextField",
+            "id": "root__reject_notes",
+            "label": "Notes",
+            "value": {
+              "@path": "rejectNotes"
             },
             "variant": "longText"
           },
@@ -239,7 +433,7 @@
           },
           {
             "component": "Button",
-            "id": "root__edit_save_cancel",
+            "id": "root__reject_cancel",
             "@metadata": {
               "extensions": {
                 "modalAction": "cancel"
@@ -259,12 +453,12 @@
           {
             "component": "Text",
             "id": "root__text_15",
-            "text": "Save edit",
+            "text": "Reject section",
             "variant": "body"
           },
           {
             "component": "Button",
-            "id": "root__edit_save_btn",
+            "id": "root__reject_btn",
             "@metadata": {
               "extensions": {
                 "modalAction": "save"
@@ -274,49 +468,101 @@
             "variant": "primary",
             "action": {
               "event": {
-                "name": "edit_save",
+                "name": "reject",
                 "context": {
                   "caseId": "CASE-001",
                   "sectionKey": {
                     "@path": "key"
                   },
-                  "text": {
-                    "@path": "draftText"
+                  "reasonCode": {
+                    "@path": "rejectReason/0"
+                  },
+                  "notes": {
+                    "@path": "rejectNotes"
                   }
                 }
               }
-            }
+            },
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "rejectReason"
+                    }
+                  }
+                },
+                "message": "Pick a reason."
+              },
+              {
+                "condition": {
+                  "@call": "or",
+                  "args": {
+                    "values": [
+                      {
+                        "@call": "not",
+                        "args": {
+                          "value": {
+                            "@call": "regex",
+                            "args": {
+                              "value": {
+                                "@call": "formatString",
+                                "args": {
+                                  "value": "${rejectReason/0}"
+                                }
+                              },
+                              "pattern": "^other$"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "@call": "required",
+                        "args": {
+                          "value": {
+                            "@path": "rejectNotes"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                "message": "Notes are required for Other."
+              }
+            ]
           },
           {
             "component": "Row",
-            "id": "root__row_7",
+            "id": "root__row_9",
             "children": [
-              "root__edit_save_cancel",
-              "root__edit_save_btn"
+              "root__reject_cancel",
+              "root__reject_btn"
             ],
             "justify": "end",
             "align": "stretch"
           },
           {
             "component": "Column",
-            "id": "root__column_3",
+            "id": "root__column_5",
             "children": [
               "root__text_13",
-              "root__edit_field",
-              "root__row_7"
+              "root__reject_reason",
+              "root__reject_notes",
+              "root__row_9"
             ],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Modal",
-            "id": "root__modal_2",
-            "trigger": "root__row_6",
-            "content": "root__column_3"
+            "id": "root__modal_1",
+            "trigger": "root__row_8",
+            "content": "root__column_5"
           },
           {
             "component": "Icon",
-            "id": "root__icon_4",
+            "id": "root__icon_6",
             "name": "refresh"
           },
           {
@@ -327,9 +573,9 @@
           },
           {
             "component": "Row",
-            "id": "root__row_8",
+            "id": "root__row_10",
             "children": [
-              "root__icon_4",
+              "root__icon_6",
               "root__text_16"
             ],
             "justify": "start",
@@ -349,11 +595,11 @@
           {
             "component": "TextField",
             "id": "root__instruction_field",
-            "label": "Instruction",
+            "label": "Instructions",
             "value": {
               "@path": "instruction"
             },
-            "variant": "shortText"
+            "variant": "longText"
           },
           {
             "component": "Text",
@@ -426,7 +672,7 @@
           },
           {
             "component": "Row",
-            "id": "root__row_9",
+            "id": "root__row_11",
             "children": [
               "root__regenerate_cancel",
               "root__regenerate_btn"
@@ -436,147 +682,10 @@
           },
           {
             "component": "Column",
-            "id": "root__column_4",
+            "id": "root__column_6",
             "children": [
               "root__text_17",
               "root__instruction_field",
-              "root__row_9"
-            ],
-            "justify": "start",
-            "align": "stretch"
-          },
-          {
-            "component": "Modal",
-            "id": "root__modal_3",
-            "trigger": "root__row_8",
-            "content": "root__column_4"
-          },
-          {
-            "component": "Icon",
-            "id": "root__icon_5",
-            "name": "close"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_20",
-            "text": "Reject",
-            "variant": "body"
-          },
-          {
-            "component": "Row",
-            "id": "root__row_10",
-            "children": [
-              "root__icon_5",
-              "root__text_20"
-            ],
-            "justify": "start",
-            "align": "center"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_21",
-            "text": {
-              "@call": "formatString",
-              "args": {
-                "value": "### Reject ${title}"
-              }
-            },
-            "variant": "body"
-          },
-          {
-            "component": "TextField",
-            "id": "root__reason_field",
-            "label": "Reason",
-            "value": {
-              "@path": "reason"
-            },
-            "variant": "shortText"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_22",
-            "text": "Cancel",
-            "variant": "body"
-          },
-          {
-            "component": "Button",
-            "id": "root__reject_cancel",
-            "@metadata": {
-              "extensions": {
-                "modalAction": "cancel"
-              }
-            },
-            "child": "root__text_22",
-            "variant": "borderless",
-            "action": {
-              "functionCall": {
-                "@call": "formatString",
-                "args": {
-                  "value": ""
-                }
-              }
-            }
-          },
-          {
-            "component": "Text",
-            "id": "root__text_23",
-            "text": "Reject section",
-            "variant": "body"
-          },
-          {
-            "component": "Button",
-            "id": "root__reject_btn",
-            "@metadata": {
-              "extensions": {
-                "modalAction": "save"
-              }
-            },
-            "child": "root__text_23",
-            "variant": "primary",
-            "action": {
-              "event": {
-                "name": "reject",
-                "context": {
-                  "caseId": "CASE-001",
-                  "sectionKey": {
-                    "@path": "key"
-                  },
-                  "reason": {
-                    "@path": "reason"
-                  }
-                }
-              }
-            },
-            "@checks": [
-              {
-                "condition": {
-                  "@call": "required",
-                  "args": {
-                    "value": {
-                      "@path": "reason"
-                    }
-                  }
-                },
-                "message": "Required."
-              }
-            ]
-          },
-          {
-            "component": "Row",
-            "id": "root__row_11",
-            "children": [
-              "root__reject_cancel",
-              "root__reject_btn"
-            ],
-            "justify": "end",
-            "align": "stretch"
-          },
-          {
-            "component": "Column",
-            "id": "root__column_5",
-            "children": [
-              "root__text_21",
-              "root__reason_field",
               "root__row_11"
             ],
             "justify": "start",
@@ -584,85 +693,116 @@
           },
           {
             "component": "Modal",
-            "id": "root__modal_4",
+            "id": "root__modal_2",
             "trigger": "root__row_10",
-            "content": "root__column_5"
+            "content": "root__column_6"
+          },
+          {
+            "component": "Row",
+            "id": "root__row_5",
+            "children": [
+              "root__approve_btn",
+              "root__approve_with_changes_btn",
+              "root__modal_1",
+              "root__modal_2"
+            ],
+            "justify": "start",
+            "align": "start"
           },
           {
             "component": "Icon",
-            "id": "root__icon_6",
-            "name": "check"
+            "id": "root__icon_7",
+            "name": "payment"
           },
           {
             "component": "Text",
-            "id": "root__text_24",
-            "text": "Approve",
+            "id": "root__text_20",
+            "text": {
+              "@path": "id"
+            },
             "variant": "body"
           },
           {
             "component": "Row",
-            "id": "root__row_12",
+            "id": "root__row_13",
             "children": [
-              "root__icon_6",
-              "root__text_24"
+              "root__icon_7",
+              "root__text_20"
             ],
             "justify": "start",
             "align": "center"
           },
           {
             "component": "Button",
-            "id": "root__approve_btn",
-            "child": "root__row_12",
-            "variant": "primary",
+            "id": "root__evidence_chip",
+            "@metadata": {
+              "extensions": {
+                "chip": true
+              }
+            },
+            "child": "root__row_13",
+            "variant": "borderless",
             "action": {
               "event": {
-                "name": "approve",
+                "name": "show_evidence",
                 "context": {
                   "caseId": "CASE-001",
                   "sectionKey": {
-                    "@path": "key"
+                    "@path": "section"
                   },
-                  "draftText": {
-                    "@path": "draftText"
+                  "evidenceId": {
+                    "@path": "id"
                   }
                 }
               }
-            },
-            "@checks": [
-              {
-                "condition": {
-                  "@call": "numeric",
-                  "args": {
-                    "value": {
-                      "@path": "unsupportedCount"
-                    },
-                    "max": 0
-                  }
-                },
-                "message": "Fix the unsupported claims before approving."
-              }
-            ]
+            }
           },
           {
             "component": "Row",
-            "id": "root__row_5",
-            "children": [
-              "root__modal_2",
-              "root__modal_3",
-              "root__modal_4",
-              "root__approve_btn"
-            ],
+            "id": "root__row_12",
+            "children": {
+              "path": "citations",
+              "componentId": "root__evidence_chip"
+            },
             "justify": "start",
-            "align": "start"
+            "align": "stretch"
+          },
+          {
+            "component": "Text",
+            "id": "root__text_21",
+            "text": {
+              "@path": "selectedEvidence/details"
+            },
+            "variant": "body"
+          },
+          {
+            "component": "Modal",
+            "id": "root__modal_3",
+            "trigger": "root__row_12",
+            "content": "root__text_21"
           },
           {
             "component": "Column",
-            "id": "root__column_2",
+            "id": "root__column_4",
+            "@metadata": {
+              "extensions": {
+                "accordionBody": true
+              }
+            },
             "children": [
-              "root__row_2",
-              "root__text_9",
-              "root__modal_1",
-              "root__row_5"
+              "root__narrative_field",
+              "root__row_5",
+              "root__modal_3"
+            ],
+            "justify": "start",
+            "align": "stretch"
+          },
+          {
+            "component": "Column",
+            "id": "root__column_3",
+            "children": [
+              "root__row_4",
+              "root__column_4"
             ],
             "justify": "start",
             "align": "stretch"
@@ -670,7 +810,12 @@
           {
             "component": "Card",
             "id": "root__section_card",
-            "child": "root__column_2"
+            "@metadata": {
+              "extensions": {
+                "accordion": true
+              }
+            },
+            "child": "root__column_3"
           },
           {
             "component": "List",
@@ -722,78 +867,19 @@
             "variant": "body"
           },
           {
-            "component": "Icon",
-            "id": "root__icon_7",
-            "name": "check"
-          },
-          {
-            "component": "Text",
-            "id": "root__text_25",
-            "text": "Assemble SAR",
-            "variant": "body"
-          },
-          {
-            "component": "Row",
-            "id": "root__row_13",
-            "children": [
-              "root__icon_7",
-              "root__text_25"
-            ],
-            "justify": "start",
-            "align": "center"
-          },
-          {
-            "component": "Button",
-            "id": "root__assemble_btn",
-            "child": "root__row_13",
-            "variant": "primary",
-            "action": {
-              "event": {
-                "name": "assemble",
-                "context": {
-                  "caseId": "CASE-001"
-                }
-              }
-            },
-            "@checks": [
-              {
-                "condition": {
-                  "@call": "numeric",
-                  "args": {
-                    "value": {
-                      "@path": "/progress/approved"
-                    },
-                    "min": 7
-                  }
-                },
-                "message": "Approve all 7 sections first."
-              }
-            ]
-          },
-          {
-            "component": "Column",
-            "id": "root__column_6",
-            "children": [
-              "root__progress_text",
-              "root__assemble_btn"
-            ],
-            "justify": "start",
-            "align": "stretch"
-          },
-          {
             "component": "Card",
             "id": "root__progress_card",
-            "child": "root__column_6"
+            "child": "root__progress_text"
           },
           {
             "component": "Text",
-            "id": "root__text_26",
+            "id": "root__text_22",
             "text": "## Audit log",
             "variant": "body"
           },
           {
             "component": "Text",
-            "id": "root__text_27",
+            "id": "root__text_23",
             "text": {
               "@path": "time"
             },
@@ -801,7 +887,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_28",
+            "id": "root__text_24",
             "text": {
               "@call": "formatString",
               "args": {
@@ -812,7 +898,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_29",
+            "id": "root__text_25",
             "@metadata": {
               "extensions": {
                 "hideWhenEmpty": true
@@ -827,8 +913,8 @@
             "component": "Column",
             "id": "root__column_8",
             "children": [
-              "root__text_28",
-              "root__text_29"
+              "root__text_24",
+              "root__text_25"
             ],
             "justify": "start",
             "align": "stretch",
@@ -841,7 +927,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_30",
+            "id": "root__text_26",
             "text": "Diff",
             "variant": "body"
           },
@@ -850,7 +936,7 @@
             "id": "root__row_14",
             "children": [
               "root__icon_8",
-              "root__text_30"
+              "root__text_26"
             ],
             "justify": "start",
             "align": "center"
@@ -884,7 +970,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_31",
+            "id": "root__text_27",
             "text": {
               "@call": "formatString",
               "args": {
@@ -895,7 +981,7 @@
           },
           {
             "component": "Text",
-            "id": "root__text_32",
+            "id": "root__text_28",
             "text": {
               "@call": "formatString",
               "args": {
@@ -908,15 +994,15 @@
             "component": "Column",
             "id": "root__column_9",
             "children": [
-              "root__text_31",
-              "root__text_32"
+              "root__text_27",
+              "root__text_28"
             ],
             "justify": "start",
             "align": "stretch"
           },
           {
             "component": "Modal",
-            "id": "root__modal_5",
+            "id": "root__modal_4",
             "trigger": "root__diff_btn",
             "content": "root__column_9"
           },
@@ -924,9 +1010,9 @@
             "component": "Row",
             "id": "root__audit_row",
             "children": [
-              "root__text_27",
+              "root__text_23",
               "root__column_8",
-              "root__modal_5"
+              "root__modal_4"
             ],
             "justify": "start",
             "align": "start"
@@ -945,7 +1031,7 @@
             "component": "Column",
             "id": "root__column_7",
             "children": [
-              "root__text_26",
+              "root__text_22",
               "root__list_2"
             ],
             "justify": "start",
@@ -1031,7 +1117,9 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             },
@@ -1114,7 +1202,9 @@
               "unsupportedCount": 1,
               "validationLabel": "1 unsupported claim",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "error"
             },
@@ -1212,7 +1302,9 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             },
@@ -1320,7 +1412,9 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             },
@@ -1412,7 +1506,9 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             },
@@ -1447,7 +1543,9 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             },
@@ -1539,14 +1637,16 @@
               "unsupportedCount": 0,
               "validationLabel": "Supported",
               "instruction": "",
-              "reason": "",
+              "edited": false,
+              "rejectReason": [],
+              "rejectNotes": "",
               "selectedEvidence": null,
               "statusIcon": "info"
             }
           ],
           "audit": [
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "who",
@@ -1557,11 +1657,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "what",
@@ -1572,11 +1672,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "when",
@@ -1587,11 +1687,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "where",
@@ -1602,11 +1702,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "why",
@@ -1617,11 +1717,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "how",
@@ -1632,11 +1732,11 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             },
             {
-              "ts": "2026-12-03T13:40:21+00:00",
+              "ts": "2026-12-03T13:51:46+00:00",
               "user": "demo.investigator",
               "case_id": "CASE-001",
               "section": "summary",
@@ -1647,7 +1747,7 @@
               "note": null,
               "model": "mock",
               "prompt_version": "sar-v1",
-              "time": "13:40:21",
+              "time": "13:51:46",
               "hasDiff": false
             }
           ],
@@ -1693,7 +1793,7 @@
         "surfaceId": "sar-CASE-001",
         "path": "/audit/7",
         "value": {
-          "ts": "2026-12-03T13:40:21+00:00",
+          "ts": "2026-12-03T13:51:46+00:00",
           "user": "demo.investigator",
           "case_id": "CASE-001",
           "section": "who",
@@ -1704,7 +1804,7 @@
           "note": null,
           "model": null,
           "prompt_version": null,
-          "time": "13:40:21",
+          "time": "13:51:46",
           "hasDiff": false
         }
       }

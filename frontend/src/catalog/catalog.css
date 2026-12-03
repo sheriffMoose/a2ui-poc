@@ -75,4 +75,30 @@
     display: flex;
     flex-direction: column-reverse;
   }
+
+  /* `layout: "stickyHeader"` Card: sticks under the top bar, above the scrolling cards; the page
+     background fills the gap above it so nothing shows through. Doubled class: beats HeroUI's
+     .card position in the same layer. */
+  .a2-sticky.a2-sticky {
+    position: sticky;
+    top: calc(var(--topbar-height, 0px) + 0.75rem);
+    z-index: 10;
+    box-shadow:
+      0 -0.75rem 0 0.75rem var(--background),
+      var(--surface-shadow);
+  }
+  .a2-condensed [data-validation] {
+    display: none;
+  }
+
+  /* Accordion header Row (`accordionHeader`): the whole row toggles the body. */
+  .a2-accordion-header {
+    cursor: pointer;
+    border-radius: 0.5rem;
+    user-select: none;
+  }
+  .a2-accordion-header:focus-visible {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 4px;
+  }
 }

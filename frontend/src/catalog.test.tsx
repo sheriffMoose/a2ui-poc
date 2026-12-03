@@ -126,7 +126,7 @@ it('modal closes after save and restores on cancel', async () => {
   const { getByText, findAllByRole, findByRole, queryByRole } = render(<App />);
   fireEvent.click(getByText('CASE-001'));
   const editWho = async () => {
-    fireEvent.click((await findAllByRole('button', { name: 'Edit' }))[0]);
+    fireEvent.click((await findAllByRole('button', { name: 'Regenerate' }))[0]);
     return (await findByRole('dialog')).querySelector('textarea')!;
   };
   let field = await editWho();
@@ -138,15 +138,15 @@ it('modal closes after save and restores on cancel', async () => {
   expect(field.value).toBe(original);
 
   fireEvent.change(field, { target: { value: 'saved text' } });
-  fireEvent.click(await findByRole('button', { name: 'Save edit' }));
+  fireEvent.click(await findByRole('button', { name: 'Regenerate section' }));
   await waitFor(() =>
     expect(send).toHaveBeenLastCalledWith({
       a2ui: [
         {
           version: '1.0',
           action: expect.objectContaining({
-            name: 'edit_save',
-            context: expect.objectContaining({ sectionKey: 'who', text: 'saved text' }),
+            name: 'regenerate',
+            context: expect.objectContaining({ sectionKey: 'who', instruction: 'saved text' }),
           }),
         },
       ],
@@ -252,4 +252,78 @@ it('builds a catalog with another id and an extra component', async () => {
   );
   expect((await findByTestId('banner')).textContent).toBe('extra component');
   expect(await findByText('hero text')).toBeTruthy();
+});
+
+const lastAction = () =>
+  (send.mock.lastCall![0].a2ui![0] as { action: { name: string; context: object } }).action;
+const textareas = (c: HTMLElement) => c.querySelectorAll('main textarea');
+
+it('sections are accordions that close on approve and reopen on click', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  send.mockResolvedValueOnce({ a2ui: fixture.approveWho, text: '' });
+  const { container, findByRole } = render(<App />);
+  fireEvent.click(await findByRole('button', { name: 'CASE-001' }));
+  await waitFor(() => expect(textareas(container)).toHaveLength(7)); // every section starts open
+  const who = await findByRole('button', { name: /^Who/, expanded: true });
+  fireEvent.click(approveButtons(container)[0]);
+  await waitFor(() => expect(textareas(container)).toHaveLength(6));
+  expect(who.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(who);
+  await waitFor(() => expect(textareas(container)).toHaveLength(7));
+});
+
+it('approve buttons follow inline edits', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  send.mockResolvedValue({ a2ui: [], text: '' });
+  const { container, findByRole, findAllByRole } = render(<App />);
+  fireEvent.click(await findByRole('button', { name: 'CASE-001' }));
+  await waitFor(() => expect(textareas(container)).toHaveLength(7));
+  const withChanges = () => findAllByRole('button', { name: 'Approve with changes' });
+  await waitFor(() => expect(approveButtons(container)[0]?.disabled).toBe(false));
+  expect((await withChanges())[0]).toHaveProperty('disabled', true);
+  const field = textareas(container)[0] as HTMLTextAreaElement;
+  fireEvent.change(field, { target: { value: `${field.value} Reviewed.` } });
+  await waitFor(() => expect(approveButtons(container)[0].disabled).toBe(true));
+  expect((await withChanges())[0]).toHaveProperty('disabled', false);
+  fireEvent.click((await withChanges())[0]);
+  await waitFor(() => expect(lastAction().name).toBe('approve_with_changes'));
+  expect(lastAction().context).toMatchObject({ sectionKey: 'who', text: `${field.value}` });
+});
+
+it('reject needs a reason, and notes when the reason is Other', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  send.mockResolvedValue({ a2ui: [], text: '' });
+  const { findByRole, findAllByRole } = render(<App />);
+  fireEvent.click(await findByRole('button', { name: 'CASE-001' }));
+  fireEvent.click((await findAllByRole('button', { name: 'Reject' }))[0]);
+  const dialog = await findByRole('dialog', { name: 'Reject Who' });
+  const save = await findByRole('button', { name: 'Reject section' });
+  expect(save).toHaveProperty('disabled', true); // no reason yet
+  const select = dialog.querySelector('select')!; // the Select's native form control
+  fireEvent.change(select, { target: { value: 'other' } });
+  await waitFor(() => expect(dialog.textContent).toContain('Notes are required for Other.'));
+  expect(save).toHaveProperty('disabled', true);
+  fireEvent.change(dialog.querySelector('textarea')!, { target: { value: 'Duplicate of how' } });
+  await waitFor(() => expect(save).toHaveProperty('disabled', false));
+  fireEvent.click(save);
+  await waitFor(() => expect(lastAction().name).toBe('reject'));
+  expect(lastAction().context).toMatchObject({ reasonCode: 'other', notes: 'Duplicate of how' });
+});
+
+it('the case header sticks and condenses once scrolled past', async () => {
+  send.mockResolvedValueOnce({ a2ui: fixture.open, text: '' });
+  const { findByRole, queryByRole, findByText } = render(<App />);
+  fireEvent.click(await findByRole('button', { name: 'CASE-001' }));
+  expect(await findByRole('heading', { name: 'Dana Whitfield' })).toBeTruthy();
+  expect(await findByRole('button', { name: 'Generate SAR narrative' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  Object.defineProperty(window, 'scrollY', { value: 400, configurable: true });
+  fireEvent.scroll(window);
+  expect(await findByText(/Dana Whitfield · structuring · 0 \/ 7 approved/)).toBeTruthy();
+  expect(queryByRole('heading', { name: 'Dana Whitfield' })).toBeNull();
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  fireEvent.scroll(window);
+  expect(await findByRole('heading', { name: 'Dana Whitfield' })).toBeTruthy();
 });

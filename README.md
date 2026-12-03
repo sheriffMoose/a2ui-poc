@@ -66,8 +66,8 @@ make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
 1. Open case 1 (structuring). The agent drafts all 7 sections.
 2. Show one draft with an unsupported claim. Its Approve button is blocked.
 3. Regenerate it with "only use cited deposits". It is now fully supported, so approve it.
-4. Edit the Why section (Edit opens a dialog) and approve it. The audit log's Diff button shows the diff.
-5. Approve the rest, then Assemble SAR and export the narrative + audit trail.
+4. Edit the Why text inline and click Approve with changes. The audit log shows the edit (Diff button) and the approve.
+5. Approve the rest (approved sections fold away), then Generate SAR narrative from the sticky case header and export the narrative + audit trail.
 6. Close with the architecture slide: the agent sends JSON from an approved catalog, rendered natively in React.
 
 In mock mode the unsupported draft in step 2 is the **What** section of `CASE-001`. The Export menu
@@ -79,7 +79,7 @@ in the top bar holds "Export narrative (MD)", "Export narrative (JSON)" and "Exp
 HeroUI renders the basic catalog: same agent JSON, bank design system (screenshots in
 [docs/screenshots](./docs/screenshots)).
 
-Known POC limits of the HeroUI catalog: Edit / Regenerate / Reject triggers put a `div` (Row) inside
+Known POC limits of the HeroUI catalog: Regenerate / Reject triggers put a `div` (Row) inside
 a `<button>`; the audit log shows raw action names (`approve_blocked_unsaved_edit`); the stock
 fallback for the 8 unused basic types is untested; a modal's Cancel restores only text fields
 directly in its content (not inside a nested List).

@@ -1,24 +1,45 @@
 import { Input, Label, TextArea, TextField as HeroTextField } from '@heroui/react';
 import { createComponentImplementation } from '@a2ui/react';
+import { extensionsOf } from './hints';
 import { TextFieldApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { weightStyle } from './hints';
 
 const TYPE = { number: 'number', obscured: 'password' } as const;
 
-/** Two-way bound: typing writes the bound data-model path through the binder's `setValue`. */
+/**
+ * Two-way bound: typing writes the bound data-model path through the binder's `setValue`.
+ * `editedFlag` + `savedPath` hints: typing also writes `editedFlag` = (value != `savedPath`'s
+ * value), so checks can compare the draft with the saved text (the basic catalog has no string
+ * equality function). The server resets the flag with every section item it sends.
+ */
 export const TextField = createComponentImplementation(
   TextFieldApi,
-  ({ props, accessibilityRef, validationErrorsRef }) => (
+  ({ props, accessibilityRef, validationErrorsRef, context, metadata }) => (
     <HeroTextField
       value={props.value ?? ''}
-      onChange={props.setValue}
+      onChange={(v) => {
+        props.setValue(v);
+        const { editedFlag, savedPath } = extensionsOf({ metadata });
+        if (typeof editedFlag === 'string' && typeof savedPath === 'string') {
+          const { dataContext } = context;
+          dataContext.set(
+            editedFlag,
+            v !== dataContext.dataModel.get(dataContext.resolvePath(savedPath)),
+          );
+        }
+      }}
       isInvalid={props.isValid === false}
       style={weightStyle(props.weight)}
       className="w-full"
     >
       <Label>{props.label}</Label>
       {props.variant === 'longText' ? (
-        <TextArea ref={accessibilityRef} rows={10} placeholder={props.placeholder} />
+        <TextArea
+          ref={accessibilityRef}
+          rows={3}
+          placeholder={props.placeholder}
+          className="[field-sizing:content]"
+        />
       ) : (
         <Input
           ref={accessibilityRef}

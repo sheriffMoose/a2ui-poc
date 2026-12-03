@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 MAX_TEXT = 20_000
+REJECT_REASONS = store.REJECT_REASONS
 
 
 class ActionContext(BaseModel):
@@ -25,12 +26,21 @@ class ActionContext(BaseModel):
     text: str | None = Field(None, max_length=MAX_TEXT)
     draftText: str | None = Field(None, max_length=MAX_TEXT)  # approve: the unsaved editor text
     instruction: str | None = Field(None, max_length=MAX_TEXT)
-    reason: str | None = Field(None, max_length=MAX_TEXT)
+    reasonCode: str | None = None  # reject: a REJECT_REASONS key
+    notes: str | None = Field(None, max_length=MAX_TEXT)  # reject: required for "other"
     evidenceId: str | None = None
 
 
 class Action(BaseModel):
-    name: Literal["approve", "edit_save", "regenerate", "reject", "show_evidence", "assemble"]
+    name: Literal[
+        "approve",
+        "approve_with_changes",
+        "edit_save",
+        "regenerate",
+        "reject",
+        "show_evidence",
+        "assemble",
+    ]
     surfaceId: str
     sourceComponentId: str
     timestamp: str
@@ -63,7 +73,9 @@ def build_section(key: str, case_id: str, text: str, claims: list[dict]) -> dict
         "unsupportedCount": bad,
         "validationLabel": "Supported" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}",
         "instruction": "",
-        "reason": "",
+        "edited": False,  # draftText != text; the client sets it while typing
+        "rejectReason": [],
+        "rejectNotes": "",
         "selectedEvidence": None,
     }
     return section | {"statusIcon": ui.status_icon(section)}
@@ -126,17 +138,21 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         if action.name == "show_evidence" and record is None:
             raise ValueError(f"evidence {eid!r} is not in case {case_id}")
         ctx = action.context
-        if action.name == "edit_save" and ctx.text is None:
-            raise ValueError("edit_save needs text")
+        if action.name in ("edit_save", "approve_with_changes") and ctx.text is None:
+            raise ValueError(f"{action.name} needs text")
         if action.name == "regenerate" and not (ctx.instruction or "").strip():
             raise ValueError("regenerate needs a non-empty instruction")
-        if action.name == "reject" and not (ctx.reason or "").strip():
-            raise ValueError("reject needs a non-empty reason")
+        if action.name == "reject" and ctx.reasonCode not in REJECT_REASONS:
+            raise ValueError(f"reject needs a reason code in {list(REJECT_REASONS)}")
+        if action.name == "reject" and ctx.reasonCode == "other" and not (ctx.notes or "").strip():
+            raise ValueError("reject with reason other needs notes")
     except (ValidationError, ValueError) as e:
         return reject(conn, raw, e)
 
     if action.name == "assemble":
         return assemble(conn, case_id, sections)
+    if action.name == "approve_with_changes":
+        return approve_with_changes(conn, case_id, sections, index, ctx.text)
     if action.name == "show_evidence":
         # Only the modal's data: sending the whole item would reset the unsaved inputs.
         row = store.log_action(conn, case_id=case_id, section=key, action="show_evidence", note=eid)
@@ -201,7 +217,7 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
         section["statusIcon"] = ui.status_icon(section)
         row = store.log_action(
             conn, case_id=case_id, section=key, action="reject", before=before, after="rejected",
-            note=ctx.reason,
+            note=": ".join(filter(None, [ctx.reasonCode, (ctx.notes or "").strip()])),
         )  # fmt: skip
     store.save_section(conn, case_id, section)
     sections[index] = section  # edit/regenerate replace the item
@@ -213,6 +229,39 @@ def handle(conn: sqlite3.Connection, raw: dict) -> list[dict]:
             ui.update(case_id, f"/sections/{index}/{k}", section[k])
             for k in ("status", "statusIcon")
         ]
+    if latest_assembly(conn, case_id):
+        updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
+    return updates
+
+
+def approve_with_changes(
+    conn: sqlite3.Connection, case_id: str, sections: list[dict], index: int, text: str
+) -> list[dict]:
+    """Saves `text` (audited edit with diff), then approves it if fully supported, else blocks."""
+    old = sections[index]
+    key, before = old["key"], old["text"]
+    section = build_section(
+        key, case_id, text, validator.validate(text, store.get_case(conn, case_id))
+    )
+    rows = [
+        store.log_action(conn, case_id=case_id, section=key, action="edit", before=before,
+                         after=text, diff=text_diff(before, text))
+    ]  # fmt: skip
+    if section["unsupportedCount"] == 0:
+        section["status"] = "approved"
+        section["statusIcon"] = ui.status_icon(section)
+        rows.append(store.log_action(conn, case_id=case_id, section=key, action="approve",
+                                     before="draft", after="approved"))  # fmt: skip
+    else:
+        rows.append(store.log_action(conn, case_id=case_id, section=key, action="approve_blocked",
+                                     note=section["validationLabel"]))  # fmt: skip
+    store.save_section(conn, case_id, section)
+    sections[index] = section
+    first = audit_index(conn, case_id) - len(rows) + 1
+    updates = [
+        ui.update(case_id, f"/sections/{index}", section),
+        ui.update(case_id, "/progress", ui.progress(sections)),
+    ] + [ui.update(case_id, f"/audit/{first + i}", ui.audit_item(r)) for i, r in enumerate(rows)]
     if latest_assembly(conn, case_id):
         updates.append(ui.update(case_id, "/assembled", {"markdown": ""}))  # preview is stale
     return updates

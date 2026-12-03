@@ -11,7 +11,7 @@ const CHIP = 'h-6 rounded-full bg-surface-secondary px-2.5 text-xs tabular-nums 
 export const Button = createComponentImplementation(ButtonApi, (p) => {
   const { props, buildChild, validationErrorsRef } = p;
   const { open, close } = useContext(ModalContext);
-  const { hideWhenDisabled, chip, modalAction } = extensionsOf(p);
+  const { hideWhenDisabled, chip, modalAction, quietChecks } = extensionsOf(p);
   const disabled = props.isValid === false;
   if (disabled && hideWhenDisabled) return null;
   const errors = disabled ? props.validationErrors : undefined;
@@ -30,8 +30,13 @@ export const Button = createComponentImplementation(ButtonApi, (p) => {
       >
         {props.child && renderChild(buildChild, props.child)}
       </HeroButton>
+      {/* `quietChecks`: the reason stays available to assistive tech and as a tooltip only. */}
       {errors?.length && !hideWhenDisabled ? (
-        <span ref={validationErrorsRef} className="text-xs text-muted">
+        <span
+          ref={validationErrorsRef}
+          data-validation
+          className={quietChecks ? 'sr-only' : 'w-0 text-xs whitespace-nowrap text-muted'}
+        >
           {errors.join(' ')}
         </span>
       ) : null}

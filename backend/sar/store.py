@@ -8,6 +8,15 @@ from sar.seed import SEED_PATH
 
 DEMO_USER = "demo.investigator"
 SECTION_KEYS = ["who", "what", "when", "where", "why", "how", "summary"]
+
+# Reject reason codes (the order is the dropdown order) -> labels.
+REJECT_REASONS = {
+    "unsupported": "Unsupported by evidence",
+    "incorrect": "Factually incorrect",
+    "missing": "Missing information",
+    "tone": "Wrong tone or wording",
+    "other": "Other",
+}
 AUDIT_FIELDS = [
     "ts", "user", "case_id", "section", "action", "before", "after", "diff", "note", "model",
     "prompt_version",

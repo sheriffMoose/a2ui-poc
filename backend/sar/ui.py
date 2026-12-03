@@ -16,10 +16,19 @@ from a2ui.builder.v1_0 import (
     Row,
     Text,
 )
-from a2ui.builder.v1_0.catalogs.basic import Numeric, Required, TextField
+from a2ui.builder.v1_0.catalogs.basic import (
+    ChoicePicker,
+    ChoicePickerOption,
+    Not,
+    Numeric,
+    Or,
+    Regex,
+    Required,
+    TextField,
+)
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
-from sar.store import SECTION_KEYS
+from sar.store import REJECT_REASONS, SECTION_KEYS
 
 CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 TOTAL_SECTIONS = len(SECTION_KEYS)
@@ -79,23 +88,28 @@ LOCAL_ONLY = Action(function_call=FormatString(value=""))
 
 
 def input_modal(
-    case_id: str, name: str, icon: str, trigger: str, field: TextField, save: str, **context
+    case_id: str,
+    name: str,
+    icon: str,
+    trigger: str,
+    fields: list,
+    save: str,
+    checks=None,
+    **context,
 ) -> Modal:
-    """A trigger button opening `field` with Save (sends `name`) and Cancel (restores the field)."""
+    """A trigger button opening `fields` with Save (sends `name`) and Cancel (restores them)."""
     ctx = {"caseId": case_id, "sectionKey": DataBinding(path="key")} | context
-    path = field.value.path
-    # Regenerate and reject need input: Save stays disabled while it is empty.
-    checks = (
-        [CheckRule(condition=Required(value=DataBinding(path=path)), message="Required.")]
-        if name != "edit_save"
-        else None
-    )
+    path = fields[0].value.path
+    # Save stays disabled while the first field is empty (unless `checks` says otherwise).
+    checks = checks or [
+        CheckRule(condition=Required(value=DataBinding(path=path)), message="Required.")
+    ]
     return Modal(
         trigger=label(icon, trigger),
         content=Column(
             children=[
                 Text(text=FormatString(value=f"### {trigger} ${{title}}")),
-                field,
+                *fields,
                 Row(
                     justify="end",
                     children=[
@@ -132,25 +146,61 @@ def create_surface(
         "totalSuspicious": summary["total_suspicious"],
         "dateRange": f"{summary['date_from']} to {summary['date_to']}",
     }
+    generate = Button(
+        id="assemble_btn",
+        child=label("send", "Generate SAR narrative"),
+        variant="primary",
+        # Enabled only when every section is approved; the server re-checks.
+        checks=[
+            CheckRule(
+                condition=Numeric(value=DataBinding(path="/progress/approved"), min=TOTAL_SECTIONS),
+                message=f"Approve all {TOTAL_SECTIONS} sections first.",
+            )
+        ],
+        action=Action(event=ActionEvent(name="assemble", context={"caseId": case_id})),
+    )
+    # Sticks under the top bar; past its full height it shows only the condensed line.
     header = Card(
         id="header",
-        child=Column(
+        extensions={"layout": "stickyHeader"},
+        child=Row(
+            align="center",
             children=[
-                Text(text=f"# {case_data['subject']}"),
-                Row(
+                Column(
+                    weight=1,
                     children=[
-                        Text(text=f"Typology: **{case_data['typology']}**", variant="caption"),
-                        Text(text=f"Alerts: {', '.join(case_data['alertIds'])}", variant="caption"),
                         Text(
-                            text=f"Total suspicious: USD {case_data['totalSuspicious']:,.2f}",
-                            variant="caption",
+                            id="header_condensed",
+                            text=FormatString(
+                                value=f"**{case_id}** · ${{/case/subject}} · ${{/case/typology}}"
+                                f" · ${{/progress/approved}} / {TOTAL_SECTIONS} approved"
+                            ),
+                            extensions={"stickyPart": "condensed"},
                         ),
-                        Text(text=f"Period: {case_data['dateRange']}", variant="caption"),
-                    ]
+                        Column(
+                            extensions={"stickyPart": "full"},
+                            children=[
+                                Text(text=f"# {case_data['subject']}"),
+                                Row(
+                                    children=[
+                                        Text(text=f"{case_id} · Typology: **{case_data['typology']}**",
+                                             variant="caption"),
+                                        Text(text=f"Alerts: {', '.join(case_data['alertIds'])}",
+                                             variant="caption"),
+                                        Text(text="Total suspicious: USD "
+                                             f"{case_data['totalSuspicious']:,.2f}", variant="caption"),
+                                        Text(text=f"Period: {case_data['dateRange']}",
+                                             variant="caption"),
+                                    ]
+                                ),
+                            ],
+                        ),
+                    ],
                 ),
-            ]
+                generate,
+            ],
         ),
-    )
+    )  # fmt: skip
     # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
     chip = Button(
         id="evidence_chip",
@@ -168,101 +218,144 @@ def create_surface(
             )
         ),
     )
+    section_ctx = {"caseId": case_id, "sectionKey": DataBinding(path="key")}
     approve = Button(
         id="approve_btn",
         child=label("check", "Approve"),
         variant="primary",
-        # Disabled while any claim is unsupported; the server re-checks.
+        # Only for unchanged, fully supported text; the server re-checks both.
         checks=[
             CheckRule(
                 condition=Numeric(value=DataBinding(path="unsupportedCount"), max=0),
                 message="Fix the unsupported claims before approving.",
-            )
+            ),
+            CheckRule(
+                condition=Not(value=DataBinding(path="edited")),
+                message="The text has changes: use Approve with changes.",
+            ),
         ],
         action=Action(
             event=ActionEvent(
                 name="approve",
-                context={
-                    "caseId": case_id,
-                    "sectionKey": DataBinding(path="key"),
-                    # The server refuses an approve over unsaved edits.
-                    "draftText": DataBinding(path="draftText"),
-                },
+                # The server refuses an approve over unsaved edits.
+                context=section_ctx | {"draftText": DataBinding(path="draftText")},
             )
         ),
     )
+    approve_changes = Button(
+        id="approve_with_changes_btn",
+        child=label("edit", "Approve with changes"),
+        # Only once the text differs from the saved text (`edited`, set by the editor).
+        checks=[CheckRule(condition=DataBinding(path="edited"), message="No changes yet.")],
+        extensions={"quietChecks": True},
+        action=Action(
+            event=ActionEvent(
+                name="approve_with_changes",
+                context=section_ctx | {"text": DataBinding(path="draftText")},
+            )
+        ),
+    )
+    reasons = [ChoicePickerOption(label=v, value=k) for k, v in REJECT_REASONS.items()]
+    reject = input_modal(
+        case_id,
+        "reject",
+        "close",
+        "Reject",
+        [
+            ChoicePicker(
+                id="reject_reason",
+                label="Reason",
+                options=reasons,
+                value=DataBinding(path="rejectReason"),
+                variant="mutuallyExclusive",
+            ),
+            TextField(
+                id="reject_notes",
+                label="Notes",
+                value=DataBinding(path="rejectNotes"),
+                variant="longText",
+            ),
+        ],
+        "Reject section",
+        checks=[
+            CheckRule(
+                condition=Required(value=DataBinding(path="rejectReason")), message="Pick a reason."
+            ),
+            CheckRule(
+                condition=Or(
+                    values=[
+                        Not(
+                            value=Regex(
+                                value=FormatString(value="${rejectReason/0}"), pattern="^other$"
+                            )
+                        ),
+                        Required(value=DataBinding(path="rejectNotes")),
+                    ]
+                ),
+                message="Notes are required for Other.",
+            ),
+        ],
+        reasonCode=DataBinding(path="rejectReason/0"),
+        notes=DataBinding(path="rejectNotes"),
+    )
+    regenerate = input_modal(
+        case_id,
+        "regenerate",
+        "refresh",
+        "Regenerate",
+        [
+            TextField(
+                id="instruction_field",
+                label="Instructions",
+                value=DataBinding(path="instruction"),
+                variant="longText",
+            )
+        ],
+        "Regenerate section",
+        instruction=DataBinding(path="instruction"),
+    )
     section_card = Card(
         id="section_card",
+        extensions={"accordion": True},
         child=Column(
             children=[
+                # Always visible; a click toggles the body. Closes itself once approved.
                 Row(
                     align="center",
+                    extensions={"accordionHeader": True},
                     children=[
                         Text(text=FormatString(value="## ${title}"), weight=1),
                         Icon(name=DataBinding(path="statusIcon")),
                         Text(text=DataBinding(path="validationLabel"), variant="caption"),
-                        Text(text=DataBinding(path="status"), variant="caption"),
-                    ]
+                        Text(text=DataBinding(path="status"), variant="caption",
+                             extensions={"collapseWhen": "approved"}),
+                    ],
                 ),
-                Text(text=DataBinding(path="text")),
-                # A chip click opens the modal and sends show_evidence to fill selectedEvidence.
-                Modal(
-                    trigger=Row(children=DynamicChildList(path="citations", template=chip)),
-                    content=Text(text=DataBinding(path="selectedEvidence/details")),
-                ),
-                # Approve last: its validation message shows under it without pushing the others.
-                Row(
-                    align="start",
+                Column(
+                    extensions={"accordionBody": True},
                     children=[
-                        input_modal(
-                            case_id, "edit_save", "edit", "Edit",
-                            TextField(id="edit_field", label="Section text",
-                                      value=DataBinding(path="draftText"), variant="longText"),
-                            "Save edit", text=DataBinding(path="draftText"),
+                        # Always editable; typing sets `edited` (draftText != text) on the client.
+                        TextField(id="narrative_field", label="Narrative",
+                                  value=DataBinding(path="draftText"), variant="longText",
+                                  extensions={"editedFlag": "edited", "savedPath": "text"}),
+                        # Top-aligned: a disabled button's reason shows under it.
+                        Row(align="start", children=[approve, approve_changes, reject, regenerate]),
+                        # A chip click opens the modal and sends show_evidence.
+                        Modal(
+                            trigger=Row(children=DynamicChildList(path="citations", template=chip)),
+                            content=Text(text=DataBinding(path="selectedEvidence/details")),
                         ),
-                        input_modal(
-                            case_id, "regenerate", "refresh", "Regenerate",
-                            TextField(id="instruction_field", label="Instruction",
-                                      value=DataBinding(path="instruction")),
-                            "Regenerate section", instruction=DataBinding(path="instruction"),
-                        ),
-                        input_modal(
-                            case_id, "reject", "close", "Reject",
-                            TextField(id="reason_field", label="Reason",
-                                      value=DataBinding(path="reason")),
-                            "Reject section", reason=DataBinding(path="reason"),
-                        ),
-                        approve,
-                    ]
+                    ],
                 ),
             ]
         ),
     )  # fmt: skip
     progress_card = Card(
         id="progress_card",
-        child=Column(
-            children=[
-                Text(
-                    id="progress_text",
-                    text=DataBinding(path="/progress/label"),
-                    extensions={"progressBar": True},
-                ),
-                Button(
-                    id="assemble_btn",
-                    child=label("check", "Assemble SAR"),
-                    variant="primary",
-                    # Enabled only when every section is approved; the server re-checks.
-                    checks=[
-                        CheckRule(
-                            condition=Numeric(
-                                value=DataBinding(path="/progress/approved"), min=TOTAL_SECTIONS
-                            ),
-                            message=f"Approve all {TOTAL_SECTIONS} sections first.",
-                        )
-                    ],
-                    action=Action(event=ActionEvent(name="assemble", context={"caseId": case_id})),
-                ),
-            ]
+        child=Text(
+            id="progress_text",
+            text=DataBinding(path="/progress/label"),
+            extensions={"progressBar": True},
         ),
     )
     audit_row = Row(

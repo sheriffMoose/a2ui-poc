@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Card as HeroCard, ProgressBar } from '@heroui/react';
 import { createComponentImplementation, useMarkdownRenderer } from '@a2ui/react';
 import { TextApi } from '@a2ui/web_core/catalogs/basic/v1';
 import { extensionsOf, weightStyle } from './hints';
+import { AccordionContext, hiddenByStickyPart, StickyContext } from './layout';
 
 /** Markdown through the app's renderer (MarkdownContext), which sanitizes and strips links/images. */
 export const Text = createComponentImplementation(TextApi, (p) => {
@@ -17,7 +18,14 @@ export const Text = createComponentImplementation(TextApi, (p) => {
       live = false;
     };
   }, [render, text]);
-  const { hideWhenEmpty, progressBar, card } = extensionsOf(p);
+  const { hideWhenEmpty, progressBar, card, collapseWhen, stickyPart } = extensionsOf(p);
+  // `collapseWhen`: closes its accordion Card whenever the text becomes that value (e.g. approved).
+  const accordion = useContext(AccordionContext);
+  const collapse = collapseWhen !== undefined && text === collapseWhen;
+  useEffect(() => {
+    if (collapse) accordion?.collapse();
+  }, [collapse]); // eslint-disable-line react-hooks/exhaustive-deps -- only on the change
+  if (hiddenByStickyPart(stickyPart, useContext(StickyContext))) return null;
   if (hideWhenEmpty && !text.trim()) return null;
   const caption = props.variant === 'caption';
   const body = (

@@ -73,3 +73,29 @@ def test_only_enum_icon_names(db):
     assert {"@path": "statusIcon"} in names
     assert {s["statusIcon"] for s in cs["dataModel"]["sections"]} <= enum
     assert all("time" in r and "hasDiff" in r for r in cs["dataModel"]["audit"])
+
+
+def test_sticky_header_accordion_and_footer(db):
+    cs = surface(db)["createSurface"]
+    comps = {c["id"]: c for c in cs["components"]}
+    ext = {i: c.get("@metadata", {}).get("extensions", {}) for i, c in comps.items()}
+    header = comps["root__header"]
+    assert ext["root__header"] == {"layout": "stickyHeader"}
+    generate = comps["root__assemble_btn"]
+    assert generate["variant"] == "primary" and generate["action"]["event"]["name"] == "assemble"
+    assert "root__progress_card" in comps and "assemble" not in str(comps["root__progress_card"])
+    assert header["component"] == "Card"
+    assert ext["root__section_card"] == {"accordion": True}
+    editor = comps["root__narrative_field"]
+    assert editor["component"] == "TextField" and editor["value"] == {"@path": "draftText"}
+    assert ext["root__narrative_field"] == {"editedFlag": "edited", "savedPath": "text"}
+    names = {
+        c["action"]["event"]["name"]
+        for c in comps.values()
+        if c["component"] == "Button" and "event" in c.get("action", {})
+    }
+    assert {"approve", "approve_with_changes", "reject", "regenerate"} <= names
+    assert "edit_save" not in names
+    picker = next(c for c in comps.values() if c["component"] == "ChoicePicker")
+    assert [o["value"] for o in picker["options"]] == list(actions.REJECT_REASONS)
+    assert all(s["edited"] is False for s in cs["dataModel"]["sections"])

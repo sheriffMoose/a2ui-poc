@@ -35,7 +35,8 @@ function* subtree(
  *   as-is; each Button opens the modal after dispatching its own action;
  * - otherwise (e.g. Row[Icon, Text]): the Modal wraps the trigger in its own HeroUI button.
  * Content: a Button tagged `modalAction: "save"` closes it after its action; `"cancel"` and any
- * other dismissal (Esc, backdrop, close icon) restore the content's TextField values first.
+ * other dismissal (Esc, backdrop, close icon) restore the content's TextField and ChoicePicker
+ * values first.
  */
 export const Modal = createComponentImplementation(ModalApi, ({ props, buildChild, context }) => {
   const [isOpen, setOpen] = useState(false);
@@ -46,7 +47,10 @@ export const Modal = createComponentImplementation(ModalApi, ({ props, buildChil
 
   const open = () => {
     // Snapshot the bound fields so Cancel can undo typing (a client-side data-model write).
-    saved.current = ofType(componentModel.properties.content, 'TextField')
+    saved.current = [
+      ...ofType(componentModel.properties.content, 'TextField'),
+      ...ofType(componentModel.properties.content, 'ChoicePicker'),
+    ]
       .map((m) => m.properties.value?.['@path'])
       .filter((p): p is string => typeof p === 'string')
       .map((p) => dataContext.resolvePath(p))

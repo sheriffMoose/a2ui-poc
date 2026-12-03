@@ -146,7 +146,8 @@ def test_approve_with_unsaved_edit_is_blocked(db):
 def test_oversized_edit_rejected(db):
     assert_rejected(db, act(name="edit_save", text="x" * 20_001))
     assert_rejected(db, act(name="regenerate", instruction="x" * 20_001))
-    assert_rejected(db, act(name="reject", reason="x" * 20_001))
+    assert_rejected(db, act(name="reject", reasonCode="other", notes="x" * 20_001))
+    assert_rejected(db, act(name="approve_with_changes", text="x" * 20_001))
 
 
 def test_show_evidence_not_cited_in_section_rejected(db):
@@ -218,15 +219,17 @@ def test_regenerate_case1_what_becomes_supported(db):
 
 
 def test_reject_requires_reason(db):
-    for reason in ("", "   ", None):
-        extra = {} if reason is None else {"reason": reason}
+    for extra in ({}, {"reasonCode": ""}, {"reasonCode": "nope"}, {"reasonCode": "other"},
+                  {"reasonCode": "other", "notes": "  "}):  # fmt: skip
         assert_rejected(db, act(name="reject", **extra))
     assert_rejected(db, act(name="regenerate", instruction=" "))
-    msgs = actions.handle(db, act(name="reject", reason="Wrong amounts"))
+    msgs = actions.handle(db, act(name="reject", reasonCode="other", notes="Wrong amounts"))
     assert paths(msgs)["/sections/0"]["status"] == "rejected"
     assert paths(msgs)["/progress"]["approved"] == 0
     row = store.audit_rows(db, "CASE-001")[-1]
-    assert (row["action"], row["note"]) == ("reject", "Wrong amounts")
+    assert (row["action"], row["note"]) == ("reject", "other: Wrong amounts")
+    actions.handle(db, act(name="reject", section="what", reasonCode="incorrect"))
+    assert store.audit_rows(db, "CASE-001")[-1]["note"] == "incorrect"
     actions.handle(db, act(name="edit_save", text="Fixed [KYC-S001]."))
     assert section(db, "who")["status"] == "draft"
 
@@ -235,7 +238,7 @@ def test_updates_touch_only_that_section(db):
     for name, extra in [
         ("edit_save", {"text": "x [TXN-000001]."}),
         ("regenerate", {"instruction": "again"}),
-        ("reject", {"reason": "no"}),
+        ("reject", {"reasonCode": "tone"}),
     ]:
         n = len(store.audit_rows(db, "CASE-001"))
         got = set(paths(actions.handle(db, act(name=name, section="when", **extra))))
@@ -320,7 +323,7 @@ def test_status_icon_values(db):
     assert sections["who"]["statusIcon"] == "info"  # draft, supported
     assert sections["what"]["statusIcon"] == "error"  # 1 unsupported claim
     assert paths(actions.handle(db, act()))["/sections/0/statusIcon"] == "check"
-    msgs = actions.handle(db, act(name="reject", section="when", reason="Wrong dates"))
+    msgs = actions.handle(db, act(name="reject", section="when", reasonCode="missing"))
     assert paths(msgs)["/sections/2"]["statusIcon"] == "close"
 
 
@@ -332,3 +335,31 @@ def test_audit_rows_have_time_and_hasdiff(db):
     n = next_audit(db)
     row = paths(actions.handle(db, act(name="edit_save", section="what", text=text)))[n]
     assert row["hasDiff"] is True and row["time"] == row["ts"][11:19]
+
+
+def test_approve_with_changes_saves_then_approves(db):
+    text = section(db, "why")["text"] + " Reviewed by investigator."
+    n = len(store.audit_rows(db, "CASE-001"))
+    msgs = actions.handle(db, act(name="approve_with_changes", section="why", text=text))
+    validate_payload([BasicCatalog()], msgs)
+    up = paths(msgs)
+    assert up["/sections/4"]["status"] == "approved" and up["/sections/4"]["text"] == text
+    assert up["/sections/4"]["draftText"] == text and up["/sections/4"]["edited"] is False
+    assert up["/progress"]["approved"] == 1
+    assert [up[f"/audit/{n}"]["action"], up[f"/audit/{n + 1}"]["action"]] == ["edit", "approve"]
+    assert (
+        up[f"/audit/{n}"]["hasDiff"] and "+Reviewed by investigator." in up[f"/audit/{n}"]["diff"]
+    )
+
+
+def test_approve_with_changes_unsupported_stays_draft(db):
+    text = section(db, "what")["text"] + " Noted."  # still 1 unsupported claim
+    n = len(store.audit_rows(db, "CASE-001"))
+    up = paths(actions.handle(db, act(name="approve_with_changes", section="what", text=text)))
+    assert up["/sections/1"]["status"] == "draft" and up["/sections/1"]["unsupportedCount"] == 1
+    assert [up[f"/audit/{n}"]["action"], up[f"/audit/{n + 1}"]["action"]] == [
+        "edit",
+        "approve_blocked",
+    ]
+    assert up[f"/audit/{n + 1}"]["note"] == "1 unsupported claim"
+    assert_rejected(db, act(name="approve_with_changes", section="what"))  # no text
