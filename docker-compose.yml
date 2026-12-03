@@ -1,19 +1,90 @@
+# Prompt 5: one container per agent, so `docker compose stop adverse_media_agent` takes one down.
+# Same backend image four ways. Only the orchestrator (and prompt-4's sar) publish a port: the
+# browser talks to them alone; the specialists are reachable only on the compose network.
+x-agent: &agent
+  build: ./backend
+  volumes: ["aml-data:/data"] # one aml.db, written by every agent (audit, marks, adjudications...)
+  restart: "no"
+
+x-env: &env
+  AML_DB: /data/aml.db
+  LLM_MODE: ${LLM_MODE:-mock}
+  LLM_MODEL: ${LLM_MODEL:-}
+  OPENAI_API_BASE: ${OPENAI_API_BASE:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
 services:
-  backend:
-    build: ./backend
-    ports: ["8000:8000"]
+  orchestrator:
+    <<: *agent
+    command: ["python", "-m", "app.aml.orchestrator"]
+    ports: ["10100:10100"]
     environment:
+      <<: *env
+      PORT: "10100"
+      # Its card keeps http://localhost:10100/ (no PUBLIC_URL): the browser reads it on the host.
+      AGENT_CARDS: >-
+        {"screening": "http://screening_agent:10101/.well-known/agent-card.json",
+        "kyc": "http://kyc_agent:10102/.well-known/agent-card.json",
+        "adverse_media": "http://adverse_media_agent:10103/.well-known/agent-card.json"}
+    healthcheck: &health
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/.well-known/agent-card.json')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  screening_agent:
+    <<: *agent
+    command: ["python", "-m", "app.aml.screening"]
+    environment:
+      <<: *env
+      PORT: "10101"
+      # The card's interface URL: the orchestrator's allowlist checks it has the card's origin.
+      PUBLIC_URL: http://screening_agent:10101/
+    healthcheck: *health
+
+  kyc_agent:
+    <<: *agent
+    command: ["python", "-m", "app.aml.kyc"]
+    environment:
+      <<: *env
+      PORT: "10102"
+      PUBLIC_URL: http://kyc_agent:10102/
+    healthcheck: *health
+
+  adverse_media_agent:
+    <<: *agent
+    command: ["python", "-m", "app.aml.adverse_media"]
+    environment:
+      <<: *env
+      PORT: "10103"
+      PUBLIC_URL: http://adverse_media_agent:10103/
+    healthcheck: *health
+
+  # Prompt 4's SAR review (own SQLite file inside the container).
+  sar:
+    build: ./backend
+    command: ["python", "-m", "app.sar"]
+    ports: ["10002:10002"]
+    environment:
+      PORT: "10002"
       LLM_MODE: ${LLM_MODE:-mock}
       LLM_MODEL: ${LLM_MODEL:-}
       OPENAI_API_BASE: ${OPENAI_API_BASE:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    healthcheck: *health
+
   frontend:
     build:
       context: ./frontend
       args:
-        # The browser on the host calls the backend's published port, not the compose network.
-        VITE_AGENT_URL: http://localhost:8000/sar
-        VITE_ORCHESTRATOR_URL: http://localhost:8000/aml/orchestrator
+        # Baked into the bundle: the browser on the host calls the published ports.
+        VITE_AGENT_URL: http://localhost:10002
+        VITE_ORCHESTRATOR_URL: http://localhost:10100
     ports: ["5180:5180"]
-    depends_on: [backend]
+    depends_on: [orchestrator, sar]
+
+volumes:
+  aml-data:

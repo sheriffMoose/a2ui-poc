@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { ORCHESTRATOR } from './e2e/agents.ts';
 
 // Own ports and fresh SQLite files, so the run never touches a dev server, sar.db or aml.db.
 // Set once in the main process; workers inherit it instead of making their own.
@@ -12,7 +13,18 @@ const SAR = `${BACKEND}/sar`;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
-  use: { baseURL: 'http://localhost:5184', viewport: { width: 1280, height: 900 } },
+  use: { viewport: { width: 1280, height: 900 } },
+  projects: [
+    // Prompt 4 (SAR review) against main.py.
+    { name: 'sar', testMatch: 'demo.spec.ts', use: { baseURL: 'http://localhost:5184' } },
+    // Prompt 5: the spec spawns its own standalone agents (e2e/agents.ts); Vite on :5203 talks
+    // to that orchestrator. Its single-process check uses main.py through :5184.
+    {
+      name: 'workspace',
+      testMatch: 'workspace.spec.ts',
+      use: { baseURL: 'http://localhost:5203' },
+    },
+  ],
   webServer: [
     {
       // Every agent in one process (main.py), each under its own prefix.
@@ -31,6 +43,11 @@ export default defineConfig({
       command: 'npx vite --port 5184 --strictPort --bypass-lock',
       url: 'http://localhost:5184',
       env: { VITE_AGENT_URL: SAR, VITE_ORCHESTRATOR_URL: `${BACKEND}/aml/orchestrator` },
+    },
+    {
+      command: 'npx vite --port 5203 --strictPort --bypass-lock',
+      url: 'http://localhost:5203',
+      env: { VITE_AGENT_URL: SAR, VITE_ORCHESTRATOR_URL: ORCHESTRATOR },
     },
   ],
 });

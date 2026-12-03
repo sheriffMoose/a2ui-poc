@@ -188,7 +188,7 @@ def section(db, key):
     return next(s for s in store.get_sections(db, "CASE-001") if s["key"] == key)
 
 
-def test_edit_saves_diff(db):
+def test_approve_with_changes_saves_diff(db):
     old = section(db, "why")["text"]
     new = old + " Extra sentence."
     msgs = actions.handle(db, act(name="approve_with_changes", section="why", text=new))

@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 async def write_bounded(prompt_key: str, context: dict, timeout: float, fallback: str) -> str:
     """write() off the event loop, or `fallback` if it fails or takes longer than `timeout` s.
     A timed-out call keeps running in its thread; only the wait is bounded."""
+    # shortcut: timed-out threads keep running (to_thread can't be cancelled) and hold a pool
+    # worker until the LLM call returns; give write_live its own client timeout if that bites.
     try:
         return await asyncio.wait_for(asyncio.to_thread(write, prompt_key, context), timeout)
     except Exception as e:  # noqa: BLE001 - a live LLM failure must not sink the reply

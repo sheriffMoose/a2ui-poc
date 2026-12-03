@@ -56,22 +56,24 @@ cd backend && uv run python -m app.aml.kyc             # :10102
 cd backend && uv run python -m app.aml.adverse_media   # :10103
 ```
 
-With Docker:
+With Docker (one container per agent, see [Prompt 5](#prompt-5-multi-agent-aml-investigator-workspace)):
 
 ```bash
-docker compose up --build   # backend (main.py) :8000, frontend (vite preview) :5180
+docker compose up --build   # orchestrator :10100, sar :10002, frontend (vite preview) :5180
 ```
 
 ## Tests
 
 ```bash
 make test   # backend pytest + frontend Vitest
-make e2e    # Playwright: the demo script below, steps 1-5, in mock mode
+make e2e    # Playwright, mock mode: both demo scripts (prompt 4 below, prompt 5 further down)
 ```
 
 `make e2e` starts its own backend (`main.py` on port 10015, `LLM_MODE=mock`, fresh temporary DBs) and
-Vite (port 5184), so it never touches a running dev server or `backend/sar.db`. Without `make`:
-`cd frontend && npx playwright test --trace off`.
+Vite (port 5184), so it never touches a running dev server or `backend/sar.db`. The `workspace`
+project (prompt 5) also spawns the four agents as separate processes on 10190-10193 and its own Vite
+on 5203. Without `make`: `cd frontend && npx playwright test --trace off` (one project:
+`--project sar` or `--project workspace`).
 
 ## Environment variables
 
@@ -84,6 +86,9 @@ Vite (port 5184), so it never touches a running dev server or `backend/sar.db`. 
 | `PORT` | backend | `8000` (`main.py`); standalone: the agent's port, e.g. `10002` | Port of the A2A server. |
 | `HOST` | backend | `localhost` | Bind address (`0.0.0.0` in Docker). |
 | `SAR_DB` | backend | `backend/sar.db` | SQLite file. |
+| `AML_DB` | backend | `backend/data/aml.db` | Prompt 5's SQLite file (seeded on first use), shared by its agents. |
+| `PUBLIC_URL` | backend, standalone | `http://localhost:<PORT>/` | The JSON-RPC URL an agent's card advertises (compose: `http://kyc_agent:10102/`). |
+| `SPECIALIST_TIMEOUT_S` | orchestrator | `5` | Per-specialist call timeout; past it, that panel becomes an error card. |
 | `AGENT_CARDS` | backend | `main.py`: `http://localhost:<PORT>/aml/<agent>/.well-known/agent-card.json`; standalone: ports 10101-10103 | The orchestrator's allowlist, JSON `{agent: card URL}`. |
 | `VITE_AGENT_URL` | frontend, build time | `http://localhost:8000/sar` | Where the browser sends SAR A2A requests (export/audit links too). |
 | `VITE_ORCHESTRATOR_URL` | frontend, build time | `http://localhost:8000/aml/orchestrator` | Where the Workspace view sends A2A requests (audit export too). |
@@ -145,5 +150,161 @@ logs and audits them as `renderer_error`.
 - Sentence splitting (validator and diff) happens only on a period followed by whitespace.
 - CORS allows `http://localhost:*` only: open the UI at `localhost`, not `127.0.0.1`.
 - A rejected section can be approved directly, without changes (a deliberate POC choice).
-- Docker was not verified on the Windows study machine (no Docker there). Verify `docker compose up`
-  on the MacBook.
+- `docker compose up` was verified on the Windows study machine (Docker Desktop, 2026-12-03):
+  both views, and the prompt-5 agent-down demo.
+
+# Prompt 5: Multi-agent AML investigator workspace
+
+**SYNTHETIC DATA – POC.** Four A2A agents (an orchestrator and three specialists: screening, KYC,
+adverse media) each send A2UI v1.0 surfaces into one React host at `/workspace/:caseId`. The host
+renders them with the HeroUI basic catalog plus one custom AML component, `CounterpartyNetwork`.
+Every action goes through the orchestrator, which routes it to the agent that owns the surface and
+audits it. Decisions: [docs/prompt-5-DECISIONS.md](./docs/prompt-5-DECISIONS.md).
+
+## Setup
+
+Same as prompt 4 (`uv sync` in `backend/`, `npm install` in `frontend/`). The AML database
+(`backend/data/aml.db`, or `AML_DB`) is created and seeded from `backend/data/seed/aml/` on first use.
+Stop the agents and delete it to start over.
+
+## Run
+
+Three ways, all in mock mode by default:
+
+```bash
+make dev          # single process: every agent in main.py on :8000 + Vite :5180
+make dev-agents   # standalone: orchestrator, screening, kyc as processes + Vite :5180
+make agent        # ...and adverse_media in a second terminal (Ctrl+C there = agent down)
+make up           # Docker: one container per agent (docker compose up --build)
+```
+
+Then open http://localhost:5180/workspace/CASE-002.
+
+Without `make` (Windows PowerShell), standalone mode is one terminal per command:
+
+```powershell
+cd backend; uv run python -m app.aml.orchestrator    # and .screening, .kyc, .adverse_media
+cd frontend; $env:VITE_ORCHESTRATOR_URL = "http://localhost:10100"; npm run dev
+```
+
+## Ports
+
+| Service | Single process (`main.py`) | Standalone / compose |
+|---|---|---|
+| orchestrator | `:8000/aml/orchestrator` | `:10100` (published by compose) |
+| screening | `:8000/aml/screening` | `:10101` (compose: `screening_agent`, not published) |
+| kyc | `:8000/aml/kyc` | `:10102` (compose: `kyc_agent`, not published) |
+| adverse_media | `:8000/aml/adverse_media` | `:10103` (compose: `adverse_media_agent`, not published) |
+| SAR review (prompt 4) | `:8000/sar` | `:10002` |
+| web (Vite / vite preview) | `:5180` | `:5180` |
+
+In compose, the browser reaches only the orchestrator (`localhost:10100`) and SAR (`localhost:10002`).
+The specialists live on the compose network only. Each one's card advertises its compose hostname
+(`PUBLIC_URL=http://kyc_agent:10102/`). The orchestrator's allowlist (`AGENT_CARDS`) lists those
+card URLs and checks that every interface URL on a card has the same origin as the card. All agents
+share one `aml.db` on the `aml-data` volume.
+
+## Demo script
+
+1. Open `/workspace/CASE-002`. Skeletons show first, then the summary, screening, KYC, adverse
+   media, network and disposition panels stream in, each as soon as its agent answers.
+2. In the network graph, the red node, Corvane Shipping Ltd, is the screening hit (it fuzzy-matches
+   Korvane Shipping Ltd on the synthetic sanctions list). Click it (on the graph or in the node list
+   under it) to see its transactions.
+3. Adjudicate the hit as **True match** with a reason. The orchestrator routes the action to
+   `screening_agent` and audits it (`adjudicate_hit`, owning agent `screening`).
+4. Mark both articles **Relevant**. Then write a disposition reason and click **Escalate to SAR**.
+   Before the adjudication it was blocked: the gate needs every screening hit adjudicated.
+5. Take adverse media down and open `CASE-003`:
+   - compose: `docker compose stop adverse_media_agent`;
+   - standalone: Ctrl+C in the `make agent` terminal (or stop that process).
+
+   The adverse media panel becomes an error card with **Retry** while the other panels work. Bring
+   the agent back (`docker compose start adverse_media_agent`, or `make agent`) and click Retry: the
+   panel replaces the card. Single-process mode (`make dev`) cannot stop one agent: use standalone or
+   compose for this step.
+6. **Export audit trail** (top right): the JSON lists `adjudicate_hit`, `mark_article` and
+   `disposition` for CASE-002, and `retry_agent` for CASE-003. Close with the architecture diagram
+   below: 4 independent agents, A2A between them, A2UI to one native React host, and a catalog that
+   is the security boundary.
+
+`frontend/e2e/workspace.spec.ts` runs this script end to end (standalone agents, one killed and
+restarted by the test), plus one CASE-002 open through `main.py`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    Host["React host<br/>WorkspaceView + MessageProcessor"]
+    Cat["Catalogs<br/>HeroUI basic v1.0 + AML CounterpartyNetwork"]
+    Host --- Cat
+  end
+  Host -- "A2A JSON-RPC SendStreamingMessage<br/>open case, actions, errors" --> Orch
+  Orch -- "streamed A2UI: createSurface / updateDataModel" --> Host
+  subgraph Agents["Four agents (own processes or containers)"]
+    Orch["orchestrator :10100<br/>ownership guard, routing, audit, disposition"]
+    Scr["screening_agent :10101<br/>fuzzy watchlist match, adjudication"]
+    Kyc["kyc_agent :10102<br/>expected vs actual activity"]
+    Adv["adverse_media_agent :10103<br/>article match, relevance marks"]
+  end
+  Orch -- "A2A SendMessage<br/>allowlisted card URLs only" --> Scr
+  Orch -- "A2A" --> Kyc
+  Orch -- "A2A" --> Adv
+  DB[("SQLite aml.db<br/>cases, audit, dispositions,<br/>adjudications, marks, flags")]
+  Orch --- DB
+  Scr --- DB
+  Kyc --- DB
+  Adv --- DB
+```
+
+The catalog is the security boundary. Agents send JSON that names components; the host renders
+only components from the catalogs it registered, and drops anything else (reported back as
+`UNKNOWN_COMPONENT_TYPE`). Before that, the orchestrator drops any agent message that writes to a
+surface another agent owns or uses a component outside that agent's catalogs (audited
+`rejected_ui`). Only the orchestrator may use `CounterpartyNetwork`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser host
+  participant O as orchestrator
+  participant S as screening_agent
+  participant K as kyc_agent
+  participant A as adverse_media_agent
+  B->>O: SendStreamingMessage "open CASE-003"
+  Note over B: one skeleton per expected panel
+  par fan-out, each call with its own timeout
+    O->>S: SendMessage "open CASE-003"
+    S-->>O: createSurface screening-CASE-003
+    O-->>B: stream: screening panel
+  and
+    O->>K: SendMessage "open CASE-003"
+    K-->>O: createSurface kyc-CASE-003
+    O-->>B: stream: kyc panel
+  and
+    O-xA: SendMessage (agent down or past the timeout)
+    O-->>B: stream: error card orchestrator-error-adverse_media-CASE-003
+  end
+  B->>O: action retry_agent (adverse_media)
+  O->>A: SendMessage "open CASE-003"
+  A-->>O: createSurface adverse_media-CASE-003
+  O-->>B: deleteSurface error card + the panel
+  B->>O: action adjudicate_hit on screening-CASE-002
+  Note over O: validate payload, owner of the surface = screening, write audit row
+  O->>S: forward the action over A2A
+  S-->>O: updateDataModel screening-CASE-002
+  O-->>B: relayed update + refreshed disposition gate
+```
+
+## Known limits
+
+- Surface ownership lives in the orchestrator's memory. After an orchestrator restart, reopen the
+  case (reload the page) before acting on it: actions on surfaces it no longer knows are refused.
+- The live LLM path (`LLM_MODE=live`, which writes the case summary and adverse-media summaries) is
+  not exercised by any test; everything above runs in mock mode.
+- Under `uvicorn --factory main:create`, pass the port as `PORT` too: `--port` alone moves the
+  server but not the card URLs or the allowlist, which are built from `PORT`.
+- A disposition is final, Request more info included: the case cannot be re-decided later.
+- LLM calls that time out keep running in their worker thread (only the wait is bounded).
+- No authentication: a fixed `demo.investigator` user, and CORS allows `http://localhost:*` only.

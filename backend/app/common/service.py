@@ -159,8 +159,13 @@ def build(
     base_url: str | None = None,
     cors: bool = True,
 ) -> FastAPI:
-    """`base_url` is the JSON-RPC URL on the card (default: standalone `http://localhost:<port>/`)."""
-    base_url = base_url or f"http://localhost:{int(os.environ.get('PORT', port))}/"
+    """`base_url` is the JSON-RPC URL on the card (default: `PUBLIC_URL`, else standalone
+    `http://localhost:<port>/`). Compose sets `PUBLIC_URL` to the service's own hostname."""
+    base_url = (
+        base_url
+        or os.environ.get("PUBLIC_URL")
+        or f"http://localhost:{int(os.environ.get('PORT', port))}/"
+    )
     agent_card = card(name, base_url, skills, catalogs, streaming)
     request_handler = DefaultRequestHandler(
         agent_executor=Executor(agent_card, catalogs, handler),

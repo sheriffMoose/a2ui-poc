@@ -5,9 +5,9 @@ RUN uv sync --frozen --no-dev
 COPY main.py ./
 COPY app ./app
 COPY data ./data
-# Listen on all interfaces inside the container; a fresh SQLite file per container.
-ENV HOST=0.0.0.0 PORT=8000 LLM_MODE=mock SAR_DB=/app/sar.db
+# Listen on all interfaces inside the container; a fresh SQLite file per container. The venv's
+# python on PATH, so compose can run `python -m app.aml.<agent>` per service.
+ENV HOST=0.0.0.0 PORT=8000 LLM_MODE=mock SAR_DB=/app/sar.db PATH=/app/.venv/bin:$PATH
 EXPOSE 8000
-# Every agent in one process (main.py); compose can run one agent per service instead with
-# `command: uv run --frozen --no-dev python -m app.aml.<agent>` and its own PORT.
+# Every agent in one process (main.py); docker-compose.yml runs one agent per service instead.
 CMD ["uv", "run", "--frozen", "--no-dev", "python", "main.py"]
