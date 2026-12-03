@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+/* A restrained light theme: neutral greys, the HeroUI accent as the one colour, faint field borders. */
+:root {
+  --field-border-width: 1px;
+  --field-border: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -4px rgb(0 0 0 / 0.08);
+  --topbar-height: 3.5rem;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  }
+}
+
+/* Markdown from the agent (Text components): Tailwind's preflight resets headings and lists. */
+.a2-md > :first-child {
+  margin-top: 0;
+}
+.a2-md > :last-child {
+  margin-bottom: 0;
+}
+.a2-md h1 {
+  @apply text-xl font-semibold tracking-tight;
+}
+.a2-md h2 {
+  @apply text-base font-semibold;
+}
+.a2-md h3 {
+  @apply text-sm font-semibold;
+}
+.a2-md p {
+  @apply my-1 leading-relaxed;
+}
+.a2-md ul {
+  @apply my-1 list-disc pl-5;
+}
+.a2-md ol {
+  @apply my-1 list-decimal pl-5;
+}
+.a2-md pre {
+  @apply my-1 overflow-x-auto rounded-md bg-surface-secondary p-3 font-mono text-xs leading-snug;
+}
+.a2-md code {
+  @apply font-mono text-[0.85em];
+}

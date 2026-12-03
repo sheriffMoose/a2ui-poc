@@ -48,8 +48,10 @@ test('demo script', async ({ page }) => {
     await page.screenshot({ path: process.env.E2E_SCREENSHOT });
   }
 
+  // The Export menu stays open while its links are read.
+  await button('Export').click();
   const download = async (link: string, type: string) => {
-    const href = await page.getByRole('link', { name: link }).getAttribute('href');
+    const href = await page.getByRole('menuitem', { name: link }).getAttribute('href');
     const res = await page.request.get(href!);
     expect(res.status()).toBe(200);
     expect(res.headers()['content-type']).toContain(type);

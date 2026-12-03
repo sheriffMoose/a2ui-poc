@@ -23,34 +23,43 @@ import { Row } from './Row';
 import { Text } from './Text';
 import { TextField } from './TextField';
 
+export { Button, Card, Column, Divider, Icon, List, Modal, Row, Text, TextField };
 export { extensionsOf } from './hints';
+export { SymbolIcon, symbolFor } from './icons';
+
+export const BASIC_CATALOG_ID = basicCatalog.id;
 
 /**
- * The basic catalog (same ID, so the agent's payloads are unchanged) rendered with HeroUI. Types
- * the SAR surface doesn't use keep the stock web components.
+ * The basic catalog's types rendered with HeroUI. Types the SAR surface doesn't use keep the
+ * stock web components (the React renderer hosts both in one catalog).
  */
-export const heroCatalog = new Catalog<ReactCatalogComponent>(
-  basicCatalog.id,
-  '1.0',
-  [
-    Text,
-    Button,
-    Card,
-    Row,
-    Column,
-    List,
-    Divider,
-    Icon,
-    TextField,
-    Modal,
-    A2uiImage,
-    A2uiVideo,
-    A2uiAudioPlayer,
-    A2uiTabs,
-    A2uiCheckBox,
-    A2uiChoicePicker,
-    A2uiSlider,
-    A2uiDateTimeInput,
-  ],
-  BASIC_FUNCTIONS,
-);
+export const heroImplementations: ReactCatalogComponent[] = [
+  Text,
+  Button,
+  Card,
+  Row,
+  Column,
+  List,
+  Divider,
+  Icon,
+  TextField,
+  Modal,
+  A2uiImage,
+  A2uiVideo,
+  A2uiAudioPlayer,
+  A2uiTabs,
+  A2uiCheckBox,
+  A2uiChoicePicker,
+  A2uiSlider,
+  A2uiDateTimeInput,
+];
+
+/** The basic catalog's functions (formatString, numeric, required, ...). */
+export const heroFunctions = BASIC_FUNCTIONS;
+
+/** A v1.0 catalog of the HeroUI basic components plus `extra` ones, under its own `id`. */
+export const buildHeroCatalog = (id: string, extra: ReactCatalogComponent[] = []) =>
+  new Catalog<ReactCatalogComponent>(id, '1.0', [...heroImplementations, ...extra], heroFunctions);
+
+/** The basic catalog (same ID, so the agent's payloads are unchanged) rendered with HeroUI. */
+export const heroCatalog = buildHeroCatalog(BASIC_CATALOG_ID);
