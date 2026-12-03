@@ -10,6 +10,7 @@ const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 export default function App() {
   const [activeId, setActiveId] = useState<string>();
   const [error, setError] = useState<string>();
+  const [agentText, setAgentText] = useState<string>();
 
   const [processor] = useState(() => {
     const p = new MessageProcessor<ReactCatalogComponent>(
@@ -18,8 +19,10 @@ export default function App() {
       { version: '1.0', errorHandler: (e) => console.error('A2UI renderer error', e) },
     );
     // A repeated createSurface for an existing id is an error, so drop it and keep the live surface.
-    const apply = (messages: object[]) => {
-      const fresh = messages.filter((m) => {
+    const apply = ({ a2ui, text }: { a2ui: object[]; text: string }) => {
+      // Text-only replies (e.g. "needs an A2UI renderer") would otherwise vanish.
+      setAgentText(text || undefined);
+      const fresh = a2ui.filter((m) => {
         const id = (m as { createSurface?: { surfaceId: string } }).createSurface?.surfaceId;
         if (id) setActiveId(id);
         return !(id && p.model.getSurface(id));
@@ -56,6 +59,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {agentText && <p>{agentText}</p>}
       {error && <p role="alert">{error}</p>}
       <MarkdownContext.Provider value={renderMarkdown}>
         {surface && <A2uiSurface key={surface.id} surface={surface} />}

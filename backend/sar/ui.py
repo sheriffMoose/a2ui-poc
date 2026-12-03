@@ -1,10 +1,24 @@
 """Builds the A2UI v1.0 SAR-review surface deterministically (the LLM never picks components)."""
 
-from a2ui.builder.v1_0 import Card, Column, DataBinding, Row, Text
+from a2ui.builder.v1_0 import (
+    Action,
+    ActionEvent,
+    Button,
+    Card,
+    Column,
+    DataBinding,
+    DynamicChildList,
+    FormatString,
+    List,
+    Row,
+    Text,
+)
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
+from sar.store import SECTION_KEYS
+
 CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
-TOTAL_SECTIONS = 7
+TOTAL_SECTIONS = len(SECTION_KEYS)
 
 
 def surface_id(case_id: str) -> str:
@@ -20,7 +34,24 @@ def progress(sections: list[dict]) -> dict:
     }
 
 
-def create_surface(case: dict, summary: dict, sections: list[dict]) -> dict:
+def update(case_id: str, path: str, value) -> dict:
+    return {
+        "version": "1.0",
+        "updateDataModel": {"surfaceId": surface_id(case_id), "path": path, "value": value},
+    }
+
+
+def section_updates(
+    case_id: str, index: int, section: dict, progress: dict, audit_row: dict, audit_index: int
+) -> list[dict]:
+    return [
+        update(case_id, f"/sections/{index}", section),
+        update(case_id, "/progress", progress),
+        update(case_id, f"/audit/{audit_index}", audit_row),
+    ]
+
+
+def create_surface(case: dict, summary: dict, sections: list[dict], audit: list[dict]) -> dict:
     case_data = {
         "subject": case["subjects"][0]["name"],
         "typology": case["typology"],
@@ -29,7 +60,7 @@ def create_surface(case: dict, summary: dict, sections: list[dict]) -> dict:
         "dateRange": f"{summary['date_from']} to {summary['date_to']}",
     }
     header = Card(
-        id="root",
+        id="header",
         child=Column(
             children=[
                 Text(text=f"# {case_data['subject']}"),
@@ -45,16 +76,72 @@ def create_surface(case: dict, summary: dict, sections: list[dict]) -> dict:
             ]
         ),
     )
+    # Templates: paths without a leading "/" resolve against the current /sections or /audit item.
+    section_card = Card(
+        id="section_card",
+        child=Column(
+            children=[
+                Text(text=FormatString(value="## ${title}")),
+                Text(text=DataBinding(path="text")),
+                Text(text=DataBinding(path="validationLabel"), variant="caption"),
+                Text(text=DataBinding(path="status"), variant="caption"),
+                Row(
+                    children=[
+                        Button(
+                            id="approve_btn",
+                            child=Text(text="Approve"),
+                            variant="primary",
+                            action=Action(
+                                event=ActionEvent(
+                                    name="approve",
+                                    context={
+                                        "caseId": case["case_id"],
+                                        "sectionKey": DataBinding(path="key"),
+                                    },
+                                )
+                            ),
+                        )
+                    ]
+                ),
+            ]
+        ),
+    )
+    audit_panel = Card(
+        id="audit_panel",
+        child=Column(
+            children=[
+                Text(text="## Audit log"),
+                List(
+                    children=DynamicChildList(
+                        path="/audit",
+                        template=Text(
+                            id="audit_row",
+                            text=FormatString(value="${ts} ${user} ${action} ${section}"),
+                            variant="caption",
+                        ),
+                    )
+                ),
+            ]
+        ),
+    )
+    root = Column(
+        id="root",
+        children=[
+            header,
+            List(children=DynamicChildList(path="/sections", template=section_card)),
+            audit_panel,
+        ],
+    )
     message = CreateSurfaceMessage(
         create_surface=CreateSurface(
             surface_id=surface_id(case["case_id"]),
             catalog_id=CATALOG_ID,
-            components=header.flatten(),
+            components=root.flatten(),
             data_model={
                 "case": case_data,
                 "progress": progress(sections),
                 "sections": sections,
-                "audit": [],
+                "audit": audit,
             },
         )
     )

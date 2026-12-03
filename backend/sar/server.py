@@ -1,10 +1,12 @@
-"""A2A server: answers `open CASE-xxx` with the case's A2UI v1.0 surface."""
+"""A2A server: answers `open CASE-xxx` with the case's A2UI v1.0 surface, and A2UI actions with
+data-model updates."""
 
 import logging
+import os
 import re
 
 import uvicorn
-from a2a.helpers.proto_helpers import new_data_part, new_message, new_text_message
+from a2a.helpers.proto_helpers import get_data_parts, new_data_part, new_message, new_text_message
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.request_handlers import DefaultRequestHandler
@@ -22,10 +24,10 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 
-from sar import tools, ui
+from sar import actions, store, tools, ui
 
 logger = logging.getLogger(__name__)
-PORT = 10002
+PORT = int(os.environ.get("PORT", "10002"))
 
 AGENT_CARD = AgentCard(
     name="SAR Narrative Review",
@@ -68,6 +70,27 @@ class SarExecutor(AgentExecutor):
                 new_text_message("This agent needs an A2UI v1.0 renderer.")
             )
             return
+        # Renderer actions arrive as A2UI DataParts: data = [{"version": "1.0", "action": {...}}].
+        a2ui_parts = [
+            p
+            for p in context.message.parts
+            if dict(p.metadata.items()).get("mimeType") == A2UI_MIME_TYPE
+        ]
+        clicked = [
+            m["action"]
+            for data in get_data_parts(a2ui_parts)
+            if isinstance(data, list)
+            for m in data
+            if isinstance(m, dict) and "action" in m
+        ]
+        if clicked:
+            updates = [u for raw in clicked for u in actions.handle(tools.db(), raw)]
+            await event_queue.enqueue_event(
+                new_message(
+                    [a2ui_part(updates)], context_id=context.context_id, task_id=context.task_id
+                )
+            )
+            return
         match = re.fullmatch(r"open (CASE-\d{3})", context.get_user_input().strip())
         if not match:
             await event_queue.enqueue_event(new_text_message("Say `open CASE-001`."))
@@ -78,7 +101,13 @@ class SarExecutor(AgentExecutor):
         except KeyError:
             await event_queue.enqueue_event(new_text_message(f"Unknown case {case_id}."))
             return
-        msg = ui.create_surface(case, tools.summarize_activity(case_id), [])
+        conn = tools.db()
+        msg = ui.create_surface(
+            case,
+            tools.summarize_activity(case_id),
+            actions.open_case(conn, case_id),
+            store.audit_rows(conn, case_id),
+        )
         await event_queue.enqueue_event(
             new_message([a2ui_part([msg])], context_id=context.context_id, task_id=context.task_id)
         )
@@ -95,7 +124,7 @@ app = Starlette(
     middleware=[
         Middleware(
             CORSMiddleware,
-            allow_origins=["http://localhost:5173"],
+            allow_origin_regex=r"^http://localhost:\d+$",
             allow_methods=["*"],
             allow_headers=["*"],
         )

@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The backend's CORS allows only :5173, so fail loudly instead of drifting to another port.
+// 5173 is taken on the study machine; fail loudly instead of drifting to another port.
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
+  server: { port: 5180, strictPort: true },
 });

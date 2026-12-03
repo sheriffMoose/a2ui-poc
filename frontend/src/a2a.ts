@@ -1,7 +1,7 @@
 import { Message } from '@a2a-js/sdk';
 import { ClientFactory, withA2AExtensions } from '@a2a-js/sdk/client';
 
-export const AGENT_URL = 'http://localhost:10002';
+export const AGENT_URL = import.meta.env.VITE_AGENT_URL ?? 'http://localhost:10002';
 export const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const A2UI_MIME = 'application/a2ui+json';
@@ -9,8 +9,11 @@ const A2UI_MIME = 'application/a2ui+json';
 const client = new ClientFactory().createFromUrl(AGENT_URL);
 let contextId: string | undefined;
 
-/** Sends text and/or A2UI messages to the agent; returns the A2UI messages from its reply. */
-export async function sendToAgent(payload: { text?: string; a2ui?: object[] }): Promise<object[]> {
+/** Sends text and/or A2UI messages to the agent; returns the A2UI messages and any text in its reply. */
+export async function sendToAgent(payload: {
+  text?: string;
+  a2ui?: object[];
+}): Promise<{ a2ui: object[]; text: string }> {
   const parts: object[] = [];
   if (payload.text) parts.push({ text: payload.text });
   if (payload.a2ui) parts.push({ data: payload.a2ui, metadata: { mimeType: A2UI_MIME } });
@@ -31,11 +34,13 @@ export async function sendToAgent(payload: { text?: string; a2ui?: object[] }): 
     { serviceParameters },
   );
   const reply = 'parts' in result ? result : result.status?.message;
-  if (!reply) return [];
+  if (!reply) return { a2ui: [], text: '' };
   contextId = reply.contextId || contextId;
-  return reply.parts.flatMap((p) =>
+  const a2ui = reply.parts.flatMap((p) =>
     p.content?.$case === 'data' && p.metadata?.mimeType === A2UI_MIME
       ? (p.content.value as object[])
       : [],
   );
+  const text = reply.parts.flatMap((p) => (p.content?.$case === 'text' ? [p.content.value] : []));
+  return { a2ui, text: text.join(' ') };
 }

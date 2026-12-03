@@ -17,7 +17,7 @@ SUSPICIOUS = {
 }
 
 
-def _db() -> sqlite3.Connection:
+def db() -> sqlite3.Connection:
     global conn
     if conn is None:
         conn = store.init_db(DB_PATH)
@@ -25,7 +25,7 @@ def _db() -> sqlite3.Connection:
 
 
 def get_case(case_id: str) -> dict:
-    row = _db().execute("SELECT data FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+    row = db().execute("SELECT data FROM cases WHERE case_id = ?", (case_id,)).fetchone()
     if row is None:
         raise KeyError(case_id)
     return json.loads(row[0])
@@ -46,7 +46,7 @@ def list_transactions(case_id: str, filters: dict | None = None) -> list[dict]:
 
 
 def get_kyc(subject_id: str) -> dict:
-    for (data,) in _db().execute("SELECT data FROM cases"):
+    for (data,) in db().execute("SELECT data FROM cases"):
         for s in json.loads(data)["subjects"]:
             if s["subject_id"] == subject_id:
                 return s
