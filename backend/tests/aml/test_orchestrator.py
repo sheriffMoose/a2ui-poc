@@ -1,9 +1,9 @@
 import httpx
 from starlette.testclient import TestClient
 
-from aml.common import service
-from aml.kyc import agent as kyc
-from aml.orchestrator import agent, audit, client, guard
+from app.aml.kyc import agent as kyc
+from app.aml.orchestrator import agent, audit, client, guard
+from app.common import service
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"

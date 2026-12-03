@@ -27,7 +27,7 @@ Then open http://localhost:5180 and click `CASE-001`.
 Without `make` (Windows), run the two halves in two terminals:
 
 ```bash
-cd backend && uv run python -m sar.server
+cd backend && uv run python -m app.sar
 cd frontend && npm run dev
 ```
 

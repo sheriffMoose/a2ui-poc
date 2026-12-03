@@ -8,11 +8,11 @@ from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 from starlette.testclient import TestClient
 
-from aml.common import service
-from aml.kyc import agent as kyc
-from aml.orchestrator import agent, audit, client, guard
-from aml.screening import agent as screening
-from aml.screening import tools
+from app.aml.kyc import agent as kyc
+from app.aml.orchestrator import agent, audit, client, guard
+from app.aml.screening import agent as screening
+from app.aml.screening import tools
+from app.common import service
 
 CAPS = {"1.0": {"supportedCatalogIds": [BasicCatalog().catalog_id]}}
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"

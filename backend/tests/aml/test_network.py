@@ -5,11 +5,11 @@ from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 from test_media import act, agents_up, send
 
-from aml.catalog import builder
-from aml.common.a2ui import invalid
-from aml.orchestrator import agent, audit, guard, network
-from aml.screening import agent as screening
-from aml.screening import tools
+from app.aml.catalog import builder
+from app.aml.orchestrator import agent, audit, guard, network
+from app.aml.screening import agent as screening
+from app.aml.screening import tools
+from app.common.a2ui import invalid
 
 AML = "https://a2ui-poc.local/catalogs/aml/v1/catalog.json"
 BASIC = BasicCatalog().catalog_id

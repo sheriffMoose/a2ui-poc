@@ -1,7 +1,7 @@
 import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 
-from aml.orchestrator import guard
+from app.aml.orchestrator import guard
 
 BASIC = [BasicCatalog()]
 

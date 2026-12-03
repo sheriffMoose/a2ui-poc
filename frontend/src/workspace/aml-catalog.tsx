@@ -5,7 +5,7 @@ import { createComponentImplementation, type ReactCatalogComponent } from '@a2ui
 import { Catalog, type ComponentContext } from '@a2ui/web_core';
 import { ActionSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0';
 
-// Same id as backend/aml/catalog/aml_catalog.json (catalogId and $id).
+// Same id as backend/app/aml/catalog/aml_catalog.json (catalogId and $id).
 export const AML_CATALOG_ID = 'https://a2ui-poc.local/catalogs/aml/v1/catalog.json';
 
 // Kept in sync with the catalog JSON by hand (no TS codegen); aml-catalog.test.tsx checks the names.

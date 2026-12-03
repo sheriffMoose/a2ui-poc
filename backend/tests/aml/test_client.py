@@ -3,7 +3,7 @@ import asyncio
 import httpx
 import pytest
 
-from aml.orchestrator import client
+from app.aml.orchestrator import client
 
 CAPS = {
     "1.0": {

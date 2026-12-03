@@ -1,4 +1,4 @@
-from aml.orchestrator import audit
+from app.aml.orchestrator import audit
 
 
 def test_log_writes_a_row_per_action(aml_db):

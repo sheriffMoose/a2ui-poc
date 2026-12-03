@@ -1,7 +1,7 @@
 import pytest
 
-from aml.common import db
-from aml.orchestrator import agent, client
+from app.aml.orchestrator import agent, client
+from app.common import db
 
 
 @pytest.fixture(autouse=True)

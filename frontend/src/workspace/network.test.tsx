@@ -27,7 +27,7 @@ const replyWith = (a2ui: object[]) => async (_: unknown, onReply: (r: Reply) => 
 
 it('zod prop names match the catalog JSON property names', () => {
   // vitest runs from frontend/
-  const catalog = JSON.parse(readFileSync('../backend/aml/catalog/aml_catalog.json', 'utf-8'));
+  const catalog = JSON.parse(readFileSync('../backend/app/aml/catalog/aml_catalog.json', 'utf-8'));
   expect(catalog.catalogId).toBe(AML_CATALOG_ID);
   const json = Object.keys(catalog.components.CounterpartyNetwork.properties).filter(
     (k) => k !== 'component',

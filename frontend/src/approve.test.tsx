@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import App from './App';
 import { sendToAgent } from './a2a';
-// Real backend replies, recorded by `uv run python -m sar.record_fixture`.
+// Real backend replies, recorded by `uv run python -m app.sar.record_fixture`.
 import fixture from './fixtures/case-001.json';
 
 vi.mock('./a2a', () => ({ sendToAgent: vi.fn(), AGENT_URL: 'http://agent.test' }));

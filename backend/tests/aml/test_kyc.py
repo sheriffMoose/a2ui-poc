@@ -4,7 +4,7 @@ import pytest
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 
-from aml.kyc import agent, tools
+from app.aml.kyc import agent, tools
 
 CAPS = {"1.0": {"supportedCatalogIds": [BasicCatalog().catalog_id]}}
 

@@ -14,7 +14,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5184', viewport: { width: 1280, height: 900 } },
   webServer: [
     {
-      command: 'uv run python -m sar.server',
+      command: 'uv run python -m app.sar',
       cwd: '../backend',
       url: `${BACKEND}/.well-known/agent-card.json`,
       env: { PORT: '10015', LLM_MODE: 'mock', SAR_DB: process.env.SAR_E2E_DB },

@@ -7,12 +7,12 @@ from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.utils import validate_payload
 from starlette.testclient import TestClient
 
-from aml.adverse_media import agent as media
-from aml.adverse_media import tools
-from aml.common import service
-from aml.kyc import agent as kyc
-from aml.orchestrator import agent, audit, client
-from aml.screening import agent as screening
+from app.aml.adverse_media import agent as media
+from app.aml.adverse_media import tools
+from app.aml.kyc import agent as kyc
+from app.aml.orchestrator import agent, audit, client
+from app.aml.screening import agent as screening
+from app.common import service
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"

@@ -24,13 +24,13 @@ Researched 2026-12-03 against github.com/google/A2UI @ `9c3b32b`, the A2A spec 1
 
 | Service | Module | Port | Owns surfaces |
 |---|---|---|---|
-| `orchestrator` | `backend/aml/orchestrator` | 10100 | `orchestrator-summary-<case>`, `orchestrator-network-<case>`, `orchestrator-disposition-<case>`, error cards `orchestrator-error-<agent>-<case>` |
-| `screening_agent` | `backend/aml/screening` | 10101 | `screening-<case>` |
-| `kyc_agent` | `backend/aml/kyc` | 10102 | `kyc-<case>` |
-| `adverse_media_agent` | `backend/aml/adverse_media` | 10103 | `adverse_media-<case>` |
+| `orchestrator` | `backend/app/aml/orchestrator` | 10100 | `orchestrator-summary-<case>`, `orchestrator-network-<case>`, `orchestrator-disposition-<case>`, error cards `orchestrator-error-<agent>-<case>` |
+| `screening_agent` | `backend/app/aml/screening` | 10101 | `screening-<case>` |
+| `kyc_agent` | `backend/app/aml/kyc` | 10102 | `kyc-<case>` |
+| `adverse_media_agent` | `backend/app/aml/adverse_media` | 10103 | `adverse_media-<case>` |
 | web | `frontend/` (same Vite app as prompt-4, new "Workspace" view) | 5180 | — |
 
-One uv project (`backend/pyproject.toml`), four entry points (`python -m aml.<service>`), one Docker image run four ways. Prompt-4 (`sar`, port 10002) is untouched.
+One uv project (`backend/pyproject.toml`), four entry points (`python -m app.aml.<service>`), one Docker image run four ways. Prompt-4 (`sar`, port 10002) is untouched.
 
 ## 3. Message types
 
@@ -69,7 +69,7 @@ One uv project (`backend/pyproject.toml`), four entry points (`python -m aml.<se
 
 ## 8. Where this differs from the prompt (docs or Mostafa win)
 
-1. **Folders**: `backend/` and `frontend/` instead of `agents/*` and `web/` (Mostafa). Agents are `backend/aml/{orchestrator,screening,kyc,adverse_media}`; seed data `backend/data/seed/aml/`.
+1. **Folders**: `backend/` and `frontend/` instead of `agents/*` and `web/` (Mostafa). Agents are `backend/app/aml/{orchestrator,screening,kyc,adverse_media}` (moved from `backend/aml/` by the restructure); seed data `backend/data/seed/aml/`.
 2. **Frontend**: the prompt-4 React app gains a Workspace view and reuses the HeroUI basic-catalog implementation (Mostafa).
 3. **`a2ui-adk`**: pinned, not used (§6.3). The prompt lists it in the stack.
 4. **`a2ui_cli`**: Dart-only Python codegen; not used for one component (§4).
