@@ -84,12 +84,17 @@ class AdjudicationContext(CaseContext):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
+class NodeContext(CaseContext):
+    nodeId: str = Field(pattern=r"^(C|CP)-\d{3}$")  # added by the renderer on a node click
+
+
 # Every action the workspace accepts: name -> (agent that handles it, schema of its context).
 ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
     "flag_kyc_refresh": ("kyc", CaseContext),
     "mark_article": ("adverse_media", MarkContext),
     "retry_agent": ("orchestrator", RetryContext),
     "adjudicate_hit": ("screening", AdjudicationContext),
+    "open_counterparty": ("orchestrator", NodeContext),
 }
 
 

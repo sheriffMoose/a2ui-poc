@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://a2ui-poc.local/catalogs/aml/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "AML Workspace Catalog",
+  "description": "Custom components of the AML investigator workspace (orchestrator only). Mix it with the basic catalog: the surface keeps the basic catalogId and each component from this catalog carries \"@catalogId\".",
+  "catalogId": "https://a2ui-poc.local/catalogs/aml/v1/catalog.json",
+  "components": {
+    "CounterpartyNetwork": {
+      "type": "object",
+      "description": "A graph of the case subject (at the center) and its counterparties. Nodes are coloured by riskLevel (screening hits red); edge width follows totalAmount. Clicking a node dispatches onNodeClick with the clicked node's id added to the action context as `nodeId`.",
+      "properties": {
+        "component": {
+          "const": "CounterpartyNetwork"
+        },
+        "nodes": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Array of nodes {id: string, label: string, type: \"subject\" | counterparty type, riskLevel: \"low\" | \"medium\" | \"high\" | \"hit\"}. Usually bound to /network/nodes."
+        },
+        "edges": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Array of edges {source: node id, target: node id, totalAmount: number, txnCount: number}. Usually bound to /network/edges."
+        },
+        "onNodeClick": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Dispatched when a node is clicked; the renderer adds `nodeId` to the event context."
+        }
+      },
+      "required": ["component", "nodes", "edges"]
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/CounterpartyNetwork"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "not": {}
+    }
+  }
+}

@@ -86,12 +86,20 @@ def adjudicate(case_id, hit_id, decision="false_match", reason="Different DOB an
 
 
 def test_adjudication_is_stored_and_status_counts_down():
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1, "needs_info": 0}
+    assert json.loads(run("status CASE-001")) == {
+        "unadjudicated": 1,
+        "needs_info": 0,
+        "hit_names": [],
+    }
     hit, status = run(action=adjudicate("CASE-001", "C-001:WL-001"))
     assert hit["updateDataModel"]["path"] == "/hits/0/adjudication"
     assert "False match" in hit["updateDataModel"]["value"]
     assert status["updateDataModel"]["path"] == "/status"
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 0}
+    assert json.loads(run("status CASE-001")) == {
+        "unadjudicated": 0,
+        "needs_info": 0,
+        "hit_names": [],
+    }
     [reopened] = run("open CASE-001")
     assert "False match" in reopened["createSurface"]["dataModel"]["hits"][0]["adjudication"]
 
@@ -106,7 +114,11 @@ def test_adjudication_is_stored_and_status_counts_down():
 )
 def test_bad_adjudications_are_refused(case_id, hit_id, decision, reason):
     assert run(action=adjudicate(case_id, hit_id, decision, reason)) == []
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1, "needs_info": 0}
+    assert json.loads(run("status CASE-001")) == {
+        "unadjudicated": 1,
+        "needs_info": 0,
+        "hit_names": [],
+    }
 
 
 def test_guard_requires_a_reason():
@@ -190,14 +202,22 @@ def test_status_counts_needs_info_separately():
     _hit, status = run(
         action=adjudicate("CASE-001", "C-001:WL-001", "needs_info", "Ask for passport")
     )
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 1}
+    assert json.loads(run("status CASE-001")) == {
+        "unadjudicated": 0,
+        "needs_info": 1,
+        "hit_names": [],
+    }
     assert status["updateDataModel"]["value"] == "0 of 1 hits unadjudicated, 1 needs info"
 
 
 def test_readjudication_replaces_decision():
     run(action=adjudicate("CASE-001", "C-001:WL-001", "needs_info", "Ask for passport"))
     run(action=adjudicate("CASE-001", "C-001:WL-001", "true_match", "Passport matches"))
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 0}
+    assert json.loads(run("status CASE-001")) == {
+        "unadjudicated": 0,
+        "needs_info": 0,
+        "hit_names": [],
+    }
 
 
 def test_empty_reply_to_a_forwarded_action_is_audited(aml_db, monkeypatch):

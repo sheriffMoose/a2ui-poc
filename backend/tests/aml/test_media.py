@@ -47,13 +47,13 @@ def agents_up(*names):
     client.transport = Ports({apps[n][0]: apps[n][1]() for n in names})
 
 
-def body(method, *parts):
+def body(method, *parts, caps=CAPS):
     message = {
         "messageId": "m1",
         "role": "ROLE_USER",
         "parts": list(parts),
         "extensions": [EXT],
-        "metadata": {"a2uiRendererCapabilities": CAPS},
+        "metadata": {"a2uiRendererCapabilities": caps},
     }
     return {"jsonrpc": "2.0", "id": 1, "method": method, "params": {"message": message}}
 
@@ -61,8 +61,8 @@ def body(method, *parts):
 HEADERS = {"A2A-Version": "1.0", "A2A-Extensions": EXT}
 
 
-def send(app, *parts):
-    result = TestClient(app).post("/", json=body("SendMessage", *parts), headers=HEADERS)
+def send(app, *parts, caps=CAPS):
+    result = TestClient(app).post("/", json=body("SendMessage", *parts, caps=caps), headers=HEADERS)
     result = result.json()["result"]
     if "message" in result:
         parts = result["message"]["parts"]

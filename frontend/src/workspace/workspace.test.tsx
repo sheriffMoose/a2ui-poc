@@ -61,7 +61,13 @@ it('flag button round-trips through the orchestrator', async () => {
 });
 
 it('expects a panel from every specialist, screening included', () => {
-  expect(PANELS).toEqual(['orchestrator-summary', 'screening', 'kyc', 'adverse_media']);
+  expect(PANELS).toEqual([
+    'orchestrator-summary',
+    'screening',
+    'kyc',
+    'adverse_media',
+    'orchestrator-network',
+  ]);
 });
 
 it('streams panels in as they arrive and puts an error card in the failed slot', async () => {

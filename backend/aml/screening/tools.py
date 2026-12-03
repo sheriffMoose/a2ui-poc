@@ -96,4 +96,12 @@ def tally(hits: list[dict], done: dict) -> dict:
 
 
 def status(case_id: str) -> dict:
-    return tally(screen(case_id), adjudications(case_id))
+    """tally + hit_names: counterparties with a hit or possible hit not adjudicated false_match."""
+    hits, done = screen(case_id), adjudications(case_id)
+    names = [
+        h["party"]["name"]
+        for h in hits
+        if h["party"]["role"] == "Counterparty"
+        and done.get(h["hit_id"], {}).get("decision") != "false_match"
+    ]
+    return tally(hits, done) | {"hit_names": list(dict.fromkeys(names))}

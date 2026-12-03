@@ -2,6 +2,7 @@
 actions are validated, audited and routed to the agent that owns the surface."""
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -13,9 +14,10 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from aml.catalog.builder import AML_CATALOG, AML_ID
 from aml.common import db, llm, service
 from aml.common.a2ui import update
-from aml.orchestrator import audit, client, guard, ui
+from aml.orchestrator import audit, client, guard, network, ui
 
 logger = logging.getLogger(__name__)
 PORT = 10100
@@ -33,7 +35,7 @@ SPECIALISTS = [
     "screening",
 ]
 TIMEOUT = float(os.environ.get("SPECIALIST_TIMEOUT_S", "5"))
-CATALOGS = [BasicCatalog()]  # the orchestrator's own catalogs
+CATALOGS = [BasicCatalog(), AML_CATALOG]  # the orchestrator's own catalogs
 SPECIALIST_CATALOGS = [BasicCatalog()]  # specialists may only use the basic catalog
 CASE_ID = re.compile(r"CASE-\d{3}")
 ownership = guard.Ownership()
@@ -111,6 +113,30 @@ async def specialist(name: str, case_id: str, capabilities: dict, retry=False) -
     return out
 
 
+async def hit_names(case_id: str, capabilities: dict) -> list[str] | None:
+    """Counterparty names with an open screening hit (screening `status`), None if unavailable."""
+    try:
+        parts = await client.call_parts(
+            "screening", text=f"status {case_id}", capabilities=capabilities, timeout=TIMEOUT
+        )
+        names = json.loads(next(p.text for p in parts if p.text))["hit_names"]
+    except Exception as e:  # noqa: BLE001 - the graph still renders, without the red nodes
+        logger.warning("screening status failed: %r", e)
+        return None
+    return [n for n in names if isinstance(n, str)]
+
+
+async def get_counterparties(case_id: str, capabilities: dict) -> list[dict]:
+    names = await hit_names(case_id, capabilities)
+    graph = network.get_counterparties(case_id, names or [])
+    return relay("orchestrator", case_id, [network.surface(case_id, graph, names is not None)],
+                 CATALOGS)  # fmt: skip
+
+
+def renders_aml(capabilities: dict) -> bool:
+    return AML_ID in (capabilities.get("1.0") or {}).get("supportedCatalogIds", [])
+
+
 async def open_case(case: dict, capabilities: dict):
     """Yields the summary and each specialist's panel (or error card) as soon as each is ready."""
     case_id = case["case_id"]
@@ -123,6 +149,8 @@ async def open_case(case: dict, capabilities: dict):
 
     # specialist() turns each failure into an error card, so no branch can sink the others.
     jobs = [summary()] + [specialist(n, case_id, capabilities) for n in SPECIALISTS]
+    if renders_aml(capabilities):  # a renderer without the AML catalog gets no network
+        jobs.append(get_counterparties(case_id, capabilities))
     for job in asyncio.as_completed(jobs):
         yield await job
 
@@ -165,12 +193,18 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         retried = action["context"]["agent"]
         if surface_id != ui.error_id(retried, case_id):
             return reject(f"retry of {retried} sent from surface {surface_id}")
+    if action["name"] == "open_counterparty":
+        drill = network.drilldown(case_id, action["context"]["nodeId"])
+        if drill is None:
+            return reject(f"node {action['context']['nodeId']} is not in case {case_id}")
     audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action,
               reason=action["context"].get("reason"))  # fmt: skip
     if action["name"] == "retry_agent":
         return await specialist(retried, case_id, capabilities, retry=True)
+    if action["name"] == "open_counterparty":
+        return relay("orchestrator", case_id, drill, CATALOGS)
     if owner == "orchestrator":
-        return []  # orchestrator-owned actions (node click, disposition) come in later slices
+        return []  # orchestrator-owned actions (disposition) come in a later slice
     try:
         reply = await client.call_agent(
             owner, action=action, capabilities=capabilities, timeout=TIMEOUT

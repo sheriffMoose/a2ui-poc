@@ -1,5 +1,5 @@
 """screening_agent: `open CASE-xxx` -> the hit-adjudication panel; `status CASE-xxx` -> JSON text
-{"unadjudicated": n, "needs_info": m}; action `adjudicate_hit` (decision + required reason) -> stored, panel updated."""
+{"unadjudicated": n, "needs_info": m, "hit_names": [..]}; action `adjudicate_hit` (decision + required reason) -> stored, panel updated."""
 
 import json
 import re
@@ -14,7 +14,7 @@ SKILLS = [
         id="screening",
         name="Watchlist screening",
         description="`open CASE-xxx` renders the hit-adjudication panel; adjudicate_hit records a"
-        ' decision; `status CASE-xxx` returns {"unadjudicated": n, "needs_info": m}.',
+        ' decision; `status CASE-xxx` returns {"unadjudicated": n, "needs_info": m, "hit_names": [..]}.',
         tags=["aml", "screening"],
     )
 ]

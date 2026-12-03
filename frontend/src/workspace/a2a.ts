@@ -4,6 +4,7 @@ import { ClientFactory, withA2AExtensions } from '@a2a-js/sdk/client';
 export const ORCHESTRATOR_URL = import.meta.env.VITE_ORCHESTRATOR_URL ?? 'http://localhost:10100';
 const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const AML_CATALOG_ID = 'https://a2ui-poc.local/catalogs/aml/v1/catalog.json';
 const A2UI_MIME = 'application/a2ui+json';
 
 let client: ReturnType<ClientFactory['createFromUrl']> | undefined;
@@ -37,7 +38,11 @@ export async function streamToOrchestrator(
     role: 'ROLE_USER',
     parts,
     extensions: [A2UI_EXTENSION],
-    metadata: { a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: [BASIC_CATALOG_ID] } } },
+    metadata: {
+      a2uiRendererCapabilities: {
+        '1.0': { supportedCatalogIds: [BASIC_CATALOG_ID, AML_CATALOG_ID] },
+      },
+    },
   });
   const serviceParameters = {};
   withA2AExtensions(A2UI_EXTENSION)(serviceParameters);

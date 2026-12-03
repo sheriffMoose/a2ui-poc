@@ -1,0 +1,215 @@
+{
+  "open": [
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "text": "## Counterparty network",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Red: screening hit \u00b7 amber: medium \u00b7 green: low risk. Click a node for its transactions.",
+            "id": "root__text_2",
+            "variant": "caption"
+          },
+          {
+            "component": "CounterpartyNetwork",
+            "onNodeClick": {
+              "event": {
+                "name": "open_counterparty",
+                "context": {
+                  "caseId": "CASE-002"
+                }
+              }
+            },
+            "@catalogId": "https://a2ui-poc.local/catalogs/aml/v1/catalog.json",
+            "edges": {
+              "@path": "/network/edges"
+            },
+            "id": "root__network",
+            "nodes": {
+              "@path": "/network/nodes"
+            }
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/drilldown/title"
+            },
+            "id": "root__text_3",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "date"
+            },
+            "id": "root__text_4",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "direction"
+            },
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "shown"
+            },
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "align": "stretch",
+            "justify": "spaceBetween",
+            "component": "Row",
+            "id": "root__row_1",
+            "children": ["root__text_4", "root__text_5", "root__text_6"]
+          },
+          {
+            "align": "stretch",
+            "direction": "vertical",
+            "component": "List",
+            "id": "root__list_1",
+            "children": {
+              "componentId": "root__row_1",
+              "path": "/drilldown/rows"
+            }
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": [
+              "root__text_1",
+              "root__text_2",
+              "root__network",
+              "root__text_3",
+              "root__list_1"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-network-CASE-002",
+        "dataModel": {
+          "drilldown": {
+            "title": "",
+            "rows": []
+          },
+          "network": {
+            "nodes": [
+              {
+                "riskLevel": "medium",
+                "id": "C-002",
+                "label": "Marek Halloran",
+                "type": "subject"
+              },
+              {
+                "riskLevel": "hit",
+                "id": "CP-201",
+                "label": "Corvane Shipping Ltd",
+                "type": "company"
+              },
+              {
+                "riskLevel": "low",
+                "id": "CP-202",
+                "label": "Baltis Freight Forwarding",
+                "type": "company"
+              },
+              {
+                "riskLevel": "low",
+                "id": "CP-203",
+                "label": "Harbor Point Logistics",
+                "type": "company"
+              }
+            ],
+            "edges": [
+              {
+                "target": "CP-201",
+                "totalAmount": 105600.0,
+                "txnCount": 6.0,
+                "source": "C-002"
+              },
+              {
+                "target": "CP-202",
+                "totalAmount": 29650.0,
+                "txnCount": 3.0,
+                "source": "C-002"
+              },
+              {
+                "target": "CP-203",
+                "totalAmount": 66500.0,
+                "txnCount": 3.0,
+                "source": "C-002"
+              }
+            ]
+          }
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
+    }
+  ],
+  "click": [
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": {
+          "title": "Transactions with Corvane Shipping Ltd (6)",
+          "rows": [
+            {
+              "shown": "18,500.00 USD",
+              "amount": 18500.0,
+              "direction": "out",
+              "date": "2026-07-09"
+            },
+            {
+              "shown": "16,750.00 USD",
+              "amount": 16750.0,
+              "direction": "out",
+              "date": "2026-07-21"
+            },
+            {
+              "shown": "19,250.00 USD",
+              "amount": 19250.0,
+              "direction": "out",
+              "date": "2026-08-09"
+            },
+            {
+              "shown": "15,900.00 USD",
+              "amount": 15900.0,
+              "direction": "out",
+              "date": "2026-08-21"
+            },
+            {
+              "shown": "17,800.00 USD",
+              "amount": 17800.0,
+              "direction": "out",
+              "date": "2026-09-09"
+            },
+            {
+              "shown": "17,400.00 USD",
+              "amount": 17400.0,
+              "direction": "out",
+              "date": "2026-09-21"
+            }
+          ]
+        },
+        "surfaceId": "orchestrator-network-CASE-002",
+        "path": "/drilldown"
+      }
+    }
+  ]
+}

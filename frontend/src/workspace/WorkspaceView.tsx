@@ -3,11 +3,18 @@ import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { ORCHESTRATOR_URL, streamToOrchestrator, type Reply } from './a2a';
+import { amlCatalog } from './aml-catalog';
 
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
-// One panel per surface-ID prefix (the summary + the orchestrator's SPECIALISTS); a skeleton
+// One panel per surface-ID prefix (the summary, the orchestrator's SPECIALISTS, the network); a skeleton
 // holds its place until its createSurface, or the orchestrator's error card for it, arrives.
-export const PANELS = ['orchestrator-summary', 'screening', 'kyc', 'adverse_media'];
+export const PANELS = [
+  'orchestrator-summary',
+  'screening',
+  'kyc',
+  'adverse_media',
+  'orchestrator-network',
+];
 
 export default function WorkspaceView() {
   const [caseId, setCaseId] = useState<string>();
@@ -26,7 +33,7 @@ export default function WorkspaceView() {
       streamToOrchestrator(payload, apply);
     const p = new MessageProcessor<ReactCatalogComponent>(
       // TODO(heroui): use heroCatalog
-      [basicCatalog],
+      [basicCatalog, amlCatalog],
       async (action) => {
         try {
           await send({ a2ui: [{ version: '1.0', action }] });
