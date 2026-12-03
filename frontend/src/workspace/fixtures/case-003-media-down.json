@@ -1,0 +1,498 @@
+{
+  "open": [
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_1",
+            "text": "## Adverse media unavailable"
+          },
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_2",
+            "text": {
+              "@path": "/reason"
+            }
+          },
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_3",
+            "text": "Retry"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "retry_agent",
+                "context": {
+                  "caseId": "CASE-003",
+                  "agent": "adverse_media"
+                }
+              }
+            },
+            "variant": "primary",
+            "id": "root__retry_btn",
+            "child": "root__text_3"
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__retry_btn"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-error-adverse_media-CASE-003",
+        "dataModel": {
+          "reason": "The agent is unreachable (connection refused)."
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
+    },
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "text": "# Freelancer account, turnover above profile",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "CASE-003 · subject Dana Whitlock",
+            "id": "root__text_2",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/summary"
+            },
+            "id": "root__text_3",
+            "variant": "body"
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__text_3"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-summary-CASE-003",
+        "dataModel": {
+          "summary": "Dana Whitlock is a freelance designer whose monthly turnover is many times the volume declared at onboarding. Funds arrive from a consultancy and a remittance service and leave for a digital asset exchange. The KYC profile is overdue for refresh."
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
+    },
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "kyc-CASE-003",
+        "components": [
+          {
+            "component": "Text",
+            "text": "## KYC profile",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "**${/profile/name}**, born ${/profile/dob}, ${/profile/nationality}"
+              }
+            },
+            "id": "root__text_2",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/profile/address"
+            },
+            "id": "root__text_3",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Occupation: ${/profile/occupation}"
+              }
+            },
+            "id": "root__text_4",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Risk rating: ${/profile/riskRating}"
+              }
+            },
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "KYC refresh date: ${/profile/kycRefreshDate}"
+              }
+            },
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/activity/label"
+            },
+            "id": "root__text_7",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/refresh/label"
+            },
+            "id": "root__text_8",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Flag KYC refresh needed",
+            "id": "root__text_9",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "flag_kyc_refresh",
+                "context": {
+                  "caseId": "CASE-003"
+                }
+              }
+            },
+            "child": "root__text_9",
+            "id": "root__flag_btn",
+            "variant": "primary"
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_1",
+            "children": [
+              "root__text_1",
+              "root__text_2",
+              "root__text_3",
+              "root__text_4",
+              "root__text_5",
+              "root__text_6",
+              "root__text_7",
+              "root__text_8",
+              "root__flag_btn"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "profile": {
+            "name": "Dana Whitlock",
+            "occupation": "Freelance graphic designer",
+            "nationality": "Northland",
+            "dob": "1993-10-30",
+            "kycRefreshDate": "2025-06-30",
+            "riskRating": "low",
+            "address": "Flat 7, 22 Canal Street, Easton"
+          },
+          "refresh": {
+            "flagged": false,
+            "label": "No KYC refresh flag"
+          },
+          "activity": {
+            "flag": true,
+            "expectedMonthly": 3000.0,
+            "actualMonthlyAvg": 52600.0,
+            "label": "Expected USD 3,000/month; actual USD 52,600/month (17.5x expected) **above profile**",
+            "ratio": 17.53
+          }
+        }
+      }
+    }
+  ],
+  "retry": [
+    {
+      "deleteSurface": {
+        "surfaceId": "orchestrator-error-adverse_media-CASE-003"
+      },
+      "version": "1.0"
+    },
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "adverse_media-CASE-003",
+        "components": [
+          {
+            "component": "Text",
+            "text": "## Adverse media",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/summary"
+            },
+            "id": "root__text_2",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "### Local designer wins Easton half marathon",
+            "id": "root__text_3",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Easton Evening Post (synthetic) · 2026-05-18",
+            "id": "root__text_4",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Dana Whitlock crossed the line first in the women's race at the Easton half marathon, finishing in 1:24:10. She thanked the Canal Street running club for a season of early-morning training.",
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Matched **Dana Whitlock** to **Dana Whitlock** (100). Adverse terms: none. Relevance 25/100.",
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/marks/ART-003"
+            },
+            "id": "root__text_7",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Relevant",
+            "id": "root__text_8",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "mark_article",
+                "context": {
+                  "caseId": "CASE-003",
+                  "articleId": "ART-003",
+                  "relevant": true
+                }
+              }
+            },
+            "child": "root__text_8",
+            "id": "root__rel_ART_003",
+            "variant": "primary"
+          },
+          {
+            "component": "Text",
+            "text": "Not relevant",
+            "id": "root__text_9",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "mark_article",
+                "context": {
+                  "caseId": "CASE-003",
+                  "articleId": "ART-003",
+                  "relevant": false
+                }
+              }
+            },
+            "child": "root__text_9",
+            "id": "root__notrel_ART_003",
+            "variant": "default"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_1",
+            "children": ["root__rel_ART_003", "root__notrel_ART_003"]
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_2",
+            "children": [
+              "root__text_3",
+              "root__text_4",
+              "root__text_5",
+              "root__text_6",
+              "root__text_7",
+              "root__row_1"
+            ]
+          },
+          {
+            "component": "Text",
+            "text": "### Sable Ridge trail reopens after storm repairs",
+            "id": "root__text_10",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Easton Evening Post (synthetic) · 2026-07-02",
+            "id": "root__text_11",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "The Sable Ridge hiking trail reopened on Saturday after volunteers repaired two footbridges damaged in the spring storms. A consulting group of local engineers donated the timber.",
+            "id": "root__text_12",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Matched **Sable Ridge** to **Sable Ridge Consulting** (100). Adverse terms: none. Relevance 25/100.",
+            "id": "root__text_13",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/marks/ART-004"
+            },
+            "id": "root__text_14",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Relevant",
+            "id": "root__text_15",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "mark_article",
+                "context": {
+                  "caseId": "CASE-003",
+                  "articleId": "ART-004",
+                  "relevant": true
+                }
+              }
+            },
+            "child": "root__text_15",
+            "id": "root__rel_ART_004",
+            "variant": "primary"
+          },
+          {
+            "component": "Text",
+            "text": "Not relevant",
+            "id": "root__text_16",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "mark_article",
+                "context": {
+                  "caseId": "CASE-003",
+                  "articleId": "ART-004",
+                  "relevant": false
+                }
+              }
+            },
+            "child": "root__text_16",
+            "id": "root__notrel_ART_004",
+            "variant": "default"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_2",
+            "children": ["root__rel_ART_004", "root__notrel_ART_004"]
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_3",
+            "children": [
+              "root__text_10",
+              "root__text_11",
+              "root__text_12",
+              "root__text_13",
+              "root__text_14",
+              "root__row_2"
+            ]
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__column_2", "root__column_3"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "summary": "Two articles share names with the case (a runner called Dana Whitlock and the Sable Ridge hiking trail) but describe unrelated people and places. Neither looks adverse.",
+          "marks": {
+            "ART-004": "Not reviewed",
+            "ART-003": "Not reviewed"
+          }
+        }
+      }
+    }
+  ]
+}

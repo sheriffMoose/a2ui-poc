@@ -27,8 +27,10 @@ def send(app, *parts):
     }
     headers = {"A2A-Version": "1.0", "A2A-Extensions": EXT}
     result = TestClient(app).post("/", json=body, headers=headers).json()["result"]
-    message = result.get("message") or result["task"]["status"]["message"]
-    return [m for p in message["parts"] if "data" in p for m in p["data"]]
+    task = result.get("task", {})
+    parts = result.get("message", {}).get("parts", [])
+    parts += [p for a in task.get("artifacts", []) for p in a["parts"]]  # open streams artifacts
+    return [m for p in parts if "data" in p for m in p["data"]]
 
 
 def act(name, surface_id, case_id):
@@ -51,7 +53,7 @@ def test_open_relays_summary_and_kyc_panel_over_a2a():
     kyc_over_asgi()
     msgs = send(agent.app(), {"text": "open CASE-003"})
     ids = [m["createSurface"]["surfaceId"] for m in msgs]
-    assert ids == ["orchestrator-summary-CASE-003", "kyc-CASE-003"]
+    assert {"orchestrator-summary-CASE-003", "kyc-CASE-003"} <= set(ids)
     assert agent.ownership.owner("kyc-CASE-003") == "kyc"
 
 
@@ -93,5 +95,6 @@ def test_rogue_ui_from_a_specialist_is_dropped_and_audited(aml_db, monkeypatch):
     monkeypatch.setattr(client, "call_agent", rogue)
     msgs = send(agent.app(), {"text": "open CASE-001"})
     assert [m["createSurface"]["surfaceId"] for m in msgs] == ["orchestrator-summary-CASE-001"]
-    [row] = audit.rows(aml_db, "CASE-001")
-    assert (row["owning_agent"], row["action"]) == ("kyc", "rejected_ui")
+    rows = audit.rows(aml_db, "CASE-001")  # one per specialist, all sent the rogue update
+    assert {(r["owning_agent"], r["action"]) for r in rows} >= {("kyc", "rejected_ui")}
+    assert {r["action"] for r in rows} == {"rejected_ui"}

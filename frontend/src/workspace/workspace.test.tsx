@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import WorkspaceView from './WorkspaceView';
+import WorkspaceView, { PANELS } from './WorkspaceView';
 import { streamToOrchestrator, type Reply } from './a2a';
 // Real orchestrator replies (open CASE-003, then Flag), recorded from the aml services.
 import fixture from './fixtures/case-003.json';
+// open CASE-003 with adverse_media down (error card), then Retry once it is back.
+import down from './fixtures/case-003-media-down.json';
 
 vi.mock('./a2a', () => ({ streamToOrchestrator: vi.fn() }));
 const stream = vi.mocked(streamToOrchestrator);
@@ -23,7 +25,7 @@ it('shows a skeleton per panel, then the summary and KYC panels', async () => {
   });
   const { container, getByText, getAllByLabelText } = render(<WorkspaceView />);
   fireEvent.click(getByText('CASE-003'));
-  await waitFor(() => expect(getAllByLabelText(/^Loading /)).toHaveLength(2));
+  await waitFor(() => expect(getAllByLabelText(/^Loading /)).toHaveLength(PANELS.length));
   finish();
   await waitFor(() => expect(container.textContent).toContain('KYC profile'));
   expect(container.textContent).toContain('Freelancer account, turnover above profile');
@@ -56,4 +58,68 @@ it('flag button round-trips through the orchestrator', async () => {
     ),
   );
   await waitFor(() => expect(container.textContent).toContain('KYC refresh flagged'));
+});
+
+it('expects a panel from every specialist, screening included', () => {
+  expect(PANELS).toEqual(['orchestrator-summary', 'screening', 'kyc', 'adverse_media']);
+});
+
+it('streams panels in as they arrive and puts an error card in the failed slot', async () => {
+  const byId = (id: string) =>
+    down.open.filter((m) => m.createSurface?.surfaceId === `${id}-CASE-003`);
+  const [summary, kyc, error] = [
+    'orchestrator-summary',
+    'kyc',
+    'orchestrator-error-adverse_media',
+  ].map(byId);
+  let next!: () => void;
+  const step = () => new Promise<void>((r) => (next = r));
+  stream.mockImplementationOnce(async (_, onReply) => {
+    onReply({ a2ui: summary, text: '' });
+    await step();
+    onReply({ a2ui: kyc, text: '' });
+    await step();
+    onReply({ a2ui: error, text: '' });
+  });
+  const { container, getByText, getAllByLabelText, queryByLabelText } = render(<WorkspaceView />);
+  fireEvent.click(getByText('CASE-003'));
+  await waitFor(() => expect(container.textContent).toContain('Freelancer account'));
+  expect(getAllByLabelText(/^Loading /)).toHaveLength(PANELS.length - 1);
+  next();
+  await waitFor(() => expect(container.textContent).toContain('KYC profile'));
+  expect(queryByLabelText('Loading adverse_media-CASE-003')).not.toBeNull();
+  next();
+  await waitFor(() => expect(container.textContent).toContain('Adverse media unavailable'));
+  expect(container.querySelectorAll('[aria-busy]')).toHaveLength(0);
+  // The error card sits in adverse_media's slot, after KYC.
+  const text = container.textContent ?? '';
+  expect(text.indexOf('KYC profile')).toBeLessThan(text.indexOf('Adverse media unavailable'));
+});
+
+it('Retry re-calls the agent, deletes the error card and shows the panel', async () => {
+  stream.mockImplementationOnce(replyWith(down.open));
+  stream.mockImplementationOnce(replyWith(down.retry));
+  const { container, getByText } = render(<WorkspaceView />);
+  fireEvent.click(getByText('CASE-003'));
+  await waitFor(() => expect(container.textContent).toContain('Adverse media unavailable'));
+  fireEvent.click(getByText('Retry'));
+  await waitFor(() =>
+    expect(stream).toHaveBeenLastCalledWith(
+      {
+        a2ui: [
+          {
+            version: '1.0',
+            action: expect.objectContaining({
+              name: 'retry_agent',
+              surfaceId: 'orchestrator-error-adverse_media-CASE-003',
+              context: { caseId: 'CASE-003', agent: 'adverse_media' },
+            }),
+          },
+        ],
+      },
+      expect.any(Function),
+    ),
+  );
+  await waitFor(() => expect(container.textContent).toContain('Sable Ridge trail reopens'));
+  expect(container.textContent).not.toContain('Adverse media unavailable');
 });

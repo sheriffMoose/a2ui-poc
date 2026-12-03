@@ -5,8 +5,9 @@ import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { streamToOrchestrator, type Reply } from './a2a';
 
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
-// One panel per surface-ID prefix; a skeleton holds its place until its createSurface arrives.
-export const PANELS = ['orchestrator-summary', 'kyc'];
+// One panel per surface-ID prefix (the summary + the orchestrator's SPECIALISTS); a skeleton
+// holds its place until its createSurface, or the orchestrator's error card for it, arrives.
+export const PANELS = ['orchestrator-summary', 'screening', 'kyc', 'adverse_media'];
 
 export default function WorkspaceView() {
   const [caseId, setCaseId] = useState<string>();
@@ -48,8 +49,16 @@ export default function WorkspaceView() {
         const id = (m as { createSurface?: { surfaceId: string } }).createSurface?.surfaceId;
         return !(id && p.model.getSurface(id));
       });
-      p.processMessages(fresh as ProcessableMessage[]);
+      const deletes: object[] = fresh.filter((m) => 'deleteSurface' in m);
+      p.processMessages(fresh.filter((m) => !deletes.includes(m)) as ProcessableMessage[]);
       changed();
+      // Delete once React has swapped the slot to the new panel: disposing a surface that is
+      // still mounted makes its Lit elements update without a controller.
+      if (deletes.length)
+        setTimeout(() => {
+          p.processMessages(deletes as ProcessableMessage[]);
+          changed();
+        });
     }
     const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l));
     return { p, send, subscribe, version: () => version };
@@ -74,7 +83,9 @@ export default function WorkspaceView() {
     ? [...ws.p.model.surfacesMap.values()].filter((s) => s.id.endsWith(`-${caseId}`))
     : [];
   const expected = PANELS.map((prefix) => `${prefix}-${caseId}`);
-  const others = surfaces.filter((s) => !expected.includes(s.id));
+  const errorCard = (prefix: string) => `orchestrator-error-${prefix}-${caseId}`;
+  const placed = [...expected, ...PANELS.map(errorCard)];
+  const others = surfaces.filter((s) => !placed.includes(s.id));
   return (
     <section>
       <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
@@ -94,9 +105,10 @@ export default function WorkspaceView() {
             gap: 16,
           }}
         >
-          {expected.map((id) => {
-            const surface = ws.p.model.getSurface(id);
-            if (surface) return <A2uiSurface key={id} surface={surface} />;
+          {PANELS.map((prefix) => {
+            const id = `${prefix}-${caseId}`;
+            const surface = ws.p.model.getSurface(id) ?? ws.p.model.getSurface(errorCard(prefix));
+            if (surface) return <A2uiSurface key={surface.id} surface={surface} />;
             return loading ? (
               <div key={id} aria-busy="true" aria-label={`Loading ${id}`} style={skeleton} />
             ) : null;

@@ -5,6 +5,9 @@ import os
 PROMPTS = {
     "case_summary": "Write a three-sentence case summary for an AML investigator. Plain prose, no"
     " Markdown or HTML, no disposition recommendation. Case: {case}",
+    "media_summary": "In two sentences, tell an AML investigator what these news hits say about"
+    " the case subject and counterparties and whether they look adverse. Plain prose, no Markdown"
+    " or HTML. Hits: {articles}",
 }
 MOCK = {
     "case_summary": {
@@ -17,7 +20,14 @@ MOCK = {
         "CASE-003": "Dana Whitlock is a freelance designer whose monthly turnover is many times"
         " the volume declared at onboarding. Funds arrive from a consultancy and a remittance"
         " service and leave for a digital asset exchange. The KYC profile is overdue for refresh.",
-    }
+    },
+    "media_summary": {
+        "CASE-001": "No news articles mention the subject or the case counterparties.",
+        "CASE-002": "Two articles link counterparty Corvane Shipping Ltd to a sanctioned Veridian"
+        " shipper, one naming the subject as a trading partner. Both look adverse and relevant.",
+        "CASE-003": "Two articles share names with the case (a runner called Dana Whitlock and the"
+        " Sable Ridge hiking trail) but describe unrelated people and places. Neither looks adverse.",
+    },
 }
 
 

@@ -1,21 +1,23 @@
 """One AML A2A service: agent card with the A2UI extension, JSON-RPC routes, uvicorn.
 
 `handler(text, action, capabilities)` is async and returns A2UI messages (sent as one A2UI
-DataPart after validation against the catalogs active for the renderer) or a str (sent as text).
+DataPart after validation against the catalogs active for the renderer), a str (sent as text), or
+an async iterator of message lists (sent as a task, one artifact per list as soon as it is ready).
 """
 
+import inspect
 import logging
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 
 import uvicorn
-from a2a.helpers.proto_helpers import new_message
+from a2a.helpers.proto_helpers import new_message, new_task
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
-from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Part
+from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
+from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Part, TaskState
 from a2ui.a2a import (
     A2UI_MIME_TYPE,
     get_a2ui_agent_extension,
@@ -35,10 +37,14 @@ from aml.common.a2ui import a2ui_part, messages_from, validate
 
 logger = logging.getLogger(__name__)
 BASIC = BasicCatalog()
-Handler = Callable[[str | None, dict | None, dict], Awaitable[list[dict] | str]]
+Handler = Callable[
+    [str | None, dict | None, dict], Awaitable[list[dict] | str | AsyncIterator[list[dict]]]
+]
 
 
-def card(name: str, port: int, skills: list[AgentSkill], catalogs) -> AgentCard:
+def card(
+    name: str, port: int, skills: list[AgentSkill], catalogs, streaming: bool = False
+) -> AgentCard:
     return AgentCard(
         name=name,
         description=f"AML {name} agent (SYNTHETIC DATA – POC)",
@@ -49,7 +55,7 @@ def card(name: str, port: int, skills: list[AgentSkill], catalogs) -> AgentCard:
             )
         ],
         capabilities=AgentCapabilities(
-            streaming=False,
+            streaming=streaming,
             extensions=[
                 get_a2ui_agent_extension(
                     ProtocolVersion.V1_0, supported_catalog_ids=[c.catalog_id for c in catalogs]
@@ -92,6 +98,13 @@ class Executor(AgentExecutor):
         out = await self.handler(text, action, capabilities)
         if isinstance(out, str):
             return await reply([Part(text=out)])
+        if inspect.isasyncgen(out):
+            task = new_task(context.task_id, context.context_id, TaskState.TASK_STATE_WORKING)
+            await event_queue.enqueue_event(task)
+            updater = TaskUpdater(event_queue, context.task_id, context.context_id)
+            async for chunk in out:
+                await updater.add_artifact([a2ui_part(validate(chunk, catalogs))])
+            return await updater.complete()
         await reply([a2ui_part(validate(out, catalogs))])
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
@@ -106,9 +119,10 @@ def build(
     *,
     catalogs=(BASIC,),
     routes: list = (),
+    streaming: bool = False,
 ) -> Starlette:
     port = int(os.environ.get("PORT", port))
-    agent_card = card(name, port, skills, catalogs)
+    agent_card = card(name, port, skills, catalogs, streaming)
     request_handler = DefaultRequestHandler(
         agent_executor=Executor(agent_card, catalogs, handler),
         task_store=InMemoryTaskStore(),

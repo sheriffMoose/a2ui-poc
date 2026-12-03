@@ -66,8 +66,21 @@ class CaseContext(BaseModel):
     caseId: str = Field(pattern=r"^CASE-\d{3}$")
 
 
-# Every action the workspace accepts, by name, with the schema of its context.
-ACTION_CONTEXTS: dict[str, type[BaseModel]] = {"flag_kyc_refresh": CaseContext}
+class MarkContext(CaseContext):
+    articleId: str = Field(pattern=r"^ART-\d{3}$")
+    relevant: bool
+
+
+class RetryContext(CaseContext):
+    agent: str = Field(pattern=r"^[a-z_]+$")
+
+
+# Every action the workspace accepts: name -> (agent that handles it, schema of its context).
+ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
+    "flag_kyc_refresh": ("kyc", CaseContext),
+    "mark_article": ("adverse_media", MarkContext),
+    "retry_agent": ("orchestrator", RetryContext),
+}
 
 
 def parse_action(action: dict) -> dict:
@@ -76,7 +89,7 @@ def parse_action(action: dict) -> dict:
         envelope = ActionEnvelope.model_validate(action, strict=True)
         if envelope.name not in ACTION_CONTEXTS:
             raise ValueError(f"unknown action {envelope.name!r}")
-        context = ACTION_CONTEXTS[envelope.name].model_validate(envelope.context, strict=True)
+        context = ACTION_CONTEXTS[envelope.name][1].model_validate(envelope.context, strict=True)
     except ValidationError as e:
         raise ValueError(str(e)) from e
     if not envelope.surfaceId.endswith(f"-{context.caseId}"):
