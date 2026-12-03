@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import WorkspaceView, { PANELS } from './WorkspaceView';
+import { cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { PANELS } from './WorkspaceView';
+import { renderApp } from '../test-utils';
 import { streamToOrchestrator, type Reply } from './a2a';
 // Real orchestrator replies (open CASE-003, then Flag), recorded from the aml services.
 import fixture from './fixtures/case-003.json';
@@ -23,8 +24,7 @@ it('shows a skeleton per panel, then the summary and KYC panels', async () => {
     await new Promise<void>((r) => (finish = r));
     onReply({ a2ui: fixture.open, text: '' });
   });
-  const { container, getByText, getAllByLabelText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-003'));
+  const { container, getAllByLabelText } = renderApp('/workspace/CASE-003');
   await waitFor(() => expect(getAllByLabelText(/^Loading /)).toHaveLength(PANELS.length));
   finish();
   await waitFor(() => expect(container.textContent).toContain('KYC profile'));
@@ -36,8 +36,7 @@ it('shows a skeleton per panel, then the summary and KYC panels', async () => {
 it('flag button round-trips through the orchestrator', async () => {
   stream.mockImplementationOnce(replyWith(fixture.open));
   stream.mockImplementationOnce(replyWith(fixture.flag));
-  const { container, getByText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-003'));
+  const { container, getByText } = renderApp('/workspace/CASE-003');
   await waitFor(() => expect(container.textContent).toContain('No KYC refresh flag'));
   fireEvent.click(getByText('Flag KYC refresh needed'));
   await waitFor(() =>
@@ -87,8 +86,7 @@ it('streams panels in as they arrive and puts an error card in the failed slot',
     await step();
     onReply({ a2ui: error, text: '' });
   });
-  const { container, getByText, getAllByLabelText, queryByLabelText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-003'));
+  const { container, getAllByLabelText, queryByLabelText } = renderApp('/workspace/CASE-003');
   await waitFor(() => expect(container.textContent).toContain('Freelancer account'));
   expect(getAllByLabelText(/^Loading /)).toHaveLength(PANELS.length - 1);
   next();
@@ -105,8 +103,7 @@ it('streams panels in as they arrive and puts an error card in the failed slot',
 it('Retry re-calls the agent, deletes the error card and shows the panel', async () => {
   stream.mockImplementationOnce(replyWith(down.open));
   stream.mockImplementationOnce(replyWith(down.retry));
-  const { container, getByText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-003'));
+  const { container, getByText } = renderApp('/workspace/CASE-003');
   await waitFor(() => expect(container.textContent).toContain('Adverse media unavailable'));
   fireEvent.click(getByText('Retry'));
   await waitFor(() =>
@@ -128,4 +125,16 @@ it('Retry re-calls the agent, deletes the error card and shows the panel', async
   );
   await waitFor(() => expect(container.textContent).toContain('Sable Ridge trail reopens'));
   expect(container.textContent).not.toContain('Adverse media unavailable');
+});
+
+it('/workspace opens CASE-002; tabs keep the view and the view switch keeps the case', async () => {
+  stream.mockImplementation(async () => {});
+  const { getByRole } = renderApp('/workspace');
+  await waitFor(() =>
+    expect(stream).toHaveBeenCalledWith({ text: 'open CASE-002' }, expect.any(Function)),
+  );
+  expect(getByRole('link', { name: 'CASE-002' }).getAttribute('aria-current')).toBe('page');
+  expect(getByRole('link', { name: 'CASE-003' }).getAttribute('href')).toBe('/workspace/CASE-003');
+  expect(getByRole('link', { name: 'SAR review' }).getAttribute('href')).toBe('/sar/CASE-002');
+  expect(getByRole('link', { name: 'Workspace' }).getAttribute('aria-current')).toBe('page');
 });

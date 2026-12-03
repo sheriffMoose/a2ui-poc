@@ -6,7 +6,8 @@ export const A2UI_EXTENSION = 'https://a2ui.org/a2a-extension/a2ui/v1.0';
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const A2UI_MIME = 'application/a2ui+json';
 
-const client = new ClientFactory().createFromUrl(AGENT_URL);
+// Created on first use, so the workspace view never fetches the SAR agent's card.
+let client: ReturnType<ClientFactory['createFromUrl']> | undefined;
 let contextId: string | undefined;
 
 /** Sends text and/or A2UI messages to the agent; returns the A2UI messages and any text in its reply. */
@@ -15,6 +16,7 @@ export async function sendToAgent(payload: {
   a2ui?: object[];
 }): Promise<{ a2ui: object[]; text: string }> {
   const parts: object[] = [];
+  client ??= new ClientFactory().createFromUrl(AGENT_URL);
   if (payload.text) parts.push({ text: payload.text });
   if (payload.a2ui) parts.push({ data: payload.a2ui, metadata: { mimeType: A2UI_MIME } });
   const message = Message.fromJSON({

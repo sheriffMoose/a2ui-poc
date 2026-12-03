@@ -1,11 +1,10 @@
 import { Navigate, type RouteObject } from 'react-router';
 import App from './App';
-import WorkspaceView from './workspace/WorkspaceView';
 
-/** App views, one entry each (a workspace view would add `{ path: '/workspace/:caseId', ... }`). */
+/** App views, one entry each; the top bar switches between them and keeps the case. */
 export const routes: RouteObject[] = [
   { path: '/', element: <Navigate to="/sar/CASE-001" replace /> },
-  { path: '/sar/:caseId', element: <App /> },
-  // shortcut: unstyled until the workspace moves onto the HeroUI shell (next commit).
-  { path: '/workspace', element: <WorkspaceView /> },
+  { path: '/sar/:caseId', element: <App view="sar" /> },
+  { path: '/workspace', element: <Navigate to="/workspace/CASE-002" replace /> },
+  { path: '/workspace/:caseId', element: <App view="workspace" /> },
 ];

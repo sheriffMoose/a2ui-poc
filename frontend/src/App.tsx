@@ -7,6 +7,7 @@ import { Alert, Button, Chip, Dropdown } from '@heroui/react';
 import { AGENT_URL, sendToAgent } from './a2a';
 import { heroCatalog, SymbolIcon } from './catalog';
 import { applyTheme, readTheme, saveTheme, type Theme, THEMES } from './theme';
+import WorkspaceView from './workspace/WorkspaceView';
 
 // Model- or investigator-written text must not make the browser fetch URLs or offer links:
 // drop images, keep a link's text. (DOMParser does not load images; renderMarkdown already sanitizes.)
@@ -19,8 +20,11 @@ const renderPlainMarkdown: typeof renderMarkdown = async (value, options) => {
 
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 const THEME_ICON = { system: 'contrast', light: 'light_mode', dark: 'dark_mode' } as const;
+const VIEWS = { sar: 'SAR review', workspace: 'Workspace' } as const;
+export type View = keyof typeof VIEWS;
 
-export default function App() {
+/** The shell (top bar, case tabs, theme) around one view; the route picks `view` and the case. */
+export default function App({ view = 'sar' }: { view?: View }) {
   const { caseId: routeCase = '' } = useParams();
   const location = useLocation();
   const known = CASES.includes(routeCase);
@@ -79,10 +83,10 @@ export default function App() {
   const opened = useRef('');
   useEffect(() => {
     const key = `${routeCase}@${location.key}`;
-    if (!known || opened.current === key) return;
+    if (view !== 'sar' || !known || opened.current === key) return;
     opened.current = key;
     open(routeCase);
-  }, [routeCase, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, routeCase, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     applyTheme(theme);
@@ -98,7 +102,7 @@ export default function App() {
     setTheme(next);
   };
 
-  const shown = known ? activeId : undefined;
+  const shown = known && view === 'sar' ? activeId : undefined;
   const surface = shown ? processor.p.model.getSurface(shown) : undefined;
   const caseId = shown?.replace(/^sar-/, '');
   return (
@@ -106,16 +110,28 @@ export default function App() {
       <header className="sticky top-0 z-20 flex h-(--topbar-height) items-center gap-6 border-b border-separator bg-surface px-6">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <SymbolIcon name="gavel" className="text-xl text-accent" />
-          SAR narrative review
+          {view === 'sar' ? 'SAR narrative review' : 'AML workspace'}
         </div>
         <Chip color="danger" variant="primary" size="sm">
           SYNTHETIC DATA – POC
         </Chip>
+        <nav aria-label="Views" className="flex gap-1">
+          {Object.entries(VIEWS).map(([v, label]) => (
+            <Link
+              key={v}
+              to={`/${v}/${known ? routeCase : CASES[0]}`}
+              aria-current={v === view ? 'page' : undefined}
+              className={`button button--sm ${v === view ? 'button--secondary' : 'button--ghost'}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
         <nav aria-label="Cases" className="flex gap-1">
           {CASES.map((id) => (
             <Link
               key={id}
-              to={`/sar/${id}`}
+              to={`/${view}/${id}`}
               aria-current={id === routeCase ? 'page' : undefined}
               className={`button button--sm ${id === routeCase ? 'button--tertiary' : 'button--ghost'}`}
             >
@@ -161,7 +177,7 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 py-6">
-        {agentText && (
+        {view === 'sar' && agentText && (
           <Alert>
             <Alert.Indicator />
             <Alert.Content>
@@ -178,7 +194,7 @@ export default function App() {
             </Alert.Content>
           </Alert>
         )}
-        {error && (
+        {view === 'sar' && error && (
           <Alert status="danger" role="alert">
             <Alert.Indicator />
             <Alert.Content>
@@ -186,7 +202,12 @@ export default function App() {
             </Alert.Content>
           </Alert>
         )}
-        {!surface && known && !error && !agentText && (
+        {view === 'workspace' && known && (
+          <MarkdownContext.Provider value={renderPlainMarkdown}>
+            <WorkspaceView caseId={routeCase} />
+          </MarkdownContext.Provider>
+        )}
+        {view === 'sar' && !surface && known && !error && !agentText && (
           <p className="py-24 text-center text-sm text-muted">
             Open a case to review its SAR draft.
           </p>

@@ -60,13 +60,18 @@ export const Text = createComponentImplementation(TextApi, (p) => {
 
 /**
  * `badge: true`: the text as a HeroUI Chip, coloured from the resolved text: danger for
- * unsupported/rejected, success for verified/approved or a complete `N/N`, default otherwise;
+ * unsupported/rejected, a screening hit or high risk; warning for a possible hit or medium risk;
+ * success for verified/approved, low risk or a complete `N/N`; default otherwise;
  * statuses and validations get a start icon (`badgeIcon`).
  */
-export function badgeColor(text: string): 'danger' | 'success' | 'default' {
+export function badgeColor(text: string): 'danger' | 'warning' | 'success' | 'default' {
   const t = text.toLowerCase();
   const [, done, total] = t.match(/(\d+)\s*\/\s*(\d+)/) ?? [];
   if (/unsupported|rejected/.test(t)) return 'danger';
+  // AML workspace: screening levels and risk ratings ("possible hit" before "hit").
+  if (/\b(possible|medium)\b/.test(t)) return 'warning';
+  if (/\b(hit|high)\b/.test(t)) return 'danger';
+  if (/\blow\b/.test(t)) return 'success';
   if (total) return done === total ? 'success' : 'default';
   return /verified|supported|approved/.test(t) ? 'success' : 'default';
 }

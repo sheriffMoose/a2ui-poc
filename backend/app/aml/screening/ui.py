@@ -76,7 +76,11 @@ def hit_card(case_id: str, i: int, h: dict) -> Card:
         child=Column(
             children=[
                 Text(text=f"### {p['role']} {p['name']} vs {e['list_name']}"),
-                Text(text=f"Score {h['score']:.1f} · {LEVELS[h['level']]}", variant="caption"),
+                Text(
+                    text=f"Score {h['score']:.1f} · {LEVELS[h['level']]}",
+                    variant="caption",
+                    extensions={"badge": True},
+                ),
                 field_row("**Field**", f"**{p['role']}**", "**List entity**", False),
                 field_row("Name", p["name"], e["name"] + alias, False),
                 field_row("DOB", p["dob"], e["dob"], "dob" in h["differs"]),

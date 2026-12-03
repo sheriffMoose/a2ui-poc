@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Button } from '@heroui/react';
 import cytoscape from 'cytoscape';
 import { z } from 'zod';
 import { createComponentImplementation, type ReactCatalogComponent } from '@a2ui/react';
@@ -18,12 +19,34 @@ export const CounterpartyNetworkSchema = z.object({
 type Node = { id: string; label: string; type: string; riskLevel: string };
 type Edge = { source: string; target: string; totalAmount: number; txnCount: number };
 
-const COLOURS: Record<string, string> = {
-  hit: '#d32f2f',
-  high: '#e64a19',
-  medium: '#f9a825',
-  low: '#43a047',
+// Cytoscape draws on a canvas, so it needs literal colours: one palette per theme.
+const PALETTES = {
+  light: {
+    risk: { hit: '#d32f2f', high: '#e64a19', medium: '#f9a825', low: '#43a047' },
+    other: '#757575',
+    label: '#27272a',
+    labelBg: '#ffffff',
+    edge: '#a1a1aa',
+  },
+  dark: {
+    risk: { hit: '#f87171', high: '#fb923c', medium: '#facc15', low: '#4ade80' },
+    other: '#a1a1aa',
+    label: '#e4e4e7',
+    labelBg: '#18181b',
+    edge: '#52525b',
+  },
+} as const;
+type Palette = (typeof PALETTES)[keyof typeof PALETTES];
+const riskColour = (p: Palette, level: string) =>
+  (p.risk as Record<string, string>)[level] ?? p.other;
+
+// The theme is the `dark` class on <html> (theme.ts); follow it live.
+const subscribeTheme = (onChange: () => void) => {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => mo.disconnect();
 };
+const isDark = () => document.documentElement.classList.contains('dark');
 
 /** Dispatches onNodeClick with the clicked node's id merged into the resolved event context. */
 async function clickNode(context: ComponentContext, nodeId: string) {
@@ -46,7 +69,8 @@ const CounterpartyNetwork = createComponentImplementation(
     const container = useRef<HTMLDivElement>(null);
     const contextRef = useRef(context);
     contextRef.current = context;
-    const graph = JSON.stringify([nodes, edges]); // rebuild only when the data changes
+    const graph = JSON.stringify([nodes, edges]); // rebuild only when the data or theme changes
+    const palette = PALETTES[useSyncExternalStore(subscribeTheme, isDark) ? 'dark' : 'light'];
 
     useEffect(() => {
       const [nodes, edges] = JSON.parse(graph) as [Node[], Edge[]];
@@ -64,7 +88,12 @@ const CounterpartyNetwork = createComponentImplementation(
             selector: 'node',
             style: {
               label: 'data(label)',
-              'background-color': (n) => COLOURS[n.data('riskLevel')] ?? '#757575',
+              'background-color': (n) => riskColour(palette, n.data('riskLevel')),
+              color: palette.label,
+              // A backdrop so a label stays legible where an edge runs under it.
+              'text-background-color': palette.labelBg,
+              'text-background-opacity': 0.85,
+              'text-background-padding': '1px',
               'font-size': 10,
               'text-wrap': 'wrap',
               'text-max-width': '90px',
@@ -76,7 +105,7 @@ const CounterpartyNetwork = createComponentImplementation(
           },
           {
             selector: 'edge',
-            style: { width: 'data(width)', 'line-color': '#9e9e9e', 'curve-style': 'straight' },
+            style: { width: 'data(width)', 'line-color': palette.edge, 'curve-style': 'straight' },
           },
         ],
         // Subject at the center, counterparties on the ring around it.
@@ -97,7 +126,7 @@ const CounterpartyNetwork = createComponentImplementation(
         el.removeEventListener('pointerdown', refresh, true);
         cy.destroy();
       };
-    }, [graph]);
+    }, [graph, palette]);
 
     return (
       <div>
@@ -105,15 +134,18 @@ const CounterpartyNetwork = createComponentImplementation(
           ref={container}
           role="img"
           aria-label={`Counterparty network: ${nodes.length} nodes, ${edges.length} edges`}
-          style={{ height: 280, border: '1px solid #e0e0e0', borderRadius: 8 }}
+          className="h-[280px] rounded-lg border border-separator"
         />
         {/* Keyboard and screen-reader access to the same click as the canvas. */}
-        <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <ul className="mt-2 flex flex-wrap gap-1">
           {nodes.map((n) => (
             <li key={n.id}>
-              <button onClick={() => clickNode(context, n.id)}>
-                <span style={{ color: COLOURS[n.riskLevel] }}>●</span> {n.label} ({n.riskLevel})
-              </button>
+              <Button size="sm" variant="outline" onPress={() => clickNode(context, n.id)}>
+                <span aria-hidden style={{ color: riskColour(palette, n.riskLevel) }}>
+                  ●
+                </span>
+                {n.label} ({n.riskLevel})
+              </Button>
             </li>
           ))}
         </ul>

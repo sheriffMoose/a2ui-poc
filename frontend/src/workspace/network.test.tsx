@@ -1,9 +1,10 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import cytoscape from 'cytoscape';
-import WorkspaceView, { PANELS } from './WorkspaceView';
+import { PANELS } from './WorkspaceView';
+import { renderApp } from '../test-utils';
 import { streamToOrchestrator, type Reply } from './a2a';
 import { AML_CATALOG_ID, CounterpartyNetworkSchema } from './aml-catalog';
 // Real orchestrator replies: the network surface of open CASE-002, then a click on CP-201.
@@ -42,8 +43,7 @@ it('has a skeleton slot for the network panel', () => {
 it('renders the network from the data model and drills down on a node click', async () => {
   stream.mockImplementationOnce(replyWith(fixture.open));
   stream.mockImplementationOnce(replyWith(fixture.click));
-  const { container, getByRole, getByText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-002'));
+  const { container, getByRole, getByText } = renderApp('/workspace/CASE-002');
 
   await waitFor(() =>
     expect(getByRole('img').getAttribute('aria-label')).toBe(

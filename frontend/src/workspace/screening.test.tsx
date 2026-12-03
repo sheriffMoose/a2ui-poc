@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import WorkspaceView from './WorkspaceView';
+import { cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { renderApp } from '../test-utils';
 import { streamToOrchestrator, type Reply } from './a2a';
 // Real orchestrator replies (open CASE-002, then a True match adjudication), recorded from the aml services.
 import fixture from './fixtures/case-002.json';
@@ -18,8 +18,7 @@ const replyWith = (a2ui: object[]) => async (_: unknown, onReply: (r: Reply) => 
 it('adjudication needs a reason and round-trips through the orchestrator', async () => {
   stream.mockImplementationOnce(replyWith(fixture.open));
   stream.mockImplementationOnce(replyWith(fixture.adjudicate));
-  const { container, getByText, getByLabelText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-002'));
+  const { container, getByText, getByLabelText } = renderApp('/workspace/CASE-002');
   await waitFor(() => expect(container.textContent).toContain('1 of 1 hits unadjudicated'));
   expect(container.textContent).toContain('Korvane Shipping Ltd');
   const trueMatch = getByText('True match').closest('button')!;
@@ -57,8 +56,7 @@ it('adjudication needs a reason and round-trips through the orchestrator', async
 
 it('links the audit export for the open case', async () => {
   stream.mockImplementationOnce(replyWith(fixture.open));
-  const { getByText } = render(<WorkspaceView />);
-  fireEvent.click(getByText('CASE-002'));
+  const { getByText } = renderApp('/workspace/CASE-002');
   const link = getByText('Export audit trail').closest('a')!;
   expect(link.getAttribute('href')).toBe('http://orch.test/audit/CASE-002');
 });

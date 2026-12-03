@@ -58,7 +58,10 @@ def panel(case_id: str, p: dict, r: dict, flagged_at: str | None) -> dict:
                 ),
                 Text(text=DataBinding(path="/profile/address"), variant="caption"),
                 Text(text=FormatString(value="Occupation: ${/profile/occupation}")),
-                Text(text=FormatString(value="Risk rating: ${/profile/riskRating}")),
+                Text(
+                    text=FormatString(value="Risk rating: ${/profile/riskRating}"),
+                    extensions={"badge": True},
+                ),
                 Text(text=FormatString(value="KYC refresh date: ${/profile/kycRefreshDate}")),
                 Text(text=DataBinding(path="/activity/label")),
                 Text(text=DataBinding(path="/refresh/label"), variant="caption"),

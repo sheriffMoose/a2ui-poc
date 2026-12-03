@@ -1,11 +1,12 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router';
+import { Alert, Card, Skeleton } from '@heroui/react';
 import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
-import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
+import { heroCatalog } from '../catalog';
 import { ORCHESTRATOR_URL, streamToOrchestrator, type Reply } from './a2a';
 import { amlCatalog } from './aml-catalog';
 
-const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 // One panel per surface-ID prefix (the summary, the orchestrator's SPECIALISTS, the network); a skeleton
 // holds its place until its createSurface, or the orchestrator's error card for it, arrives.
 export const PANELS = [
@@ -16,8 +17,11 @@ export const PANELS = [
   'orchestrator-network',
 ];
 
-export default function WorkspaceView() {
-  const [caseId, setCaseId] = useState<string>();
+// Full-width panels; the others pair up (screening + KYC, adverse media + network).
+const WIDE = new Set(['orchestrator-summary']);
+
+/** The case's panels; App's router supplies `caseId` (a tab click or a reload reopens it). */
+export default function WorkspaceView({ caseId }: { caseId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const [agentText, setAgentText] = useState<string>();
@@ -32,8 +36,8 @@ export default function WorkspaceView() {
     const send = (payload: { text?: string; a2ui?: object[] }) =>
       streamToOrchestrator(payload, apply);
     const p = new MessageProcessor<ReactCatalogComponent>(
-      // TODO(heroui): use heroCatalog
-      [basicCatalog, amlCatalog],
+      // HeroUI renders the basic components (same catalog id); AML adds CounterpartyNetwork.
+      [heroCatalog, amlCatalog],
       async (action) => {
         try {
           await send({ a2ui: [{ version: '1.0', action }] });
@@ -73,7 +77,6 @@ export default function WorkspaceView() {
   useSyncExternalStore(ws.subscribe, ws.version);
 
   const open = async (id: string) => {
-    setCaseId(id);
     setError(undefined);
     setAgentText(undefined);
     setLoading(true);
@@ -86,54 +89,76 @@ export default function WorkspaceView() {
     }
   };
 
-  const surfaces = caseId
-    ? [...ws.p.model.surfacesMap.values()].filter((s) => s.id.endsWith(`-${caseId}`))
-    : [];
+  // Once per navigation, as in App: StrictMode's second effect run must not send a second `open`.
+  const location = useLocation();
+  const opened = useRef('');
+  useEffect(() => {
+    const key = `${caseId}@${location.key}`;
+    if (opened.current === key) return;
+    opened.current = key;
+    open(caseId);
+  }, [caseId, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const surfaces = [...ws.p.model.surfacesMap.values()].filter((s) => s.id.endsWith(`-${caseId}`));
   const expected = PANELS.map((prefix) => `${prefix}-${caseId}`);
   const errorCard = (prefix: string) => `orchestrator-error-${prefix}-${caseId}`;
   const placed = [...expected, ...PANELS.map(errorCard)];
   const others = surfaces.filter((s) => !placed.includes(s.id));
   return (
-    <section>
-      <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        {CASES.map((id) => (
-          <button key={id} onClick={() => open(id)} aria-pressed={caseId === id}>
-            {id}
-          </button>
-        ))}
-      </nav>
-      {caseId && (
-        <p>
-          <a href={`${ORCHESTRATOR_URL}/audit/${caseId}`} download={`audit-${caseId}.json`}>
-            Export audit trail
-          </a>
-        </p>
-      )}
-      {agentText && <p>{agentText}</p>}
-      {error && <p role="alert">{error}</p>}
-      {caseId && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
-            gap: 16,
-          }}
+    <section className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <a
+          href={`${ORCHESTRATOR_URL}/audit/${caseId}`}
+          download={`audit-${caseId}.json`}
+          className="button button--sm button--secondary"
         >
-          {PANELS.map((prefix) => {
-            const id = `${prefix}-${caseId}`;
-            const surface = ws.p.model.getSurface(id) ?? ws.p.model.getSurface(errorCard(prefix));
-            if (surface) return <A2uiSurface key={surface.id} surface={surface} />;
-            return loading ? (
-              <div key={id} aria-busy="true" aria-label={`Loading ${id}`} style={skeleton} />
-            ) : null;
-          })}
-          {others.map((s) => (
-            <A2uiSurface key={s.id} surface={s} />
-          ))}
-        </div>
+          Export audit trail
+        </a>
+      </div>
+      {agentText && (
+        <Alert>
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{agentText}</Alert.Description>
+          </Alert.Content>
+        </Alert>
       )}
+      {error && (
+        <Alert status="danger" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Description>{error}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      )}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {PANELS.map((prefix) => {
+          const id = `${prefix}-${caseId}`;
+          const surface = ws.p.model.getSurface(id) ?? ws.p.model.getSurface(errorCard(prefix));
+          const span = WIDE.has(prefix) ? 'lg:col-span-2' : '';
+          if (surface)
+            return (
+              <div key={surface.id} className={span}>
+                <A2uiSurface surface={surface} />
+              </div>
+            );
+          return loading ? (
+            <Card key={id} aria-busy="true" aria-label={`Loading ${id}`} className={span}>
+              <Card.Content className="gap-3">
+                <Skeleton className="h-5 w-1/3 rounded-lg" />
+                <Skeleton className="h-3 w-2/3 rounded-lg" />
+                <Skeleton className="h-3 w-full rounded-lg" />
+                <Skeleton className="h-3 w-5/6 rounded-lg" />
+              </Card.Content>
+            </Card>
+          ) : null;
+        })}
+        {others.map((s) => (
+          <div key={s.id} className="lg:col-span-2">
+            <A2uiSurface surface={s} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
-
-const skeleton = { minHeight: 160, borderRadius: 8, background: '#e8e8ec' };

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { renderApp } from './test-utils';
 import { sendToAgent } from './a2a';
 import { symbolFor } from './catalog/icons';
-import { badgeIcon } from './catalog/Text';
+import { badgeColor, badgeIcon } from './catalog/Text';
 import { BASIC_CATALOG_ID, buildHeroCatalog, heroCatalog, heroImplementations } from './catalog';
 import fixture from './fixtures/case-001.json';
 import type { Editor } from '@tiptap/react';
@@ -467,4 +467,14 @@ it('the case header sticks and condenses once scrolled past', async () => {
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
   fireEvent.scroll(window);
   expect(await findByRole('heading', { name: 'Dana Whitfield' })).toBeTruthy();
+});
+
+it('badge tones cover screening levels and risk ratings', () => {
+  expect(badgeColor('Score 96.0 · hit (score ≥ 90)')).toBe('danger');
+  expect(badgeColor('Score 84.0 · possible hit (score 80–89)')).toBe('warning');
+  expect(badgeColor('Risk rating: high')).toBe('danger');
+  expect(badgeColor('Risk rating: medium')).toBe('warning');
+  expect(badgeColor('Risk rating: low')).toBe('success');
+  expect(badgeColor('Approved 3/7')).toBe('default');
+  expect(badgeColor('draft')).toBe('default');
 });
