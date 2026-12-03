@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import WorkspaceView from './WorkspaceView';
+import WorkspaceView, { PANELS } from './WorkspaceView';
 import { streamToOrchestrator, type Reply } from './a2a';
 // Real orchestrator replies (open CASE-003, then Flag), recorded from the aml services.
 import fixture from './fixtures/case-003.json';
 
-vi.mock('./a2a', () => ({ streamToOrchestrator: vi.fn() }));
+vi.mock('./a2a', () => ({ ORCHESTRATOR_URL: 'http://orch.test', streamToOrchestrator: vi.fn() }));
 const stream = vi.mocked(streamToOrchestrator);
 afterEach(() => {
   cleanup();
@@ -23,7 +23,7 @@ it('shows a skeleton per panel, then the summary and KYC panels', async () => {
   });
   const { container, getByText, getAllByLabelText } = render(<WorkspaceView />);
   fireEvent.click(getByText('CASE-003'));
-  await waitFor(() => expect(getAllByLabelText(/^Loading /)).toHaveLength(2));
+  await waitFor(() => expect(getAllByLabelText(/^Loading /)).toHaveLength(PANELS.length));
   finish();
   await waitFor(() => expect(container.textContent).toContain('KYC profile'));
   expect(container.textContent).toContain('Freelancer account, turnover above profile');

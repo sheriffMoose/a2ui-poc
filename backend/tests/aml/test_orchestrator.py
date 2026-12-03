@@ -93,8 +93,11 @@ def test_rogue_ui_from_a_specialist_is_dropped_and_audited(aml_db, monkeypatch):
     monkeypatch.setattr(client, "call_agent", rogue)
     msgs = send(agent.app(), {"text": "open CASE-001"})
     assert [m["createSurface"]["surfaceId"] for m in msgs] == ["orchestrator-summary-CASE-001"]
-    [row] = audit.rows(aml_db, "CASE-001")
-    assert (row["owning_agent"], row["action"]) == ("kyc", "rejected_ui")
+    rows = audit.rows(aml_db, "CASE-001")
+    # the fake returns the same rogue update for every specialist
+    assert {(r["owning_agent"], r["action"]) for r in rows} == {
+        (n, "rejected_ui") for n in agent.SPECIALISTS
+    }
 
 
 def test_action_for_other_agents_surface_rejected(aml_db, monkeypatch):

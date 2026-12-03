@@ -8,6 +8,9 @@ import re
 
 from a2a.types import AgentSkill
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from aml.common import db, llm, service
 from aml.orchestrator import audit, client, guard, ui
@@ -22,7 +25,10 @@ SKILLS = [
         tags=["aml"],
     )
 ]
-SPECIALISTS = ["kyc"]
+SPECIALISTS = [
+    "kyc",
+    "screening",
+]
 TIMEOUT = float(os.environ.get("SPECIALIST_TIMEOUT_S", "5"))
 CATALOGS = [BasicCatalog()]  # the orchestrator's own catalogs
 SPECIALIST_CATALOGS = [BasicCatalog()]  # specialists may only use the basic catalog
@@ -30,8 +36,22 @@ CASE_ID = re.compile(r"CASE-\d{3}")
 ownership = guard.Ownership()
 
 
+async def export_audit(request: Request) -> JSONResponse:
+    """GET /audit/{case_id}: the case's audit trail as a JSON download."""
+    case_id = request.path_params["case_id"]
+    if not CASE_ID.fullmatch(case_id):
+        return JSONResponse({"error": "unknown case"}, status_code=404)
+    return JSONResponse(
+        audit.rows(db.get(), case_id),
+        headers={"Content-Disposition": f'attachment; filename="audit-{case_id}.json"'},
+    )
+
+
+ROUTES = [Route("/audit/{case_id}", export_audit)]
+
+
 def app():
-    return service.build("orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS)
+    return service.build("orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, routes=ROUTES)
 
 
 def get_case(case_id: str) -> dict | None:

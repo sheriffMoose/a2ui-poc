@@ -1,0 +1,570 @@
+{
+  "open": [
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_1",
+            "text": "# Trade payments to a shipping counterparty"
+          },
+          {
+            "component": "Text",
+            "variant": "caption",
+            "id": "root__text_2",
+            "text": "CASE-002 \u00b7 subject Marek Halloran"
+          },
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_3",
+            "text": {
+              "@path": "/summary"
+            }
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__text_3"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-summary-CASE-002",
+        "dataModel": {
+          "summary": "Marek Halloran directs an import/export company whose account pays a shipping firm in Veridia twice a month. One counterparty name closely resembles a sanctioned shipping company. Payments are within the expected volume."
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
+    },
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "kyc-CASE-002",
+        "components": [
+          {
+            "component": "Text",
+            "text": "## KYC profile",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "**${/profile/name}**, born ${/profile/dob}, ${/profile/nationality}"
+              }
+            },
+            "id": "root__text_2",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/profile/address"
+            },
+            "id": "root__text_3",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Occupation: ${/profile/occupation}"
+              }
+            },
+            "id": "root__text_4",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Risk rating: ${/profile/riskRating}"
+              }
+            },
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "KYC refresh date: ${/profile/kycRefreshDate}"
+              }
+            },
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/activity/label"
+            },
+            "id": "root__text_7",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/refresh/label"
+            },
+            "id": "root__text_8",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Flag KYC refresh needed",
+            "id": "root__text_9",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "flag_kyc_refresh",
+                "context": {
+                  "caseId": "CASE-002"
+                }
+              }
+            },
+            "child": "root__text_9",
+            "id": "root__flag_btn",
+            "variant": "primary"
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_1",
+            "children": [
+              "root__text_1",
+              "root__text_2",
+              "root__text_3",
+              "root__text_4",
+              "root__text_5",
+              "root__text_6",
+              "root__text_7",
+              "root__text_8",
+              "root__flag_btn"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "profile": {
+            "name": "Marek Halloran",
+            "occupation": "Director, import/export trading company",
+            "nationality": "Northland",
+            "dob": "1972-02-09",
+            "kycRefreshDate": "2026-11-15",
+            "riskRating": "medium",
+            "address": "Unit 3, Quay Park, Port Wexley"
+          },
+          "refresh": {
+            "flagged": false,
+            "label": "No KYC refresh flag"
+          },
+          "activity": {
+            "flag": false,
+            "expectedMonthly": 60000.0,
+            "actualMonthlyAvg": 67250.0,
+            "label": "Expected USD 60,000/month; actual USD 67,250/month (1.1x expected)",
+            "ratio": 1.12
+          }
+        }
+      }
+    },
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "screening-CASE-002",
+        "components": [
+          {
+            "component": "Text",
+            "text": "## Screening",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/status"
+            },
+            "id": "root__text_2",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "### Counterparty Corvane Shipping Ltd vs Synthetic Sanctions List",
+            "id": "root__text_3",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Score 95.0 \u00b7 hit (score \u2265 90)",
+            "id": "root__text_4",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "**Field**",
+            "weight": 1.0,
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "**Counterparty**",
+            "weight": 1.0,
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "**List entity**",
+            "weight": 1.0,
+            "id": "root__text_7",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": " ",
+            "weight": 1.0,
+            "id": "root__text_8",
+            "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_1",
+            "children": ["root__text_5", "root__text_6", "root__text_7", "root__text_8"]
+          },
+          {
+            "component": "Text",
+            "text": "Name",
+            "weight": 1.0,
+            "id": "root__text_9",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Corvane Shipping Ltd",
+            "weight": 1.0,
+            "id": "root__text_10",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Korvane Shipping Ltd",
+            "weight": 1.0,
+            "id": "root__text_11",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": " ",
+            "weight": 1.0,
+            "id": "root__text_12",
+            "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_2",
+            "children": ["root__text_9", "root__text_10", "root__text_11", "root__text_12"]
+          },
+          {
+            "component": "Text",
+            "text": "DOB",
+            "weight": 1.0,
+            "id": "root__text_13",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "\u2014",
+            "weight": 1.0,
+            "id": "root__text_14",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "\u2014",
+            "weight": 1.0,
+            "id": "root__text_15",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": " ",
+            "weight": 1.0,
+            "id": "root__text_16",
+            "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_3",
+            "children": ["root__text_13", "root__text_14", "root__text_15", "root__text_16"]
+          },
+          {
+            "component": "Text",
+            "text": "Nationality",
+            "weight": 1.0,
+            "id": "root__text_17",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Veridia",
+            "weight": 1.0,
+            "id": "root__text_18",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": "Veridia",
+            "weight": 1.0,
+            "id": "root__text_19",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": " ",
+            "weight": 1.0,
+            "id": "root__text_20",
+            "variant": "caption"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_4",
+            "children": ["root__text_17", "root__text_18", "root__text_19", "root__text_20"]
+          },
+          {
+            "component": "TextField",
+            "id": "root__textfield_1",
+            "value": {
+              "@path": "/hits/0/reason"
+            },
+            "label": "Reason (required)",
+            "variant": "shortText"
+          },
+          {
+            "component": "Text",
+            "text": "True match",
+            "id": "root__text_21",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "adjudicate_hit",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/hits/0/reason"
+                  },
+                  "hitId": "CP-201:WL-002",
+                  "decision": "true_match"
+                }
+              }
+            },
+            "child": "root__text_21",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/hits/0/reason"
+                    }
+                  }
+                },
+                "message": "Reason required"
+              }
+            ],
+            "id": "root__true_match_0",
+            "variant": "primary"
+          },
+          {
+            "component": "Text",
+            "text": "False match",
+            "id": "root__text_22",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "adjudicate_hit",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/hits/0/reason"
+                  },
+                  "hitId": "CP-201:WL-002",
+                  "decision": "false_match"
+                }
+              }
+            },
+            "child": "root__text_22",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/hits/0/reason"
+                    }
+                  }
+                },
+                "message": "Reason required"
+              }
+            ],
+            "id": "root__false_match_0",
+            "variant": "default"
+          },
+          {
+            "component": "Text",
+            "text": "Needs info",
+            "id": "root__text_23",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "adjudicate_hit",
+                "context": {
+                  "caseId": "CASE-002",
+                  "reason": {
+                    "@path": "/hits/0/reason"
+                  },
+                  "hitId": "CP-201:WL-002",
+                  "decision": "needs_info"
+                }
+              }
+            },
+            "child": "root__text_23",
+            "@checks": [
+              {
+                "condition": {
+                  "@call": "required",
+                  "args": {
+                    "value": {
+                      "@path": "/hits/0/reason"
+                    }
+                  }
+                },
+                "message": "Reason required"
+              }
+            ],
+            "id": "root__needs_info_0",
+            "variant": "default"
+          },
+          {
+            "component": "Row",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__row_5",
+            "children": ["root__true_match_0", "root__false_match_0", "root__needs_info_0"]
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/hits/0/adjudication"
+            },
+            "id": "root__text_24",
+            "variant": "caption"
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_2",
+            "children": [
+              "root__text_3",
+              "root__text_4",
+              "root__row_1",
+              "root__row_2",
+              "root__row_3",
+              "root__row_4",
+              "root__textfield_1",
+              "root__row_5",
+              "root__text_24"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root__card_1",
+            "child": "root__column_2"
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__card_1"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "hits": [
+            {
+              "reason": "",
+              "hitId": "CP-201:WL-002",
+              "adjudication": "Not adjudicated yet"
+            }
+          ],
+          "status": "1 of 1 hits unadjudicated"
+        }
+      }
+    }
+  ],
+  "adjudicate": [
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": "Adjudicated: True match, Same registry number (2026-12-03T13:40:06+00:00)",
+        "surfaceId": "screening-CASE-002",
+        "path": "/hits/0/adjudication"
+      }
+    },
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": "0 of 1 hits unadjudicated",
+        "surfaceId": "screening-CASE-002",
+        "path": "/status"
+      }
+    }
+  ]
+}

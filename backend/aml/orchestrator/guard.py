@@ -1,8 +1,9 @@
 """Guardrails: surface ownership for agent UI, and server-side validation of host actions."""
 
 import logging
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from aml.common.a2ui import invalid
 
@@ -68,9 +69,16 @@ class CaseContext(BaseModel):
     caseId: str = Field(pattern=r"^CASE-\d{3}$")
 
 
+class AdjudicationContext(CaseContext):
+    hitId: str = Field(pattern=r"^(C|CP)-\d{3}:WL-\d{3}$")
+    decision: Literal["true_match", "false_match", "needs_info"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
 # Every action the workspace accepts: name -> (agent that handles it, schema of its context).
 ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
     "flag_kyc_refresh": ("kyc", CaseContext),
+    "adjudicate_hit": ("screening", AdjudicationContext),
 }
 
 
