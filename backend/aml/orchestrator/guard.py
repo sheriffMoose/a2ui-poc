@@ -1,0 +1,84 @@
+"""Guardrails: surface ownership for agent UI, and server-side validation of host actions."""
+
+import logging
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from aml.common.a2ui import invalid
+
+logger = logging.getLogger(__name__)
+
+
+class Ownership:
+    """owner[surfaceId] = agent, recorded on the first createSurface relayed for it."""
+
+    def __init__(self):
+        self.owners: dict[str, str] = {}
+
+    def owner(self, surface_id: str) -> str | None:
+        return self.owners.get(surface_id)
+
+    def accept(
+        self, agent: str, messages: list[dict], allowed_catalogs
+    ) -> tuple[list[dict], list[dict]]:
+        """(accepted messages, rejected as {"message", "reason"})."""
+        accepted, rejected = [], []
+        for m in messages:
+            if reason := self.check(agent, m, allowed_catalogs):
+                logger.warning("Rejected UI from %s: %s", agent, reason)
+                rejected.append({"message": m, "reason": reason})
+                continue
+            body = surface_body(m)
+            if "createSurface" in m:
+                self.owners[body["surfaceId"]] = agent
+            elif "deleteSurface" in m:
+                self.owners.pop(body["surfaceId"], None)
+            accepted.append(m)
+        return accepted, rejected
+
+    def check(self, agent: str, message: dict, allowed_catalogs) -> str | None:
+        body = surface_body(message)
+        surface_id = body.get("surfaceId") if body else None
+        if not isinstance(surface_id, str):
+            return "no surfaceId"
+        if not surface_id.startswith(f"{agent}-"):
+            return f"surface {surface_id} lacks the {agent}- prefix"
+        if (owner := self.owners.get(surface_id, agent)) != agent:
+            return f"surface {surface_id} is owned by {owner}"
+        return invalid(message, allowed_catalogs)
+
+
+def surface_body(message: dict) -> dict | None:
+    return next((v for k, v in message.items() if k != "version" and isinstance(v, dict)), None)
+
+
+class ActionEnvelope(BaseModel):
+    name: str
+    surfaceId: str
+    sourceComponentId: str
+    timestamp: str
+    context: dict
+    catalogId: str | None = None
+
+
+class CaseContext(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    caseId: str = Field(pattern=r"^CASE-\d{3}$")
+
+
+# Every action the workspace accepts, by name, with the schema of its context.
+ACTION_CONTEXTS: dict[str, type[BaseModel]] = {"flag_kyc_refresh": CaseContext}
+
+
+def parse_action(action: dict) -> dict:
+    """The validated action (unknown envelope keys dropped); ValueError if it is not acceptable."""
+    try:
+        envelope = ActionEnvelope.model_validate(action, strict=True)
+        if envelope.name not in ACTION_CONTEXTS:
+            raise ValueError(f"unknown action {envelope.name!r}")
+        context = ACTION_CONTEXTS[envelope.name].model_validate(envelope.context, strict=True)
+    except ValidationError as e:
+        raise ValueError(str(e)) from e
+    if not envelope.surfaceId.endswith(f"-{context.caseId}"):
+        raise ValueError(f"case {context.caseId} does not match surface {envelope.surfaceId}")
+    return envelope.model_dump(exclude_none=True) | {"context": context.model_dump()}

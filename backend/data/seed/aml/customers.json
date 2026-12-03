@@ -1,0 +1,5 @@
+[
+  {"customer_id": "C-001", "name": "John Smith", "dob": "1985-07-22", "nationality": "Northland", "address": "14 Elm Row, Easton", "occupation": "Secondary school teacher", "risk_rating": "low", "kyc_refresh_date": "2027-03-01", "expected_monthly_volume": 4000},
+  {"customer_id": "C-002", "name": "Marek Halloran", "dob": "1972-02-09", "nationality": "Northland", "address": "Unit 3, Quay Park, Port Wexley", "occupation": "Director, import/export trading company", "risk_rating": "medium", "kyc_refresh_date": "2026-11-15", "expected_monthly_volume": 60000},
+  {"customer_id": "C-003", "name": "Dana Whitlock", "dob": "1993-10-30", "nationality": "Northland", "address": "Flat 7, 22 Canal Street, Easton", "occupation": "Freelance graphic designer", "risk_rating": "low", "kyc_refresh_date": "2025-06-30", "expected_monthly_volume": 3000}
+]

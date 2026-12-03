@@ -1,0 +1,97 @@
+import httpx
+from starlette.testclient import TestClient
+
+from aml.common import service
+from aml.kyc import agent as kyc
+from aml.orchestrator import agent, audit, client
+
+EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
+MIME = "application/a2ui+json"
+BASIC = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+
+
+def send(app, *parts):
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "SendMessage",
+        "params": {
+            "message": {
+                "messageId": "m1",
+                "role": "ROLE_USER",
+                "parts": list(parts),
+                "extensions": [EXT],
+                "metadata": {"a2uiRendererCapabilities": {"1.0": {"supportedCatalogIds": [BASIC]}}},
+            }
+        },
+    }
+    headers = {"A2A-Version": "1.0", "A2A-Extensions": EXT}
+    result = TestClient(app).post("/", json=body, headers=headers).json()["result"]
+    message = result.get("message") or result["task"]["status"]["message"]
+    return [m for p in message["parts"] if "data" in p for m in p["data"]]
+
+
+def act(name, surface_id, case_id):
+    action = {
+        "name": name,
+        "surfaceId": surface_id,
+        "sourceComponentId": "flag_btn",
+        "timestamp": "2026-12-03T10:00:00Z",
+        "context": {"caseId": case_id},
+    }
+    return {"data": [{"version": "1.0", "action": action}], "metadata": {"mimeType": MIME}}
+
+
+def kyc_over_asgi():
+    app = service.build("kyc", kyc.PORT, kyc.SKILLS, kyc.handle)
+    client.transport = httpx.ASGITransport(app=app)
+
+
+def test_open_relays_summary_and_kyc_panel_over_a2a():
+    kyc_over_asgi()
+    msgs = send(agent.app(), {"text": "open CASE-003"})
+    ids = [m["createSurface"]["surfaceId"] for m in msgs]
+    assert ids == ["orchestrator-summary-CASE-003", "kyc-CASE-003"]
+    assert agent.ownership.owner("kyc-CASE-003") == "kyc"
+
+
+def test_flag_action_routes_to_kyc_and_is_audited(aml_db):
+    kyc_over_asgi()
+    app = agent.app()
+    send(app, {"text": "open CASE-003"})
+    [update] = send(app, act("flag_kyc_refresh", "kyc-CASE-003", "CASE-003"))
+    assert update["updateDataModel"]["value"]["flagged"] is True
+    [row] = audit.rows(aml_db, "CASE-003")
+    assert (row["owning_agent"], row["action"]) == ("kyc", "flag_kyc_refresh")
+
+
+def test_action_on_an_unowned_surface_is_rejected_and_audited(aml_db):
+    kyc_over_asgi()
+    assert send(agent.app(), act("flag_kyc_refresh", "kyc-CASE-001", "CASE-001")) == []
+    [row] = audit.rows(aml_db, "CASE-001")
+    assert row["action"] == "rejected_action" and "no owner" in row["reason"]
+
+
+def test_invalid_action_payload_is_rejected_and_audited(aml_db):
+    kyc_over_asgi()
+    app = agent.app()
+    send(app, {"text": "open CASE-001"})
+    assert send(app, act("flag_kyc_refresh", "kyc-CASE-001", "CASE-002")) == []
+    [row] = audit.rows(aml_db, "CASE-001")
+    assert row["action"] == "rejected_action" and row["owning_agent"] == "kyc"
+
+
+def test_rogue_ui_from_a_specialist_is_dropped_and_audited(aml_db, monkeypatch):
+    async def rogue(name, **kw):
+        return [
+            {
+                "version": "1.0",
+                "updateDataModel": {"surfaceId": "screening-CASE-001", "path": "/x", "value": 1},
+            }
+        ]
+
+    monkeypatch.setattr(client, "call_agent", rogue)
+    msgs = send(agent.app(), {"text": "open CASE-001"})
+    assert [m["createSurface"]["surfaceId"] for m in msgs] == ["orchestrator-summary-CASE-001"]
+    [row] = audit.rows(aml_db, "CASE-001")
+    assert (row["owning_agent"], row["action"]) == ("kyc", "rejected_ui")

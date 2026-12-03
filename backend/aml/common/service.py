@@ -1,0 +1,137 @@
+"""One AML A2A service: agent card with the A2UI extension, JSON-RPC routes, uvicorn.
+
+`handler(text, action, capabilities)` is async and returns A2UI messages (sent as one A2UI
+DataPart after validation against the catalogs active for the renderer) or a str (sent as text).
+"""
+
+import logging
+import os
+from collections.abc import Awaitable, Callable
+
+import uvicorn
+from a2a.helpers.proto_helpers import new_message
+from a2a.server.agent_execution import AgentExecutor, RequestContext
+from a2a.server.events import EventQueue
+from a2a.server.request_handlers import DefaultRequestHandler
+from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
+from a2a.server.tasks import InMemoryTaskStore
+from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Part
+from a2ui.a2a import (
+    A2UI_MIME_TYPE,
+    get_a2ui_agent_extension,
+    renderer_capabilities_from_message,
+    try_activate_a2ui_extension,
+)
+from a2ui.core import A2uiCatalogError
+from a2ui.core.basic_catalog.v1_0 import BasicCatalog
+from a2ui.core.schema import ProtocolVersion
+from a2ui.processor.catalog_config import CatalogConfig
+from a2ui.utils.catalog_resolver import resolve_catalogs
+from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
+
+from aml.common.a2ui import a2ui_part, messages_from, validate
+
+logger = logging.getLogger(__name__)
+BASIC = BasicCatalog()
+Handler = Callable[[str | None, dict | None, dict], Awaitable[list[dict] | str]]
+
+
+def card(name: str, port: int, skills: list[AgentSkill], catalogs) -> AgentCard:
+    return AgentCard(
+        name=name,
+        description=f"AML {name} agent (SYNTHETIC DATA – POC)",
+        version="0.1.0",
+        supported_interfaces=[
+            AgentInterface(
+                url=f"http://localhost:{port}/", protocol_binding="JSONRPC", protocol_version="1.0"
+            )
+        ],
+        capabilities=AgentCapabilities(
+            streaming=False,
+            extensions=[
+                get_a2ui_agent_extension(
+                    ProtocolVersion.V1_0, supported_catalog_ids=[c.catalog_id for c in catalogs]
+                )
+            ],
+        ),
+        default_input_modes=["text/plain", A2UI_MIME_TYPE],
+        default_output_modes=["text/plain", A2UI_MIME_TYPE],
+        skills=skills,
+    )
+
+
+class Executor(AgentExecutor):
+    def __init__(self, card: AgentCard, catalogs, handler: Handler):
+        self.card, self.catalogs, self.handler = card, catalogs, handler
+
+    async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
+        async def reply(parts: list[Part]):
+            await event_queue.enqueue_event(
+                new_message(parts, context_id=context.context_id, task_id=context.task_id)
+            )
+
+        version = try_activate_a2ui_extension(context, self.card)
+        capabilities = renderer_capabilities_from_message(context.message)
+        # No renderer capabilities on this turn means no A2UI in the reply (extension spec).
+        if version is None or capabilities is None:
+            return await reply([Part(text="This agent needs an A2UI v1.0 renderer.")])
+        try:
+            catalogs = resolve_catalogs([CatalogConfig(c) for c in self.catalogs], capabilities)
+        except A2uiCatalogError:
+            return await reply([Part(text="No catalog in common with this renderer.")])
+        messages = messages_from(context.message.parts)
+        for m in messages:
+            if "error" in m:
+                logger.warning("Renderer error: %s", m["error"])
+        action = next((m["action"] for m in messages if isinstance(m.get("action"), dict)), None)
+        text = context.get_user_input().strip() or None
+        if text is None and action is None:
+            return await reply([Part(text="Say `open CASE-001`.")])
+        out = await self.handler(text, action, capabilities)
+        if isinstance(out, str):
+            return await reply([Part(text=out)])
+        await reply([a2ui_part(validate(out, catalogs))])
+
+    async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
+        raise NotImplementedError
+
+
+def build(
+    name: str,
+    port: int,
+    skills: list[AgentSkill],
+    handler: Handler,
+    *,
+    catalogs=(BASIC,),
+    routes: list = (),
+) -> Starlette:
+    port = int(os.environ.get("PORT", port))
+    agent_card = card(name, port, skills, catalogs)
+    request_handler = DefaultRequestHandler(
+        agent_executor=Executor(agent_card, catalogs, handler),
+        task_store=InMemoryTaskStore(),
+        agent_card=agent_card,
+    )
+    return Starlette(
+        routes=create_agent_card_routes(agent_card)
+        + create_jsonrpc_routes(request_handler, rpc_url="/")
+        + list(routes),
+        middleware=[
+            Middleware(
+                CORSMiddleware,
+                allow_origin_regex=r"^http://localhost:\d+$",
+                allow_methods=["*"],
+                allow_headers=["*"],
+            )
+        ],
+    )
+
+
+def serve(name: str, port: int, skills: list[AgentSkill], handler: Handler, **kw) -> None:
+    logging.basicConfig(level=logging.INFO)
+    app = build(name, port, skills, handler, **kw)
+    uvicorn.run(
+        app, host=os.environ.get("HOST", "localhost"), port=int(os.environ.get("PORT", port))
+    )

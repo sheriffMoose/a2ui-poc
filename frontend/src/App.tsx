@@ -4,6 +4,7 @@ import { renderMarkdown } from '@a2ui/markdown-it';
 import { MessageProcessor, type ProcessableMessage } from '@a2ui/web_core';
 import { basicCatalog } from '@a2ui/web_core/catalogs/basic/v1';
 import { AGENT_URL, sendToAgent } from './a2a';
+import WorkspaceView from './workspace/WorkspaceView';
 
 // Model- or investigator-written text must not make the browser fetch URLs or offer links:
 // drop images, keep a link's text. (DOMParser does not load images; renderMarkdown already sanitizes.)
@@ -17,6 +18,7 @@ const renderPlainMarkdown: typeof renderMarkdown = async (value, options) => {
 const CASES = ['CASE-001', 'CASE-002', 'CASE-003'];
 
 export default function App() {
+  const [view, setView] = useState<'sar' | 'workspace'>('sar');
   const [activeId, setActiveId] = useState<string>();
   const [error, setError] = useState<string>();
   const [agentText, setAgentText] = useState<string>();
@@ -78,24 +80,40 @@ export default function App() {
         Signed in as <code>demo.investigator</code>
       </p>
       <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        {CASES.map((id) => (
-          <button key={id} onClick={() => open(id)} aria-pressed={activeId === `sar-${id}`}>
-            {id}
-          </button>
-        ))}
+        <button onClick={() => setView('sar')} aria-pressed={view === 'sar'}>
+          SAR review
+        </button>
+        <button onClick={() => setView('workspace')} aria-pressed={view === 'workspace'}>
+          Workspace
+        </button>
       </nav>
-      {agentText && <p>{agentText}</p>}
-      {error && <p role="alert">{error}</p>}
       <MarkdownContext.Provider value={renderPlainMarkdown}>
-        {surface && <A2uiSurface key={surface.id} surface={surface} />}
+        {view === 'workspace' ? <WorkspaceView /> : sarView()}
       </MarkdownContext.Provider>
-      {caseId && (
-        <nav style={{ display: 'flex', gap: 16, marginTop: 16 }}>
-          <a href={`${AGENT_URL}/export/${caseId}?format=md`}>Export narrative (MD)</a>
-          <a href={`${AGENT_URL}/export/${caseId}?format=json`}>Export narrative (JSON)</a>
-          <a href={`${AGENT_URL}/audit/${caseId}`}>Export audit trail</a>
-        </nav>
-      )}
     </main>
   );
+
+  function sarView() {
+    return (
+      <>
+        <nav style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          {CASES.map((id) => (
+            <button key={id} onClick={() => open(id)} aria-pressed={activeId === `sar-${id}`}>
+              {id}
+            </button>
+          ))}
+        </nav>
+        {agentText && <p>{agentText}</p>}
+        {error && <p role="alert">{error}</p>}
+        {surface && <A2uiSurface key={surface.id} surface={surface} />}
+        {caseId && (
+          <nav style={{ display: 'flex', gap: 16, marginTop: 16 }}>
+            <a href={`${AGENT_URL}/export/${caseId}?format=md`}>Export narrative (MD)</a>
+            <a href={`${AGENT_URL}/export/${caseId}?format=json`}>Export narrative (JSON)</a>
+            <a href={`${AGENT_URL}/audit/${caseId}`}>Export audit trail</a>
+          </nav>
+        )}
+      </>
+    );
+  }
 }

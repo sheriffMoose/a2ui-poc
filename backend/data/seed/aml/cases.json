@@ -1,0 +1,5 @@
+[
+  {"case_id": "CASE-001", "subject_id": "C-001", "title": "Payroll account, watchlist name alert", "expected_disposition": "close_no_concern"},
+  {"case_id": "CASE-002", "subject_id": "C-002", "title": "Trade payments to a shipping counterparty", "expected_disposition": "escalate_to_sar"},
+  {"case_id": "CASE-003", "subject_id": "C-003", "title": "Freelancer account, turnover above profile", "expected_disposition": "request_more_info"}
+]

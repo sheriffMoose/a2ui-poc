@@ -1,0 +1,208 @@
+{
+  "open": [
+    {
+      "createSurface": {
+        "components": [
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_1",
+            "text": "# Freelancer account, turnover above profile"
+          },
+          {
+            "component": "Text",
+            "variant": "caption",
+            "id": "root__text_2",
+            "text": "CASE-003 � subject Dana Whitlock"
+          },
+          {
+            "component": "Text",
+            "variant": "body",
+            "id": "root__text_3",
+            "text": {
+              "@path": "/summary"
+            }
+          },
+          {
+            "align": "stretch",
+            "justify": "start",
+            "component": "Column",
+            "id": "root__column_1",
+            "children": ["root__text_1", "root__text_2", "root__text_3"]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "surfaceId": "orchestrator-summary-CASE-003",
+        "dataModel": {
+          "summary": "Dana Whitlock is a freelance designer whose monthly turnover is many times the volume declared at onboarding. Funds arrive from a consultancy and a remittance service and leave for a digital asset exchange. The KYC profile is overdue for refresh."
+        },
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+      },
+      "version": "1.0"
+    },
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "kyc-CASE-003",
+        "components": [
+          {
+            "component": "Text",
+            "text": "## KYC profile",
+            "id": "root__text_1",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "**${/profile/name}**, born ${/profile/dob}, ${/profile/nationality}"
+              }
+            },
+            "id": "root__text_2",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/profile/address"
+            },
+            "id": "root__text_3",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Occupation: ${/profile/occupation}"
+              }
+            },
+            "id": "root__text_4",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Risk rating: ${/profile/riskRating}"
+              }
+            },
+            "id": "root__text_5",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "KYC refresh date: ${/profile/kycRefreshDate}"
+              }
+            },
+            "id": "root__text_6",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/activity/label"
+            },
+            "id": "root__text_7",
+            "variant": "body"
+          },
+          {
+            "component": "Text",
+            "text": {
+              "@path": "/refresh/label"
+            },
+            "id": "root__text_8",
+            "variant": "caption"
+          },
+          {
+            "component": "Text",
+            "text": "Flag KYC refresh needed",
+            "id": "root__text_9",
+            "variant": "body"
+          },
+          {
+            "component": "Button",
+            "action": {
+              "event": {
+                "name": "flag_kyc_refresh",
+                "context": {
+                  "caseId": "CASE-003"
+                }
+              }
+            },
+            "child": "root__text_9",
+            "id": "root__flag_btn",
+            "variant": "primary"
+          },
+          {
+            "component": "Column",
+            "justify": "start",
+            "align": "stretch",
+            "id": "root__column_1",
+            "children": [
+              "root__text_1",
+              "root__text_2",
+              "root__text_3",
+              "root__text_4",
+              "root__text_5",
+              "root__text_6",
+              "root__text_7",
+              "root__text_8",
+              "root__flag_btn"
+            ]
+          },
+          {
+            "component": "Card",
+            "id": "root",
+            "child": "root__column_1"
+          }
+        ],
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "profile": {
+            "name": "Dana Whitlock",
+            "occupation": "Freelance graphic designer",
+            "nationality": "Northland",
+            "dob": "1993-10-30",
+            "kycRefreshDate": "2025-06-30",
+            "riskRating": "low",
+            "address": "Flat 7, 22 Canal Street, Easton"
+          },
+          "refresh": {
+            "flagged": false,
+            "label": "No KYC refresh flag"
+          },
+          "activity": {
+            "flag": true,
+            "expectedMonthly": 3000.0,
+            "actualMonthlyAvg": 52600.0,
+            "label": "Expected USD 3,000/month; actual USD 52,600/month (17.5x expected) **above profile**",
+            "ratio": 17.53
+          }
+        }
+      }
+    }
+  ],
+  "flag": [
+    {
+      "version": "1.0",
+      "updateDataModel": {
+        "value": {
+          "flagged": true,
+          "label": "KYC refresh flagged (2026-12-03T13:31:58+00:00)"
+        },
+        "surfaceId": "kyc-CASE-003",
+        "path": "/refresh"
+      }
+    }
+  ]
+}

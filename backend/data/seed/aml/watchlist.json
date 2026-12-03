@@ -1,0 +1,6 @@
+[
+  {"entry_id": "WL-001", "name": "Jon Smith", "aliases": ["Jonathan Smyth"], "dob": "1958-11-02", "nationality": "Veridia", "list_name": "Synthetic Sanctions List"},
+  {"entry_id": "WL-002", "name": "Korvane Shipping Ltd", "aliases": ["Korvane Maritime", "KSL Shipping"], "dob": null, "nationality": "Veridia", "list_name": "Synthetic Sanctions List"},
+  {"entry_id": "WL-003", "name": "Aurelio Bastida", "aliases": ["A. Bastida Ruiz"], "dob": "1966-04-18", "nationality": "Costa Verde", "list_name": "Synthetic PEP List"},
+  {"entry_id": "WL-004", "name": "Black Fen Holdings", "aliases": ["BFH Group"], "dob": null, "nationality": "Ostmark", "list_name": "Synthetic Sanctions List"}
+]

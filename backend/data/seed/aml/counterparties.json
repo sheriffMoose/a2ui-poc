@@ -1,0 +1,11 @@
+[
+  {"counterparty_id": "CP-101", "case_id": "CASE-001", "name": "Easton Unified School District", "type": "employer", "country": "Northland"},
+  {"counterparty_id": "CP-102", "case_id": "CASE-001", "name": "Greenleaf Groceries", "type": "merchant", "country": "Northland"},
+  {"counterparty_id": "CP-103", "case_id": "CASE-001", "name": "Northgate Property Rentals", "type": "landlord", "country": "Northland"},
+  {"counterparty_id": "CP-201", "case_id": "CASE-002", "name": "Corvane Shipping Ltd", "type": "company", "country": "Veridia"},
+  {"counterparty_id": "CP-202", "case_id": "CASE-002", "name": "Baltis Freight Forwarding", "type": "company", "country": "Ostmark"},
+  {"counterparty_id": "CP-203", "case_id": "CASE-002", "name": "Harbor Point Logistics", "type": "company", "country": "Northland"},
+  {"counterparty_id": "CP-301", "case_id": "CASE-003", "name": "Lumen Digital Exchange", "type": "exchange", "country": "Ostmark"},
+  {"counterparty_id": "CP-302", "case_id": "CASE-003", "name": "Sable Ridge Consulting", "type": "company", "country": "Northland"},
+  {"counterparty_id": "CP-303", "case_id": "CASE-003", "name": "Quickpay Remit", "type": "money_service_business", "country": "Northland"}
+]
