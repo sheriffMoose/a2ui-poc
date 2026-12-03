@@ -12,7 +12,7 @@ from app.aml.adverse_media import tools
 from app.aml.kyc import agent as kyc
 from app.aml.orchestrator import agent, audit, client
 from app.aml.screening import agent as screening
-from app.common import service
+from app.common import llm, service
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"
@@ -294,3 +294,58 @@ def test_screening_down_gets_its_own_error_card():
     assert "orchestrator-error-screening-CASE-002" in ids(msgs)
     assert {"kyc-CASE-002", "adverse_media-CASE-002"} <= set(ids(msgs))
     assert agent.ownership.owner("orchestrator-error-screening-CASE-002") == "orchestrator"
+
+
+# --- live-mode guards and concurrency -------------------------------------------------------
+
+
+def test_a_failing_case_summary_does_not_sink_the_stream(monkeypatch):
+    def boom(prompt_key, context):
+        raise RuntimeError("LLM down")
+
+    agents_up("kyc", "screening", "adverse_media")
+    monkeypatch.setattr(llm, "write", lambda k, c: boom(k, c) if k == "case_summary" else "ok")
+    msgs = send(agent.app(), {"text": "open CASE-003"})
+    assert {"orchestrator-summary-CASE-003", "kyc-CASE-003", "adverse_media-CASE-003"} <= set(
+        ids(msgs)
+    )
+    assert agent.SUMMARY_FALLBACK in json.dumps(msgs)
+
+
+def test_a_hanging_media_summary_falls_back_within_its_budget(monkeypatch):
+    monkeypatch.setattr(llm, "write", lambda k, c: time.sleep(2) or "late")
+    monkeypatch.setattr(media, "SUMMARY_TIMEOUT_S", 0.1)
+
+    async def timed():  # asyncio.run then waits for the sleeping thread, so time inside it
+        start = time.monotonic()
+        return await media.handle("open CASE-002", None, CAPS), time.monotonic() - start
+
+    [panel], elapsed = asyncio.run(timed())
+    assert elapsed < 1
+    assert panel["createSurface"]["dataModel"]["summary"] == media.FALLBACK
+
+
+def test_concurrent_opens_of_different_cases_all_succeed():
+    agents_up("kyc", "screening", "adverse_media")
+    app = agent.app()
+
+    async def open_all():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as c:
+            cases = ["CASE-001", "CASE-002", "CASE-003"]
+            replies = await asyncio.gather(
+                *(
+                    c.post("/", json=body("SendMessage", {"text": f"open {x}"}), headers=HEADERS)
+                    for x in cases
+                )
+            )
+        return cases, replies
+
+    cases, replies = asyncio.run(open_all())
+    for case_id, r in zip(cases, replies):
+        task = r.json()["result"]["task"]
+        assert task["status"]["state"] == "TASK_STATE_COMPLETED"
+        msgs = [m for a in task["artifacts"] for p in a["parts"] for m in p["data"]]
+        assert {f"orchestrator-summary-{case_id}", f"kyc-{case_id}"} <= set(ids(msgs))
+        assert not any("orchestrator-error" in s for s in ids(msgs))

@@ -1,7 +1,6 @@
 """adverse_media_agent: `open CASE-xxx` -> news hits for the subject and counterparties;
 action `mark_article` -> the investigator's Relevant / Not relevant mark, stored here."""
 
-import asyncio
 import re
 
 from a2a.types import AgentSkill
@@ -10,6 +9,8 @@ from app.aml.adverse_media import tools, ui
 from app.common import llm
 
 PORT = 10103
+SUMMARY_TIMEOUT_S = 3.0  # inside the orchestrator's 5 s budget for this whole panel
+FALLBACK = "Summary unavailable (the summary model did not answer)."
 SKILLS = [
     AgentSkill(
         id="adverse_media",
@@ -40,7 +41,7 @@ async def handle(text: str | None, action: dict | None, capabilities: dict) -> l
         return []
     articles = tools.search(case_id)
     hits = [{k: a[k] for k in ("title", "matched", "adverse_terms")} for a in articles]
-    summary = await asyncio.to_thread(
-        llm.write, "media_summary", {"case_id": case_id, "articles": hits}
+    summary = await llm.write_bounded(
+        "media_summary", {"case_id": case_id, "articles": hits}, SUMMARY_TIMEOUT_S, FALLBACK
     )
     return [ui.panel(case_id, summary, articles, tools.marks(case_id))]

@@ -17,7 +17,10 @@ TABLES = {
     " currency, direction",
     "watchlist": "entry_id TEXT PRIMARY KEY, name, aliases, dob, nationality, list_name",
 }
-conn: sqlite3.Connection | None = None  # one per process; tests swap in an in-memory db
+# One per process; tests swap in an in-memory db. Use it only on the event-loop thread (the AML
+# services do: their only to_thread calls are llm.write), so concurrent requests never share it
+# across threads; DB work moved to a thread would need a lock (the sar race).
+conn: sqlite3.Connection | None = None
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:

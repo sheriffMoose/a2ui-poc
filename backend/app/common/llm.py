@@ -1,5 +1,7 @@
 """LLM-written text: canned per prompt key and case in LLM_MODE=mock (default), one ADK call live."""
 
+import asyncio
+import logging
 import os
 
 PROMPTS = {
@@ -29,6 +31,17 @@ MOCK = {
         " Sable Ridge hiking trail) but describe unrelated people and places. Neither looks adverse.",
     },
 }
+logger = logging.getLogger(__name__)
+
+
+async def write_bounded(prompt_key: str, context: dict, timeout: float, fallback: str) -> str:
+    """write() off the event loop, or `fallback` if it fails or takes longer than `timeout` s.
+    A timed-out call keeps running in its thread; only the wait is bounded."""
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(write, prompt_key, context), timeout)
+    except Exception as e:  # noqa: BLE001 - a live LLM failure must not sink the reply
+        logger.warning("LLM %s failed: %r", prompt_key, e)
+        return fallback
 
 
 def write(prompt_key: str, context: dict) -> str:

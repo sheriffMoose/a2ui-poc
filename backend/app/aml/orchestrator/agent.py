@@ -34,6 +34,7 @@ SPECIALISTS = [
     "screening",
 ]
 TIMEOUT = float(os.environ.get("SPECIALIST_TIMEOUT_S", "5"))
+SUMMARY_FALLBACK = "Case summary unavailable (the summary model did not answer)."
 CATALOGS = [BasicCatalog(), AML_CATALOG]  # the orchestrator's own catalogs
 SPECIALIST_CATALOGS = [BasicCatalog()]  # specialists may only use the basic catalog
 CASE_ID = re.compile(r"CASE-\d{3}")
@@ -141,8 +142,8 @@ async def open_case(case: dict, capabilities: dict):
     case_id = case["case_id"]
 
     async def summary() -> list[dict]:
-        text = await asyncio.to_thread(
-            llm.write, "case_summary", {"case_id": case_id, "case": case}
+        text = await llm.write_bounded(
+            "case_summary", {"case_id": case_id, "case": case}, TIMEOUT, SUMMARY_FALLBACK
         )
         return relay("orchestrator", case_id, [ui.summary(case, text)], CATALOGS)
 
