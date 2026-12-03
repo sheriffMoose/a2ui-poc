@@ -92,8 +92,10 @@ def status_fields(section: dict) -> dict:
 def normalise_section(stored: dict) -> dict:
     """The single place a stored section becomes the current shape: input fields get defaults and
     the validation label and status/display fields are recomputed from the core fields."""
-    s = {"instruction": "", "edited": False, "rejectReason": [], "rejectNotes": "",
-         "selectedEvidence": None, "citations": [], "claims": []} | stored  # fmt: skip
+    s = {"instruction": "", "rejectReason": [], "rejectNotes": "", "selectedEvidence": None,
+         "citations": [], "claims": []} | stored  # fmt: skip
+    s.setdefault("draftText", s.get("text", ""))
+    s.setdefault("edited", s["draftText"] != s.get("text"))
     s["unsupportedCount"] = bad = sum(not c["supported"] for c in s["claims"])
     s["validationLabel"] = "Verified" if bad == 0 else f"{bad} unsupported claim{'s' * (bad > 1)}"
     return s | status_fields(s)

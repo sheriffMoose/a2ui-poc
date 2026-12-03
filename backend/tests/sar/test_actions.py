@@ -470,6 +470,8 @@ def test_surface_section_bindings_exist_in_old_shape_section(db):
 
     def walk(node):
         if isinstance(node, dict):
+            if "component" in node:  # FormatString interpolations like ${title}
+                found.update(re.findall(r"\$\{([^}/]+)", json.dumps(node)))
             if isinstance(node.get("@path"), str) and not node["@path"].startswith("/"):
                 found.add(node["@path"].split("/")[0])
             ch = node.get("children")
@@ -493,9 +495,17 @@ def test_surface_section_bindings_exist_in_old_shape_section(db):
             [walk(v) for v in node]
 
     walk(comps["root__section_card"])
-    assert {"edited", "rejectReason", "rejectNotes", "draftText", "hasCitations"} <= found
+    assert {"edited", "rejectReason", "rejectNotes", "draftText", "hasCitations", "title"} <= found
     section = actions.open_case(db, "CASE-001")[0]
     assert found - set(section) == set()
+
+
+def test_normalise_derives_draft_text_and_edited():
+    base = {"key": "who", "title": "Who", "text": "a", "status": "draft"}
+    old = ui.normalise_section(base)
+    assert (old["draftText"], old["edited"]) == ("a", False)
+    unsaved = ui.normalise_section(base | {"draftText": "b"})
+    assert unsaved["edited"] is True  # Approve is disabled
 
 
 def test_actions_work_on_old_shape_sections(db):
@@ -504,7 +514,6 @@ def test_actions_work_on_old_shape_sections(db):
 
 
 def test_renderer_error_repeats_audited_once(db):
-    actions._seen_errors.clear()
     err = {"code": "EXPRESSION_ERROR", "message": "x", "surfaceId": "sar-CASE-001"}
     n = len(store.audit_rows(db, "CASE-001"))
     assert len(actions.renderer_error(db, err)) == 1
