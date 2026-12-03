@@ -17,7 +17,7 @@ from a2ui.core.basic_catalog.v1_0 import BasicCatalog
 from a2ui.core.schema.v1_0 import CreateSurface, CreateSurfaceMessage
 
 from aml.common.a2ui import update
-from aml.screening.tools import DECISIONS
+from aml.screening.tools import DECISIONS, tally
 
 LEVELS = {"hit": "hit (score ≥ 90)", "possible": "possible hit (score 80–89)"}
 
@@ -27,10 +27,10 @@ def surface_id(case_id: str) -> str:
 
 
 def status(hits: list[dict], done: dict) -> str:
-    n = sum(h["hit_id"] not in done for h in hits)
-    return (
-        f"{n} of {len(hits)} hits unadjudicated" if hits else "No watchlist hits (all scores < 80)."
-    )
+    if not hits:
+        return "No watchlist hits (all scores < 80)."
+    t = tally(hits, done)
+    return f"{t['unadjudicated']} of {len(hits)} hits unadjudicated, {t['needs_info']} needs info"
 
 
 def adjudication(a: dict | None) -> str:

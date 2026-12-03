@@ -1,5 +1,5 @@
 """screening_agent: `open CASE-xxx` -> the hit-adjudication panel; `status CASE-xxx` -> JSON text
-{"unadjudicated": n}; action `adjudicate_hit` (decision + required reason) -> stored, panel updated."""
+{"unadjudicated": n, "needs_info": m}; action `adjudicate_hit` (decision + required reason) -> stored, panel updated."""
 
 import json
 import re
@@ -14,7 +14,7 @@ SKILLS = [
         id="screening",
         name="Watchlist screening",
         description="`open CASE-xxx` renders the hit-adjudication panel; adjudicate_hit records a"
-        ' decision; `status CASE-xxx` returns {"unadjudicated": n}.',
+        ' decision; `status CASE-xxx` returns {"unadjudicated": n, "needs_info": m}.',
         tags=["aml", "screening"],
     )
 ]
@@ -51,5 +51,5 @@ async def handle(text: str | None, action: dict | None, capabilities: dict) -> l
     if not match or not known(case_id := match.group(2)):
         return []
     if match.group(1) == "status":
-        return json.dumps({"unadjudicated": tools.unadjudicated(case_id)})
+        return json.dumps(tools.status(case_id))
     return [ui.panel(case_id, tools.screen(case_id), tools.adjudications(case_id))]

@@ -544,7 +544,7 @@
               "adjudication": "Not adjudicated yet"
             }
           ],
-          "status": "1 of 1 hits unadjudicated"
+          "status": "1 of 1 hits unadjudicated, 0 needs info"
         }
       }
     }
@@ -561,7 +561,7 @@
     {
       "version": "1.0",
       "updateDataModel": {
-        "value": "0 of 1 hits unadjudicated",
+        "value": "0 of 1 hits unadjudicated, 0 needs info",
         "surfaceId": "screening-CASE-002",
         "path": "/status"
       }

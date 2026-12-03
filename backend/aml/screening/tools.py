@@ -87,6 +87,13 @@ def adjudicate(case_id: str, hit_id: str, decision: str, reason: str) -> dict:
     return adjudications(case_id)[hit_id]
 
 
-def unadjudicated(case_id: str) -> int:
-    done = adjudications(case_id)
-    return sum(h["hit_id"] not in done for h in screen(case_id))
+def tally(hits: list[dict], done: dict) -> dict:
+    """Hits with no decision yet, and hits whose (latest) decision is needs_info."""
+    return {
+        "unadjudicated": sum(h["hit_id"] not in done for h in hits),
+        "needs_info": sum(done.get(h["hit_id"], {}).get("decision") == "needs_info" for h in hits),
+    }
+
+
+def status(case_id: str) -> dict:
+    return tally(screen(case_id), adjudications(case_id))

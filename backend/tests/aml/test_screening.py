@@ -86,12 +86,12 @@ def adjudicate(case_id, hit_id, decision="false_match", reason="Different DOB an
 
 
 def test_adjudication_is_stored_and_status_counts_down():
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1}
+    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1, "needs_info": 0}
     hit, status = run(action=adjudicate("CASE-001", "C-001:WL-001"))
     assert hit["updateDataModel"]["path"] == "/hits/0/adjudication"
     assert "False match" in hit["updateDataModel"]["value"]
     assert status["updateDataModel"]["path"] == "/status"
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0}
+    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 0}
     [reopened] = run("open CASE-001")
     assert "False match" in reopened["createSurface"]["dataModel"]["hits"][0]["adjudication"]
 
@@ -106,7 +106,7 @@ def test_adjudication_is_stored_and_status_counts_down():
 )
 def test_bad_adjudications_are_refused(case_id, hit_id, decision, reason):
     assert run(action=adjudicate(case_id, hit_id, decision, reason)) == []
-    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1}
+    assert json.loads(run("status CASE-001")) == {"unadjudicated": 1, "needs_info": 0}
 
 
 def test_guard_requires_a_reason():
@@ -176,8 +176,45 @@ def test_adjudication_routes_to_screening_only_and_is_audited(aml_db, monkeypatc
     [row] = audit.rows(aml_db, "CASE-002")
     assert (row["owning_agent"], row["action"]) == ("screening", "adjudicate_hit")
     assert row["payload"]["context"]["reason"] == "Same registry number"
+    assert row["reason"] == "Same registry number"
 
     export = TestClient(app).get("/audit/CASE-002")
     assert export.status_code == 200 and "attachment" in export.headers["content-disposition"]
     assert export.json()[0]["action"] == "adjudicate_hit"
     assert TestClient(app).get("/audit/nope").status_code == 404
+
+
+def test_status_counts_needs_info_separately():
+    _hit, status = run(
+        action=adjudicate("CASE-001", "C-001:WL-001", "needs_info", "Ask for passport")
+    )
+    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 1}
+    assert status["updateDataModel"]["value"] == "0 of 1 hits unadjudicated, 1 needs info"
+
+
+def test_readjudication_replaces_decision():
+    run(action=adjudicate("CASE-001", "C-001:WL-001", "needs_info", "Ask for passport"))
+    run(action=adjudicate("CASE-001", "C-001:WL-001", "true_match", "Passport matches"))
+    assert json.loads(run("status CASE-001")) == {"unadjudicated": 0, "needs_info": 0}
+
+
+def test_empty_reply_to_a_forwarded_action_is_audited(aml_db, monkeypatch):
+    client.transport = ByPort(
+        {
+            screening.PORT: service.build(
+                "screening", screening.PORT, screening.SKILLS, screening.handle
+            ),
+            kyc.PORT: service.build("kyc", kyc.PORT, kyc.SKILLS, kyc.handle),
+        }
+    )
+    app = agent.app()
+    send(app, {"text": "open CASE-002"})
+    monkeypatch.setattr(tools, "screen", lambda case_id: [])  # screening no longer knows the hit
+    action = adjudicate("CASE-002", "CP-201:WL-002", "true_match", "Same registry number")
+    part = {"data": [{"version": "1.0", "action": action}], "metadata": {"mimeType": MIME}}
+    assert send(app, part) == []
+    rows = audit.rows(aml_db, "CASE-002")
+    assert [(r["owning_agent"], r["action"]) for r in rows] == [
+        ("screening", "adjudicate_hit"),
+        ("screening", "forward_refused"),
+    ]

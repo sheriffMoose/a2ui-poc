@@ -124,7 +124,8 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         return reject(str(e))
     if (handler := guard.ACTION_CONTEXTS[action["name"]][0]) != owner:
         return reject(f"action {action['name']} belongs to {handler}, surface owner is {owner}")
-    audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action)
+    audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action,
+              reason=action["context"].get("reason"))  # fmt: skip
     if owner == "orchestrator":
         return []  # orchestrator-owned actions (Retry, node click, disposition) come in later slices
     try:
@@ -136,4 +137,7 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_failed",
                   payload=action, reason="agent unreachable or timed out")  # fmt: skip
         return []
+    if not reply:  # the owner refused the action (unknown hit, stale state, ...)
+        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_refused",
+                  payload=action, reason="owner returned no UI")  # fmt: skip
     return relay(owner, case_id, reply, SPECIALIST_CATALOGS)
