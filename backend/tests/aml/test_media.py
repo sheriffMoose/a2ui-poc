@@ -12,6 +12,7 @@ from aml.adverse_media import tools
 from aml.common import service
 from aml.kyc import agent as kyc
 from aml.orchestrator import agent, audit, client
+from aml.screening import agent as screening
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"
@@ -37,6 +38,10 @@ def agents_up(*names):
         "adverse_media": (
             media.PORT,
             lambda: service.build("adverse_media", media.PORT, media.SKILLS, media.handle),
+        ),
+        "screening": (
+            screening.PORT,
+            lambda: service.build("screening", screening.PORT, screening.SKILLS, screening.handle),
         ),
     }
     client.transport = Ports({apps[n][0]: apps[n][1]() for n in names})
@@ -148,10 +153,11 @@ def test_mark_for_an_article_outside_the_case_is_ignored():
 
 
 def test_open_relays_all_panels_over_a2a():
-    agents_up("kyc", "adverse_media")
+    agents_up("kyc", "screening", "adverse_media")
     msgs = send(agent.app(), {"text": "open CASE-003"})
     assert set(ids(msgs)) == {
         "orchestrator-summary-CASE-003",
+        "screening-CASE-003",
         "kyc-CASE-003",
         "adverse_media-CASE-003",
     }
@@ -159,12 +165,13 @@ def test_open_relays_all_panels_over_a2a():
 
 
 def test_agent_down_gives_an_error_card_quickly_and_the_others_render():
-    agents_up("kyc")  # adverse_media's port refuses connections
+    agents_up("kyc", "screening")  # adverse_media's port refuses connections
     start = time.monotonic()
     msgs = send(agent.app(), {"text": "open CASE-003"})
     assert time.monotonic() - start < agent.TIMEOUT
     assert set(ids(msgs)) == {
         "orchestrator-summary-CASE-003",
+        "screening-CASE-003",
         "kyc-CASE-003",
         "orchestrator-error-adverse_media-CASE-003",
     }
@@ -182,7 +189,7 @@ def test_a_hanging_agent_times_out_and_streams_last(monkeypatch):
             await asyncio.wait_for(asyncio.sleep(10), kw["timeout"])  # hangs past the timeout
         return await real(name, **kw)
 
-    agents_up("kyc", "adverse_media")
+    agents_up("kyc", "screening", "adverse_media")
     monkeypatch.setattr(client, "call_agent", call_agent)
     monkeypatch.setattr(agent, "TIMEOUT", 0.2)
 
@@ -197,18 +204,18 @@ def test_a_hanging_agent_times_out_and_streams_last(monkeypatch):
 
 
 def test_open_streams_over_send_streaming_message():
-    agents_up("kyc")
+    agents_up("kyc", "screening")
     with TestClient(agent.app()) as c:
         r = c.post(
             "/", json=body("SendStreamingMessage", {"text": "open CASE-003"}), headers=HEADERS
         )
     events = [json.loads(line[5:]) for line in r.text.splitlines() if line.startswith("data:")]
     updates = [e["result"]["artifactUpdate"] for e in events if "artifactUpdate" in e["result"]]
-    assert len(updates) == 3  # summary, kyc, error card: each its own event
+    assert len(updates) == 4  # summary, screening, kyc, error card: each its own event
 
 
 def error_card_up(app):
-    agents_up("kyc")
+    agents_up("kyc", "screening")
     send(app, {"text": "open CASE-003"})
     eid = "orchestrator-error-adverse_media-CASE-003"
     return act("retry_agent", eid, {"caseId": "CASE-003", "agent": "adverse_media"}, "retry_btn")
@@ -217,7 +224,7 @@ def error_card_up(app):
 def test_retry_success_deletes_the_error_card_and_renders_the_panel(aml_db):
     app = agent.app()
     retry = error_card_up(app)
-    agents_up("kyc", "adverse_media")  # the agent is back
+    agents_up("kyc", "screening", "adverse_media")  # the agent is back
     msgs = send(app, retry)
     assert ids(msgs, "deleteSurface") == ["orchestrator-error-adverse_media-CASE-003"]
     assert ids(msgs) == ["adverse_media-CASE-003"]
@@ -245,7 +252,7 @@ def test_retry_naming_another_agent_than_its_card_is_rejected(aml_db):
 
 
 def test_mark_routes_to_adverse_media_and_is_audited(aml_db):
-    agents_up("kyc", "adverse_media")
+    agents_up("kyc", "screening", "adverse_media")
     app = agent.app()
     send(app, {"text": "open CASE-002"})
     ctx = {"caseId": "CASE-002", "articleId": "ART-001", "relevant": True}
@@ -256,7 +263,7 @@ def test_mark_routes_to_adverse_media_and_is_audited(aml_db):
 
 
 def test_an_action_sent_to_a_surface_of_another_owner_is_rejected(aml_db):
-    agents_up("kyc", "adverse_media")
+    agents_up("kyc", "screening", "adverse_media")
     app = agent.app()
     send(app, {"text": "open CASE-002"})
     ctx = {"caseId": "CASE-002", "articleId": "ART-001", "relevant": True}
@@ -276,6 +283,14 @@ def test_reopening_always_creates_the_error_card_for_a_fresh_page():
 def test_reopening_once_the_agent_is_back_sends_no_delete_for_a_card_the_page_never_had():
     app = agent.app()
     error_card_up(app)
-    agents_up("kyc", "adverse_media")
+    agents_up("kyc", "screening", "adverse_media")
     msgs = send(app, {"text": "open CASE-003"})
     assert ids(msgs, "deleteSurface") == [] and "adverse_media-CASE-003" in ids(msgs)
+
+
+def test_screening_down_gets_its_own_error_card():
+    agents_up("kyc", "adverse_media")
+    msgs = send(agent.app(), {"text": "open CASE-002"})
+    assert "orchestrator-error-screening-CASE-002" in ids(msgs)
+    assert {"kyc-CASE-002", "adverse_media-CASE-002"} <= set(ids(msgs))
+    assert agent.ownership.owner("orchestrator-error-screening-CASE-002") == "orchestrator"

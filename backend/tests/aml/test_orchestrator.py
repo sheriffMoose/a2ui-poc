@@ -3,7 +3,7 @@ from starlette.testclient import TestClient
 
 from aml.common import service
 from aml.kyc import agent as kyc
-from aml.orchestrator import agent, audit, client
+from aml.orchestrator import agent, audit, client, guard
 
 EXT = "https://a2ui.org/a2a-extension/a2ui/v1.0"
 MIME = "application/a2ui+json"
@@ -95,6 +95,38 @@ def test_rogue_ui_from_a_specialist_is_dropped_and_audited(aml_db, monkeypatch):
     monkeypatch.setattr(client, "call_agent", rogue)
     msgs = send(agent.app(), {"text": "open CASE-001"})
     assert [m["createSurface"]["surfaceId"] for m in msgs] == ["orchestrator-summary-CASE-001"]
-    rows = audit.rows(aml_db, "CASE-001")  # one per specialist, all sent the rogue update
-    assert {(r["owning_agent"], r["action"]) for r in rows} >= {("kyc", "rejected_ui")}
-    assert {r["action"] for r in rows} == {"rejected_ui"}
+    rows = audit.rows(aml_db, "CASE-001")
+    # the fake returns the same rogue update for every specialist
+    assert {(r["owning_agent"], r["action"]) for r in rows} == {
+        (n, "rejected_ui") for n in agent.SPECIALISTS
+    }
+
+
+def test_action_for_other_agents_surface_rejected(aml_db, monkeypatch):
+    kyc_over_asgi()
+    app = agent.app()
+    send(app, {"text": "open CASE-003"})
+    # An action registered to screening, aimed at kyc's surface: never forwarded.
+    monkeypatch.setitem(guard.ACTION_CONTEXTS, "adjudicate_test", ("screening", guard.CaseContext))
+    forwarded = []
+    monkeypatch.setattr(client, "call_agent", lambda *a, **k: forwarded.append(a))
+    assert send(app, act("adjudicate_test", "kyc-CASE-003", "CASE-003")) == []
+    assert forwarded == []
+    [row] = audit.rows(aml_db, "CASE-003")
+    assert row["action"] == "rejected_action" and "screening" in row["reason"]
+
+
+def test_failed_forward_is_audited(aml_db, monkeypatch):
+    kyc_over_asgi()
+    app = agent.app()
+    send(app, {"text": "open CASE-003"})
+
+    async def down(*a, **k):
+        raise TimeoutError
+
+    monkeypatch.setattr(client, "call_agent", down)
+    assert send(app, act("flag_kyc_refresh", "kyc-CASE-003", "CASE-003")) == []
+    assert [r["action"] for r in audit.rows(aml_db, "CASE-003")] == [
+        "flag_kyc_refresh",
+        "forward_failed",
+    ]

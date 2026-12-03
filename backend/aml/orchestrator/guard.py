@@ -1,8 +1,9 @@
 """Guardrails: surface ownership for agent UI, and server-side validation of host actions."""
 
 import logging
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from aml.common.a2ui import invalid
 
@@ -43,8 +44,10 @@ class Ownership:
             return "no surfaceId"
         if not surface_id.startswith(f"{agent}-"):
             return f"surface {surface_id} lacks the {agent}- prefix"
-        if (owner := self.owners.get(surface_id, agent)) != agent:
-            return f"surface {surface_id} is owned by {owner}"
+        # Only createSurface may claim a new id; everything else needs the sender to own it.
+        owner = self.owners.get(surface_id)
+        if owner != agent and not (owner is None and "createSurface" in message):
+            return "not owner"
         return invalid(message, allowed_catalogs)
 
 
@@ -75,11 +78,18 @@ class RetryContext(CaseContext):
     agent: str = Field(pattern=r"^[a-z_]+$")
 
 
+class AdjudicationContext(CaseContext):
+    hitId: str = Field(pattern=r"^(C|CP)-\d{3}:WL-\d{3}$")
+    decision: Literal["true_match", "false_match", "needs_info"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
 # Every action the workspace accepts: name -> (agent that handles it, schema of its context).
 ACTION_CONTEXTS: dict[str, tuple[str, type[BaseModel]]] = {
     "flag_kyc_refresh": ("kyc", CaseContext),
     "mark_article": ("adverse_media", MarkContext),
     "retry_agent": ("orchestrator", RetryContext),
+    "adjudicate_hit": ("screening", AdjudicationContext),
 }
 
 

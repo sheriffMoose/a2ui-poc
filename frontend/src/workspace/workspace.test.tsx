@@ -7,7 +7,7 @@ import fixture from './fixtures/case-003.json';
 // open CASE-003 with adverse_media down (error card), then Retry once it is back.
 import down from './fixtures/case-003-media-down.json';
 
-vi.mock('./a2a', () => ({ streamToOrchestrator: vi.fn() }));
+vi.mock('./a2a', () => ({ ORCHESTRATOR_URL: 'http://orch.test', streamToOrchestrator: vi.fn() }));
 const stream = vi.mocked(streamToOrchestrator);
 afterEach(() => {
   cleanup();

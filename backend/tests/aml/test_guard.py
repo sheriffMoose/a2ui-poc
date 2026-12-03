@@ -44,7 +44,27 @@ def test_rejects_update_to_a_surface_another_agent_owns():
     # A rogue agent named "kyc-CASE" would pass a naive prefix check; ownership still stops it.
     o.owners["kyc-CASE-002"] = "kyc"
     accepted, [r] = o.accept("kyc-CASE", [update("kyc-CASE-002")], BASIC)
-    assert accepted == [] and "owned by kyc" in r["reason"]
+    assert accepted == [] and r["reason"] == "not owner"
+
+
+def test_update_to_unowned_surface_rejected():
+    o = guard.Ownership()
+    accepted, [r] = o.accept("kyc", [update("kyc-CASE-009")], BASIC)
+    assert accepted == [] and r["reason"] == "not owner"
+    accepted, [r] = o.accept(
+        "kyc", [{"version": "1.0", "deleteSurface": {"surfaceId": "kyc-CASE-009"}}], BASIC
+    )
+    assert accepted == [] and r["reason"] == "not owner"
+
+
+def test_kyc_cannot_update_screening_surface():
+    o = guard.Ownership()
+    o.accept("screening", [create("screening-CASE-001")], BASIC)
+    accepted, rejected = o.accept(
+        "kyc", [update("screening-CASE-001"), create("screening-CASE-001")], BASIC
+    )
+    assert accepted == [] and len(rejected) == 2
+    assert o.owner("screening-CASE-001") == "screening"
 
 
 def test_rejects_unknown_component():

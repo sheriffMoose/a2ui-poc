@@ -9,6 +9,9 @@ import re
 import httpx
 from a2a.types import AgentSkill
 from a2ui.core.basic_catalog.v1_0 import BasicCatalog
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from aml.common import db, llm, service
 from aml.common.a2ui import update
@@ -27,6 +30,7 @@ SKILLS = [
 SPECIALISTS = [
     "kyc",
     "adverse_media",
+    "screening",
 ]
 TIMEOUT = float(os.environ.get("SPECIALIST_TIMEOUT_S", "5"))
 CATALOGS = [BasicCatalog()]  # the orchestrator's own catalogs
@@ -35,8 +39,24 @@ CASE_ID = re.compile(r"CASE-\d{3}")
 ownership = guard.Ownership()
 
 
+async def export_audit(request: Request) -> JSONResponse:
+    """GET /audit/{case_id}: the case's audit trail as a JSON download."""
+    case_id = request.path_params["case_id"]
+    if not CASE_ID.fullmatch(case_id):
+        return JSONResponse({"error": "unknown case"}, status_code=404)
+    return JSONResponse(
+        audit.rows(db.get(), case_id),
+        headers={"Content-Disposition": f'attachment; filename="audit-{case_id}.json"'},
+    )
+
+
+ROUTES = [Route("/audit/{case_id}", export_audit)]
+
+
 def app():
-    return service.build("orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, streaming=True)
+    return service.build(
+        "orchestrator", PORT, SKILLS, handle, catalogs=CATALOGS, routes=ROUTES, streaming=True
+    )
 
 
 def get_case(case_id: str) -> dict | None:
@@ -145,7 +165,8 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         retried = action["context"]["agent"]
         if surface_id != ui.error_id(retried, case_id):
             return reject(f"retry of {retried} sent from surface {surface_id}")
-    audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action)
+    audit.log(db.get(), case_id=case_id, owning_agent=owner, action=action["name"], payload=action,
+              reason=action["context"].get("reason"))  # fmt: skip
     if action["name"] == "retry_agent":
         return await specialist(retried, case_id, capabilities, retry=True)
     if owner == "orchestrator":
@@ -156,5 +177,10 @@ async def route(action: dict, capabilities: dict) -> list[dict]:
         )
     except Exception:
         logger.exception("Forwarding %s to %s failed", action["name"], owner)
+        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_failed",
+                  payload=action, reason="agent unreachable or timed out")  # fmt: skip
         return []
+    if not reply:  # the owner refused the action (unknown hit, stale state, ...)
+        audit.log(db.get(), case_id=case_id, owning_agent=owner, action="forward_refused",
+                  payload=action, reason="owner returned no UI")  # fmt: skip
     return relay(owner, case_id, reply, SPECIALIST_CATALOGS)

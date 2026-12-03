@@ -19,6 +19,7 @@ from aml.common.a2ui import a2ui_part, messages_from
 ALLOWLIST: dict[str, str] = json.loads(os.environ.get("AGENT_CARDS") or "{}") or {
     "kyc": "http://localhost:10102/.well-known/agent-card.json",
     "adverse_media": "http://localhost:10103/.well-known/agent-card.json",
+    "screening": "http://localhost:10101/.well-known/agent-card.json",
 }
 EXTENSION = get_a2ui_extension_uri(ProtocolVersion.V1_0)
 transport: httpx.AsyncBaseTransport | None = None  # tests swap in an ASGI or mock transport
