@@ -1,0 +1,2601 @@
+{
+    "result": {
+        "message": {
+            "messageId": "6e1c2788-36cf-4241-bfd5-2cc2447fcf5d",
+            "contextId": "f06d4b11-bbc1-4abe-bfc2-7d747442342b",
+            "taskId": "4a9db9ef-db12-4c4a-8de0-e5874eb6c0c7",
+            "role": "ROLE_AGENT",
+            "parts": [
+                {
+                    "data": [
+                        {
+                            "createSurface": {
+                                "components": [
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "stickyPart": "condensed"
+                                            }
+                                        },
+                                        "id": "root__header_condensed",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "**CASE-001** · ${/case/subject} · ${/case/typology}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_1",
+                                        "text": "# Dana Whitfield"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_2",
+                                        "text": "CASE-001 · Typology: **structuring**"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_3",
+                                        "text": "Alerts: ALR-001-1, ALR-001-2"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_4",
+                                        "text": "Total suspicious: USD 131,977.46"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_5",
+                                        "text": "Period: 2026-06-01 to 2026-08-22"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_2",
+                                        "children": [
+                                            "root__text_2",
+                                            "root__text_3",
+                                            "root__text_4",
+                                            "root__text_5"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "stickyPart": "full"
+                                            }
+                                        },
+                                        "id": "root__column_3",
+                                        "children": [
+                                            "root__text_1",
+                                            "root__row_2"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "component": "Column",
+                                        "id": "root__column_2",
+                                        "children": [
+                                            "root__header_condensed",
+                                            "root__column_3"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "badge": true
+                                            }
+                                        },
+                                        "id": "root__progress_badge",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "Approved ${/progress/approved}/7"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "name": {
+                                            "@path": "/assembled/buttonIcon"
+                                        },
+                                        "component": "Icon",
+                                        "id": "root__icon_1"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_6",
+                                        "text": {
+                                            "@path": "/assembled/buttonLabel"
+                                        }
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_3",
+                                        "children": [
+                                            "root__icon_1",
+                                            "root__text_6"
+                                        ]
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@call": "numeric",
+                                                    "args": {
+                                                        "min": 7.0,
+                                                        "value": {
+                                                            "@path": "/progress/approved"
+                                                        }
+                                                    }
+                                                },
+                                                "message": "Approve all 7 sections first."
+                                            }
+                                        ],
+                                        "action": {
+                                            "event": {
+                                                "name": "assemble",
+                                                "context": {
+                                                    "caseId": "CASE-001"
+                                                }
+                                            }
+                                        },
+                                        "variant": "primary",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "quietChecks": true
+                                            }
+                                        },
+                                        "component": "Button",
+                                        "id": "root__assemble_btn",
+                                        "child": "root__row_3"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_1",
+                                        "children": [
+                                            "root__column_2",
+                                            "root__progress_badge",
+                                            "root__assemble_btn"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_7",
+                                        "text": "## SAR narrative – CASE-001"
+                                    },
+                                    {
+                                        "name": "star",
+                                        "component": "Icon",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "tone": "ai"
+                                            }
+                                        },
+                                        "id": "root__icon_2"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "spaceBetween",
+                                        "component": "Row",
+                                        "id": "root__row_4",
+                                        "children": [
+                                            "root__text_7",
+                                            "root__icon_2"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__assembled_text",
+                                        "text": {
+                                            "@path": "/assembled/body"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "scroll": "capped",
+                                                "showIf": "/assembled/markdown",
+                                                "stickyPart": "full"
+                                            }
+                                        },
+                                        "id": "root__column_4",
+                                        "children": [
+                                            "root__row_4",
+                                            "root__assembled_text"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__column_1",
+                                        "children": [
+                                            "root__row_1",
+                                            "root__column_4"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Card",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "layout": "stickyHeader"
+                                            }
+                                        },
+                                        "id": "root__header",
+                                        "child": "root__column_1"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_8",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "**${title}**"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_9",
+                                        "text": {
+                                            "@path": "description"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "component": "Column",
+                                        "id": "root__column_5",
+                                        "children": [
+                                            "root__text_8",
+                                            "root__text_9"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "badge": true
+                                            }
+                                        },
+                                        "id": "root__text_10",
+                                        "text": {
+                                            "@path": "validationLabel"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "collapseWhen": "approved|rejected",
+                                                "badge": true
+                                            }
+                                        },
+                                        "id": "root__text_11",
+                                        "text": {
+                                            "@path": "status"
+                                        }
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "accordionHeader": "title"
+                                            }
+                                        },
+                                        "id": "root__row_5",
+                                        "children": [
+                                            "root__column_5",
+                                            "root__text_10",
+                                            "root__text_11"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_12",
+                                        "text": "#### Narrative"
+                                    },
+                                    {
+                                        "name": "check",
+                                        "component": "Icon",
+                                        "id": "root__icon_3"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_13",
+                                        "text": "Approve"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_9",
+                                        "children": [
+                                            "root__icon_3",
+                                            "root__text_13"
+                                        ]
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@call": "numeric",
+                                                    "args": {
+                                                        "max": 0.0,
+                                                        "value": {
+                                                            "@path": "unsupportedCount"
+                                                        }
+                                                    }
+                                                },
+                                                "message": "Fix the unsupported claims before approving."
+                                            },
+                                            {
+                                                "condition": {
+                                                    "@call": "not",
+                                                    "args": {
+                                                        "value": {
+                                                            "@path": "edited"
+                                                        }
+                                                    }
+                                                },
+                                                "message": "The text has changes: use Approve with changes."
+                                            }
+                                        ],
+                                        "action": {
+                                            "event": {
+                                                "name": "approve",
+                                                "context": {
+                                                    "caseId": "CASE-001",
+                                                    "draftText": {
+                                                        "@path": "draftText"
+                                                    },
+                                                    "sectionKey": {
+                                                        "@path": "key"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "variant": "primary",
+                                        "component": "Button",
+                                        "id": "root__approve_btn",
+                                        "child": "root__row_9"
+                                    },
+                                    {
+                                        "name": "edit",
+                                        "component": "Icon",
+                                        "id": "root__icon_4"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_14",
+                                        "text": "Approve with changes"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_10",
+                                        "children": [
+                                            "root__icon_4",
+                                            "root__text_14"
+                                        ]
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@path": "edited"
+                                                },
+                                                "message": "No changes yet."
+                                            }
+                                        ],
+                                        "action": {
+                                            "event": {
+                                                "name": "approve_with_changes",
+                                                "context": {
+                                                    "caseId": "CASE-001",
+                                                    "sectionKey": {
+                                                        "@path": "key"
+                                                    },
+                                                    "text": {
+                                                        "@path": "draftText"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "variant": "default",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "quietChecks": true
+                                            }
+                                        },
+                                        "component": "Button",
+                                        "id": "root__approve_with_changes_btn",
+                                        "child": "root__row_10"
+                                    },
+                                    {
+                                        "name": "close",
+                                        "component": "Icon",
+                                        "id": "root__icon_5"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_15",
+                                        "text": "Reject"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_11",
+                                        "children": [
+                                            "root__icon_5",
+                                            "root__text_15"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_16",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "### Reject ${title}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "value": {
+                                            "@path": "rejectReason"
+                                        },
+                                        "component": "ChoicePicker",
+                                        "label": "Reason",
+                                        "options": [
+                                            {
+                                                "value": "unsupported",
+                                                "label": "Unsupported by evidence"
+                                            },
+                                            {
+                                                "value": "incorrect",
+                                                "label": "Factually incorrect"
+                                            },
+                                            {
+                                                "value": "missing",
+                                                "label": "Missing information"
+                                            },
+                                            {
+                                                "value": "tone",
+                                                "label": "Wrong tone or wording"
+                                            },
+                                            {
+                                                "value": "other",
+                                                "label": "Other"
+                                            }
+                                        ],
+                                        "id": "root__reject_reason",
+                                        "filterable": false,
+                                        "displayStyle": "checkbox",
+                                        "variant": "mutuallyExclusive"
+                                    },
+                                    {
+                                        "value": {
+                                            "@path": "rejectNotes"
+                                        },
+                                        "label": "Notes",
+                                        "component": "TextField",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "richText": true
+                                            }
+                                        },
+                                        "id": "root__reject_notes",
+                                        "variant": "longText"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_17",
+                                        "text": "Cancel"
+                                    },
+                                    {
+                                        "component": "Button",
+                                        "action": {
+                                            "functionCall": {
+                                                "@call": "formatString",
+                                                "args": {
+                                                    "value": ""
+                                                }
+                                            }
+                                        },
+                                        "variant": "borderless",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "modalAction": "cancel"
+                                            }
+                                        },
+                                        "id": "root__reject_cancel",
+                                        "child": "root__text_17"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_18",
+                                        "text": "Reject section"
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@call": "required",
+                                                    "args": {
+                                                        "value": {
+                                                            "@path": "rejectReason"
+                                                        }
+                                                    }
+                                                },
+                                                "message": "Pick a reason."
+                                            },
+                                            {
+                                                "condition": {
+                                                    "@call": "or",
+                                                    "args": {
+                                                        "values": [
+                                                            {
+                                                                "@call": "not",
+                                                                "args": {
+                                                                    "value": {
+                                                                        "@call": "regex",
+                                                                        "args": {
+                                                                            "value": {
+                                                                                "@call": "formatString",
+                                                                                "args": {
+                                                                                    "value": "${rejectReason/0}"
+                                                                                }
+                                                                            },
+                                                                            "pattern": "^other$"
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            {
+                                                                "@call": "required",
+                                                                "args": {
+                                                                    "value": {
+                                                                        "@path": "rejectNotes"
+                                                                    }
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                },
+                                                "message": "Notes are required for Other."
+                                            }
+                                        ],
+                                        "action": {
+                                            "event": {
+                                                "name": "reject",
+                                                "context": {
+                                                    "notes": {
+                                                        "@path": "rejectNotes"
+                                                    },
+                                                    "reasonCode": {
+                                                        "@path": "rejectReason/0"
+                                                    },
+                                                    "caseId": "CASE-001",
+                                                    "sectionKey": {
+                                                        "@path": "key"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "variant": "primary",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "modalAction": "save"
+                                            }
+                                        },
+                                        "component": "Button",
+                                        "id": "root__reject_btn",
+                                        "child": "root__text_18"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "end",
+                                        "component": "Row",
+                                        "id": "root__row_12",
+                                        "children": [
+                                            "root__reject_cancel",
+                                            "root__reject_btn"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__column_7",
+                                        "children": [
+                                            "root__text_16",
+                                            "root__reject_reason",
+                                            "root__reject_notes",
+                                            "root__row_12"
+                                        ]
+                                    },
+                                    {
+                                        "content": "root__column_7",
+                                        "trigger": "root__row_11",
+                                        "component": "Modal",
+                                        "id": "root__modal_1"
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "showIf": "actionable"
+                                            }
+                                        },
+                                        "id": "root__row_8",
+                                        "children": [
+                                            "root__approve_btn",
+                                            "root__approve_with_changes_btn",
+                                            "root__modal_1"
+                                        ]
+                                    },
+                                    {
+                                        "name": "refresh",
+                                        "component": "Icon",
+                                        "id": "root__icon_6"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_19",
+                                        "text": "Regenerate"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_13",
+                                        "children": [
+                                            "root__icon_6",
+                                            "root__text_19"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_20",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "### Regenerate ${title}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "value": {
+                                            "@path": "instruction"
+                                        },
+                                        "label": "Instructions",
+                                        "component": "TextField",
+                                        "id": "root__instruction_field",
+                                        "variant": "longText"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_21",
+                                        "text": "Cancel"
+                                    },
+                                    {
+                                        "component": "Button",
+                                        "action": {
+                                            "functionCall": {
+                                                "@call": "formatString",
+                                                "args": {
+                                                    "value": ""
+                                                }
+                                            }
+                                        },
+                                        "variant": "borderless",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "modalAction": "cancel"
+                                            }
+                                        },
+                                        "id": "root__regenerate_cancel",
+                                        "child": "root__text_21"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_22",
+                                        "text": "Regenerate section"
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@call": "required",
+                                                    "args": {
+                                                        "value": {
+                                                            "@path": "instruction"
+                                                        }
+                                                    }
+                                                },
+                                                "message": "Required."
+                                            }
+                                        ],
+                                        "action": {
+                                            "event": {
+                                                "name": "regenerate",
+                                                "context": {
+                                                    "instruction": {
+                                                        "@path": "instruction"
+                                                    },
+                                                    "caseId": "CASE-001",
+                                                    "sectionKey": {
+                                                        "@path": "key"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "variant": "primary",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "modalAction": "save"
+                                            }
+                                        },
+                                        "component": "Button",
+                                        "id": "root__regenerate_btn",
+                                        "child": "root__text_22"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "end",
+                                        "component": "Row",
+                                        "id": "root__row_14",
+                                        "children": [
+                                            "root__regenerate_cancel",
+                                            "root__regenerate_btn"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__column_8",
+                                        "children": [
+                                            "root__text_20",
+                                            "root__instruction_field",
+                                            "root__row_14"
+                                        ]
+                                    },
+                                    {
+                                        "content": "root__column_8",
+                                        "trigger": "root__row_13",
+                                        "component": "Modal",
+                                        "id": "root__modal_2"
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_7",
+                                        "children": [
+                                            "root__row_8",
+                                            "root__modal_2"
+                                        ]
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "spaceBetween",
+                                        "component": "Row",
+                                        "id": "root__row_6",
+                                        "children": [
+                                            "root__text_12",
+                                            "root__row_7"
+                                        ]
+                                    },
+                                    {
+                                        "value": {
+                                            "@path": "draftText"
+                                        },
+                                        "label": "Narrative",
+                                        "component": "TextField",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "editedFlag": "edited",
+                                                "savedPath": "text",
+                                                "hideLabel": true
+                                            }
+                                        },
+                                        "id": "root__narrative_field",
+                                        "variant": "longText"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_23",
+                                        "text": "#### Evidence"
+                                    },
+                                    {
+                                        "name": "payment",
+                                        "component": "Icon",
+                                        "id": "root__icon_7"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_24",
+                                        "text": {
+                                            "@path": "id"
+                                        }
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_16",
+                                        "children": [
+                                            "root__icon_7",
+                                            "root__text_24"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Button",
+                                        "action": {
+                                            "event": {
+                                                "name": "show_evidence",
+                                                "context": {
+                                                    "caseId": "CASE-001",
+                                                    "evidenceId": {
+                                                        "@path": "id"
+                                                    },
+                                                    "sectionKey": {
+                                                        "@path": "section"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "variant": "borderless",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "chip": true
+                                            }
+                                        },
+                                        "id": "root__evidence_chip",
+                                        "child": "root__row_16"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_15",
+                                        "children": {
+                                            "componentId": "root__evidence_chip",
+                                            "path": "citations"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_25",
+                                        "text": {
+                                            "@path": "selectedEvidence/details"
+                                        }
+                                    },
+                                    {
+                                        "content": "root__text_25",
+                                        "trigger": "root__row_15",
+                                        "component": "Modal",
+                                        "id": "root__modal_3"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "showIf": "hasCitations"
+                                            }
+                                        },
+                                        "id": "root__column_9",
+                                        "children": [
+                                            "root__text_23",
+                                            "root__modal_3"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "accordionBody": true
+                                            }
+                                        },
+                                        "id": "root__column_6",
+                                        "children": [
+                                            "root__row_6",
+                                            "root__narrative_field",
+                                            "root__column_9"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__section_card",
+                                        "children": [
+                                            "root__row_5",
+                                            "root__column_6"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "direction": "vertical",
+                                        "component": "List",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "accordion": true
+                                            }
+                                        },
+                                        "id": "root__list_1",
+                                        "children": {
+                                            "componentId": "root__section_card",
+                                            "path": "/sections"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 3.0,
+                                        "component": "Column",
+                                        "id": "root__main",
+                                        "children": [
+                                            "root__header",
+                                            "root__list_1"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_26",
+                                        "text": "## Audit log"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "id": "root__text_27",
+                                        "text": {
+                                            "@path": "time"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_28",
+                                        "text": {
+                                            "@path": "label"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "caption",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "hideWhenEmpty": true
+                                            }
+                                        },
+                                        "id": "root__text_29",
+                                        "text": {
+                                            "@path": "note"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "component": "Column",
+                                        "id": "root__column_11",
+                                        "children": [
+                                            "root__text_28",
+                                            "root__text_29"
+                                        ]
+                                    },
+                                    {
+                                        "name": "visibility",
+                                        "component": "Icon",
+                                        "id": "root__icon_8"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_30",
+                                        "text": "Diff"
+                                    },
+                                    {
+                                        "align": "center",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_17",
+                                        "children": [
+                                            "root__icon_8",
+                                            "root__text_30"
+                                        ]
+                                    },
+                                    {
+                                        "@checks": [
+                                            {
+                                                "condition": {
+                                                    "@path": "hasDiff"
+                                                },
+                                                "message": "No diff."
+                                            }
+                                        ],
+                                        "action": {
+                                            "functionCall": {
+                                                "@call": "formatString",
+                                                "args": {
+                                                    "value": ""
+                                                }
+                                            }
+                                        },
+                                        "variant": "borderless",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "hideWhenDisabled": true
+                                            }
+                                        },
+                                        "component": "Button",
+                                        "id": "root__diff_btn",
+                                        "child": "root__row_17"
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_31",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "### Diff – ${sectionLabel}"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "equal",
+                                                "showIf": "equal"
+                                            }
+                                        },
+                                        "id": "root__text_32",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "delete",
+                                                "showIf": "delete"
+                                            }
+                                        },
+                                        "id": "root__text_33",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "insert",
+                                                "showIf": "insert"
+                                            }
+                                        },
+                                        "id": "root__text_34",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__row_18",
+                                        "children": [
+                                            "root__text_32",
+                                            "root__text_33",
+                                            "root__text_34"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "direction": "vertical",
+                                        "component": "List",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__list_3",
+                                        "children": {
+                                            "componentId": "root__row_18",
+                                            "path": "diffSegments"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diffView": "suggested"
+                                            }
+                                        },
+                                        "id": "root__column_14",
+                                        "children": [
+                                            "root__list_3"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "equal",
+                                                "showIf": "equal"
+                                            }
+                                        },
+                                        "id": "root__text_35",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "delete",
+                                                "showIf": "delete"
+                                            }
+                                        },
+                                        "id": "root__text_36",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "insert",
+                                                "showIf": "insert"
+                                            }
+                                        },
+                                        "id": "root__text_37",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__row_20",
+                                        "children": [
+                                            "root__text_35",
+                                            "root__text_36",
+                                            "root__text_37"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "direction": "vertical",
+                                        "component": "List",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__list_4",
+                                        "children": {
+                                            "componentId": "root__row_20",
+                                            "path": "beforeSegments"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "component": "Column",
+                                        "id": "root__column_16",
+                                        "children": [
+                                            "root__list_4"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "equal",
+                                                "showIf": "equal"
+                                            }
+                                        },
+                                        "id": "root__text_38",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "delete",
+                                                "showIf": "delete"
+                                            }
+                                        },
+                                        "id": "root__text_39",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diff": "insert",
+                                                "showIf": "insert"
+                                            }
+                                        },
+                                        "id": "root__text_40",
+                                        "text": {
+                                            "@path": "text"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__row_21",
+                                        "children": [
+                                            "root__text_38",
+                                            "root__text_39",
+                                            "root__text_40"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "direction": "vertical",
+                                        "component": "List",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "inline": true
+                                            }
+                                        },
+                                        "id": "root__list_5",
+                                        "children": {
+                                            "componentId": "root__row_21",
+                                            "path": "afterSegments"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "component": "Column",
+                                        "id": "root__column_17",
+                                        "children": [
+                                            "root__list_5"
+                                        ]
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__row_19",
+                                        "children": [
+                                            "root__column_16",
+                                            "root__column_17"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diffView": "sideBySide"
+                                            }
+                                        },
+                                        "id": "root__column_15",
+                                        "children": [
+                                            "root__row_19"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "showIf": "hasSegments"
+                                            }
+                                        },
+                                        "id": "root__column_13",
+                                        "children": [
+                                            "root__column_14",
+                                            "root__column_15"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Text",
+                                        "variant": "body",
+                                        "id": "root__text_41",
+                                        "text": {
+                                            "@call": "formatString",
+                                            "args": {
+                                                "value": "```diff\n${diff}\n```"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "showIf": "unifiedOnly"
+                                            }
+                                        },
+                                        "id": "root__column_18",
+                                        "children": [
+                                            "root__text_41"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__column_12",
+                                        "children": [
+                                            "root__text_31",
+                                            "root__column_13",
+                                            "root__column_18"
+                                        ]
+                                    },
+                                    {
+                                        "content": "root__column_12",
+                                        "trigger": "root__diff_btn",
+                                        "component": "Modal",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "diffViews": true
+                                            }
+                                        },
+                                        "id": "root__modal_4"
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root__audit_row",
+                                        "children": [
+                                            "root__text_27",
+                                            "root__column_11",
+                                            "root__modal_4"
+                                        ]
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "direction": "vertical",
+                                        "component": "List",
+                                        "@metadata": {
+                                            "extensions": {
+                                                "scroll": "end"
+                                            }
+                                        },
+                                        "id": "root__list_2",
+                                        "children": {
+                                            "componentId": "root__audit_row",
+                                            "path": "/audit"
+                                        }
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "component": "Column",
+                                        "id": "root__column_10",
+                                        "children": [
+                                            "root__text_26",
+                                            "root__list_2"
+                                        ]
+                                    },
+                                    {
+                                        "component": "Card",
+                                        "id": "root__audit_panel",
+                                        "child": "root__column_10"
+                                    },
+                                    {
+                                        "align": "stretch",
+                                        "justify": "start",
+                                        "weight": 1.0,
+                                        "@metadata": {
+                                            "extensions": {
+                                                "layout": "rail"
+                                            }
+                                        },
+                                        "component": "Column",
+                                        "id": "root__rail",
+                                        "children": [
+                                            "root__audit_panel"
+                                        ]
+                                    },
+                                    {
+                                        "align": "start",
+                                        "justify": "start",
+                                        "component": "Row",
+                                        "id": "root",
+                                        "children": [
+                                            "root__main",
+                                            "root__rail"
+                                        ]
+                                    }
+                                ],
+                                "surfaceId": "sar-CASE-001",
+                                "dataModel": {
+                                    "progress": {
+                                        "approved": 7.0,
+                                        "total": 7.0
+                                    },
+                                    "assembled": {
+                                        "buttonLabel": "Regenerate SAR narrative",
+                                        "buttonIcon": "refresh",
+                                        "body": "_SYNTHETIC DATA – POC_\n\n## Who\n\nThe subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].\n\n## What\n\nCounting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].\n\n## When\n\nThe activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.\n\n## Where\n\nAll reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].\n\n## Why\n\nThe KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.\n\n## How\n\nOn 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.\n\n## Summary\n\nThe subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.",
+                                        "markdown": "# SAR narrative – CASE-001\n\n_SYNTHETIC DATA – POC_\n\n## Who\n\nThe subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].\n\n## What\n\nCounting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].\n\n## When\n\nThe activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.\n\n## Where\n\nAll reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].\n\n## Why\n\nThe KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.\n\n## How\n\nOn 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.\n\n## Summary\n\nThe subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting."
+                                    },
+                                    "audit": [
+                                        {
+                                            "note": null,
+                                            "after": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "Who",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "who",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · Who",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $135,442.71 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "What",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "what",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · What",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "The activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "When",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "when",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · When",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "All reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "Where",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "where",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · Where",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "The KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "Why",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "why",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · Why",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "On 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "How",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "how",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · How",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "The subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "Summary",
+                                            "hasSegments": false,
+                                            "actionLabel": "Draft",
+                                            "beforeSegments": [],
+                                            "action": "draft",
+                                            "case_id": "CASE-001",
+                                            "section": "summary",
+                                            "model": "mock",
+                                            "time": "15:28:40",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Draft · Summary",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-03T15:28:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "Who",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "who",
+                                            "model": null,
+                                            "time": "19:00:11",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · Who",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:11+00:00"
+                                        },
+                                        {
+                                            "note": "regenerate",
+                                            "after": "Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "unifiedOnly": false,
+                                            "diff": "--- before\n+++ after\n@@ -1,2 +1,2 @@\n-Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $135,442.71 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036].\n+Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036].\n The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "before": "Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $135,442.71 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "hasDiff": true,
+                                            "sectionLabel": "What",
+                                            "hasSegments": true,
+                                            "actionLabel": "Regenerate",
+                                            "beforeSegments": [
+                                                {
+                                                    "insert": false,
+                                                    "delete": true,
+                                                    "equal": false,
+                                                    "op": "delete",
+                                                    "text": "Between"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling "
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": true,
+                                                    "equal": false,
+                                                    "op": "delete",
+                                                    "text": "$135,442.71"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033]."
+                                                }
+                                            ],
+                                            "action": "regenerate",
+                                            "case_id": "CASE-001",
+                                            "section": "what",
+                                            "model": "mock",
+                                            "time": "19:00:28",
+                                            "prompt_version": "sar-v1",
+                                            "user": "demo.investigator",
+                                            "label": "Regenerate · What",
+                                            "afterSegments": [
+                                                {
+                                                    "insert": true,
+                                                    "delete": false,
+                                                    "equal": false,
+                                                    "op": "insert",
+                                                    "text": "Counting only the cited deposits, between"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling "
+                                                },
+                                                {
+                                                    "insert": true,
+                                                    "delete": false,
+                                                    "equal": false,
+                                                    "op": "insert",
+                                                    "text": "$131,977.46"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033]."
+                                                }
+                                            ],
+                                            "diffSegments": [
+                                                {
+                                                    "insert": false,
+                                                    "delete": true,
+                                                    "equal": false,
+                                                    "op": "delete",
+                                                    "text": "Between"
+                                                },
+                                                {
+                                                    "insert": true,
+                                                    "delete": false,
+                                                    "equal": false,
+                                                    "op": "insert",
+                                                    "text": "Counting only the cited deposits, between"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling "
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": true,
+                                                    "equal": false,
+                                                    "op": "delete",
+                                                    "text": "$135,442.71"
+                                                },
+                                                {
+                                                    "insert": true,
+                                                    "delete": false,
+                                                    "equal": false,
+                                                    "op": "insert",
+                                                    "text": "$131,977.46"
+                                                },
+                                                {
+                                                    "insert": false,
+                                                    "delete": false,
+                                                    "equal": true,
+                                                    "op": "equal",
+                                                    "text": " [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033]."
+                                                }
+                                            ],
+                                            "ts": "2026-12-07T19:00:28+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "What",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "what",
+                                            "model": null,
+                                            "time": "19:00:29",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · What",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:29+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "When",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "when",
+                                            "model": null,
+                                            "time": "19:00:32",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · When",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:32+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "Where",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "where",
+                                            "model": null,
+                                            "time": "19:00:33",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · Where",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:33+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "Why",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "why",
+                                            "model": null,
+                                            "time": "19:00:35",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · Why",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:35+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "How",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "how",
+                                            "model": null,
+                                            "time": "19:00:38",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · How",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:38+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "approved",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": "draft",
+                                            "hasDiff": false,
+                                            "sectionLabel": "Summary",
+                                            "hasSegments": false,
+                                            "actionLabel": "Approve",
+                                            "beforeSegments": [],
+                                            "action": "approve",
+                                            "case_id": "CASE-001",
+                                            "section": "summary",
+                                            "model": null,
+                                            "time": "19:00:40",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Approve · Summary",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:40+00:00"
+                                        },
+                                        {
+                                            "note": null,
+                                            "after": "{\"case_id\": \"CASE-001\", \"assembled_at\": \"2026-12-07T19:00:42+00:00\", \"assembled_by\": \"demo.investigator\", \"prompt_version\": \"sar-v1\", \"sections\": [{\"key\": \"who\", \"title\": \"Who\", \"text\": \"The subject is Dana Whitfield (Import/export consultant), whose expected activity is \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].\", \"citations\": [\"KYC-S001\", \"TXN-000001\"]}, {\"key\": \"what\", \"title\": \"What\", \"text\": \"Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].\", \"citations\": [\"TXN-000001\", \"TXN-000002\", \"TXN-000010\", \"TXN-000011\", \"TXN-000013\", \"TXN-000017\", \"TXN-000018\", \"TXN-000020\", \"TXN-000024\", \"TXN-000026\", \"TXN-000028\", \"TXN-000031\", \"TXN-000033\", \"TXN-000036\"]}, {\"key\": \"when\", \"title\": \"When\", \"text\": \"The activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.\", \"citations\": [\"TXN-000001\", \"TXN-000036\", \"TXN-000002\", \"TXN-000010\", \"TXN-000011\", \"TXN-000013\", \"TXN-000017\", \"TXN-000018\", \"TXN-000020\", \"TXN-000024\", \"TXN-000026\", \"TXN-000028\", \"TXN-000031\", \"TXN-000033\"]}, {\"key\": \"where\", \"title\": \"Where\", \"text\": \"All reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].\", \"citations\": [\"TXN-000001\", \"TXN-000013\", \"TXN-000020\", \"TXN-000026\", \"TXN-000031\", \"TXN-000011\", \"TXN-000024\", \"TXN-000017\", \"TXN-000028\", \"TXN-000036\", \"TXN-000002\", \"TXN-000018\", \"TXN-000010\", \"TXN-000033\"]}, {\"key\": \"why\", \"title\": \"Why\", \"text\": \"The KYC profile lists the subject's occupation as import/export consultant, with expected activity of \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.\", \"citations\": [\"KYC-S001\", \"TXN-000001\", \"TXN-000002\", \"TXN-000010\", \"TXN-000011\", \"TXN-000013\", \"TXN-000017\", \"TXN-000018\", \"TXN-000020\", \"TXN-000024\", \"TXN-000026\", \"TXN-000028\", \"TXN-000031\", \"TXN-000033\", \"TXN-000036\"]}, {\"key\": \"how\", \"title\": \"How\", \"text\": \"On 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.\", \"citations\": [\"TXN-000001\", \"TXN-000002\"]}, {\"key\": \"summary\", \"title\": \"Summary\", \"text\": \"The subject, Dana Whitfield, has a stated profile of import/export consultant with \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.\", \"citations\": [\"KYC-S001\", \"TXN-000001\", \"TXN-000002\", \"TXN-000010\", \"TXN-000011\", \"TXN-000013\", \"TXN-000017\", \"TXN-000018\", \"TXN-000020\", \"TXN-000024\", \"TXN-000026\", \"TXN-000028\", \"TXN-000031\", \"TXN-000033\", \"TXN-000036\"]}], \"markdown\": \"# SAR narrative \\u2013 CASE-001\\n\\n_SYNTHETIC DATA \\u2013 POC_\\n\\n## Who\\n\\nThe subject is Dana Whitfield (Import/export consultant), whose expected activity is \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].\\n\\n## What\\n\\nCounting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].\\n\\n## When\\n\\nThe activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.\\n\\n## Where\\n\\nAll reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].\\n\\n## Why\\n\\nThe KYC profile lists the subject's occupation as import/export consultant, with expected activity of \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.\\n\\n## How\\n\\nOn 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.\\n\\n## Summary\\n\\nThe subject, Dana Whitfield, has a stated profile of import/export consultant with \\\"Monthly turnover under USD 20,000\\\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.\"}",
+                                            "unifiedOnly": false,
+                                            "diff": null,
+                                            "before": null,
+                                            "hasDiff": false,
+                                            "sectionLabel": "",
+                                            "hasSegments": false,
+                                            "actionLabel": "Assemble",
+                                            "beforeSegments": [],
+                                            "action": "assemble",
+                                            "case_id": "CASE-001",
+                                            "section": null,
+                                            "model": null,
+                                            "time": "19:00:42",
+                                            "prompt_version": null,
+                                            "user": "demo.investigator",
+                                            "label": "Assemble",
+                                            "afterSegments": [],
+                                            "diffSegments": [],
+                                            "ts": "2026-12-07T19:00:42+00:00"
+                                        }
+                                    ],
+                                    "sections": [
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "Who",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "Subjects, accounts and relationships involved",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001]."
+                                                }
+                                            ],
+                                            "text": "The subject is Dana Whitfield (Import/export consultant), whose expected activity is \"Monthly turnover under USD 20,000\" [KYC-S001]. The subject holds account ACCT-001-2824, which carried the first reviewed transaction on 2026-06-01 [TXN-000001].",
+                                            "key": "who",
+                                            "citations": [
+                                                {
+                                                    "section": "who",
+                                                    "id": "KYC-S001"
+                                                },
+                                                {
+                                                    "section": "who",
+                                                    "id": "TXN-000001"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "What",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "The suspicious activity and amounts",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033]."
+                                                }
+                                            ],
+                                            "text": "Counting only the cited deposits, between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The largest single deposit was $9,899.60 on 2026-08-12 [TXN-000033].",
+                                            "key": "what",
+                                            "citations": [
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000002"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000010"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000011"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000013"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000017"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000018"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000020"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000024"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000026"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000028"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000031"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000033"
+                                                },
+                                                {
+                                                    "section": "what",
+                                                    "id": "TXN-000036"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "When",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "Dates and the timeline of activity",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "The activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The pattern continued without a break until the alerts were raised."
+                                                }
+                                            ],
+                                            "text": "The activity began on 2026-06-01 [TXN-000001] and the most recent item was on 2026-08-17 [TXN-000036]. In June 2026 the account received 5 deposits totalling $46,545.16 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013]. In July 2026 the account received 4 deposits totalling $37,481.13 [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024]. In August 2026 the account received 5 deposits totalling $47,951.17 [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The pattern continued without a break until the alerts were raised.",
+                                            "key": "when",
+                                            "citations": [
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000036"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000002"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000010"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000011"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000013"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000017"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000018"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000020"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000024"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000026"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000028"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000031"
+                                                },
+                                                {
+                                                    "section": "when",
+                                                    "id": "TXN-000033"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "Where",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "Branches, locations and channels used",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "All reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "All reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The deposits were spread across 5 branches."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033]."
+                                                }
+                                            ],
+                                            "text": "All reviewed activity ran through account ACCT-001-2824, starting on 2026-06-01 [TXN-000001]. The deposits were spread across 5 branches. At the Westfield branch the subject made 4 deposits totalling $37,464.48 [TXN-000013] [TXN-000020] [TXN-000026] [TXN-000031]. At the Riverside branch the subject made 3 deposits totalling $28,545.60 [TXN-000001] [TXN-000011] [TXN-000024]. At the Harbor branch the subject made 3 deposits totalling $28,346.96 [TXN-000017] [TXN-000028] [TXN-000036]. At the Northgate branch the subject made 2 deposits totalling $18,485.31 [TXN-000002] [TXN-000018]. At the Downtown branch the subject made 2 deposits totalling $19,135.11 [TXN-000010] [TXN-000033].",
+                                            "key": "where",
+                                            "citations": [
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000013"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000020"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000026"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000031"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000011"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000024"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000017"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000028"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000036"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000002"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000018"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000010"
+                                                },
+                                                {
+                                                    "section": "where",
+                                                    "id": "TXN-000033"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "Why",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "Why the activity is suspicious",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "The KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators."
+                                                }
+                                            ],
+                                            "text": "The KYC profile lists the subject's occupation as import/export consultant, with expected activity of \"Monthly turnover under USD 20,000\" [KYC-S001]. Instead the account received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036], far above that profile. Every deposit stayed just under the USD 10,000 reporting threshold and the deposits rotated between branches, which are recognised structuring indicators.",
+                                            "key": "why",
+                                            "citations": [
+                                                {
+                                                    "section": "why",
+                                                    "id": "KYC-S001"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000002"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000010"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000011"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000013"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000017"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000018"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000020"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000024"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000026"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000028"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000031"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000033"
+                                                },
+                                                {
+                                                    "section": "why",
+                                                    "id": "TXN-000036"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "How",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "How the activity was carried out",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "On 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "On 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "Using different branches kept each visit small and less likely to be noticed."
+                                                }
+                                            ],
+                                            "text": "On 2026-06-01 the subject deposited $9,569.00 in cash at the Riverside branch [TXN-000001], and on 2026-06-03 deposited $9,106.27 at the Northgate branch [TXN-000002]. Using different branches kept each visit small and less likely to be noticed.",
+                                            "key": "how",
+                                            "citations": [
+                                                {
+                                                    "section": "how",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "how",
+                                                    "id": "TXN-000002"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        },
+                                        {
+                                            "status": "approved",
+                                            "hasCitations": true,
+                                            "validationLabel": "Verified",
+                                            "title": "Summary",
+                                            "unsupportedCount": 0.0,
+                                            "rejectReason": [],
+                                            "description": "Overall conclusion for the SAR",
+                                            "actionable": false,
+                                            "selectedEvidence": null,
+                                            "statusIcon": "check",
+                                            "edited": false,
+                                            "instruction": "",
+                                            "draftText": "The subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.",
+                                            "claims": [
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]."
+                                                },
+                                                {
+                                                    "supported": true,
+                                                    "reason": "",
+                                                    "sentence": "The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting."
+                                                }
+                                            ],
+                                            "text": "The subject, Dana Whitfield, has a stated profile of import/export consultant with \"Monthly turnover under USD 20,000\" [KYC-S001]. Between 2026-06-01 and 2026-08-17, account ACCT-001-2824 received 14 deposits in cash totalling $131,977.46 [TXN-000001] [TXN-000002] [TXN-000010] [TXN-000011] [TXN-000013] [TXN-000017] [TXN-000018] [TXN-000020] [TXN-000024] [TXN-000026] [TXN-000028] [TXN-000031] [TXN-000033] [TXN-000036]. The bank recommends filing a SAR for suspected structuring cash deposits to avoid currency transaction reporting.",
+                                            "key": "summary",
+                                            "citations": [
+                                                {
+                                                    "section": "summary",
+                                                    "id": "KYC-S001"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000001"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000002"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000010"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000011"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000013"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000017"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000018"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000020"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000024"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000026"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000028"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000031"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000033"
+                                                },
+                                                {
+                                                    "section": "summary",
+                                                    "id": "TXN-000036"
+                                                }
+                                            ],
+                                            "rejectNotes": ""
+                                        }
+                                    ],
+                                    "case": {
+                                        "dateRange": "2026-06-01 to 2026-08-22",
+                                        "typology": "structuring",
+                                        "alertIds": [
+                                            "ALR-001-1",
+                                            "ALR-001-2"
+                                        ],
+                                        "totalSuspicious": 131977.46,
+                                        "subject": "Dana Whitfield"
+                                    }
+                                },
+                                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+                            },
+                            "version": "1.0"
+                        }
+                    ],
+                    "metadata": {
+                        "mimeType": "application/a2ui+json"
+                    },
+                    "mediaType": "application/a2ui+json"
+                }
+            ]
+        }
+    },
+    "id": 1,
+    "jsonrpc": "2.0"
+}
